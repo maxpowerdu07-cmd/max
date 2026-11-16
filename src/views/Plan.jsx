@@ -135,7 +135,7 @@ export default function PlanView() {
               <p className="hint" style={{ marginTop: 6 }}>{tx('Trait plein : en cours. Pointillés : planifié. Pâle : terminé.', 'Solid: in progress. Dashed: planned. Faint: completed.')}</p>
             </div>
           </>) : (
-            <Vessel3D ship={ship} lang={lang} tx={tx} selectedId={zoneId} onSelect={focusZone} />
+            <Vessel3D ship={ship} lang={lang} tx={tx} selectedId={zoneId} deckId={deck.id} onSelect={focusZone} />
           )}
         </div>
 

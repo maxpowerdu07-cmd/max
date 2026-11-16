@@ -183,7 +183,7 @@ export function DeckSheet({ deckId, onClose }) {
       {(close) => (
         <form id="deck-form" onSubmit={(e) => { e.preventDefault(); actions.updateDeck(deck.id, { name: name.trim().slice(0, 60) || deck.name, layout }); close(); }}>
           <label className="field"><span className="lbl">{tx('Nom du pont', 'Deck name')}</span><input className="input" value={name} onChange={(e) => setName(e.target.value)} data-autofocus /></label>
-          <label className="field"><span className="lbl">{tx('Schéma du pont', 'Deck layout')}</span>
+          {!deck.geo && <><label className="field"><span className="lbl">{tx('Schéma du pont', 'Deck layout')}</span>
             <select className="input" value={layout} onChange={(e) => setLayout(e.target.value)}>
               <option value="main">{tx('Général', 'General')}</option>
               <option value="cabins">{tx('Cabines', 'Cabins')}</option>
@@ -191,7 +191,7 @@ export function DeckSheet({ deckId, onClose }) {
               <option value="technical">{tx('Fonds et coque', 'Tanks and hull')}</option>
             </select>
           </label>
-          <p className="hint" style={{ marginTop: 8 }}>{tx('Le schéma sert de fond quand aucun plan n’est importé, et place le pont dans la vue 3D.', 'The layout is the background when no plan is imported, and places the deck in the 3D view.')}</p>
+          <p className="hint" style={{ marginTop: 8 }}>{tx('Le schéma sert de fond quand aucun plan n’est importé, et place le pont dans la vue 3D.', 'The layout is the background when no plan is imported, and places the deck in the 3D view.')}</p></>}
         </form>)}
     </Sheet>);
 }

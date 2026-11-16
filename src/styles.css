@@ -339,6 +339,8 @@ input[type="range"] { accent-color: #fff; }
 .pz.progress .mark { fill-opacity: .82; stroke-opacity: 0; }
 .pz.done .mark { fill-opacity: .16; stroke-opacity: 0; }
 .pz .hit { fill: transparent; }
+.pz.side .mark { fill-opacity: .2; stroke-opacity: .7; stroke-dasharray: none; }
+.pz.side.planned .mark { fill-opacity: .06; stroke-dasharray: 3 2.5; }
 .pz .flag { fill: var(--danger); stroke: #0d0d0f; stroke-width: 2; }
 .pz .flag.attention { fill: var(--warn); }
 .pz:focus-visible .mark, .pz:hover .mark { stroke: #fff; stroke-opacity: 1; stroke-width: 1.6; stroke-dasharray: none; }
@@ -391,6 +393,32 @@ input[type="range"] { accent-color: #fff; }
 .schem .room { fill: rgba(255, 255, 255, .035); stroke: rgba(255, 255, 255, .16); stroke-width: .6; }
 .schem text { fill: rgba(235, 235, 245, .46); font-size: 4.6px; font-weight: 500; }
 .schem .end { fill: rgba(235, 235, 245, .5); font-size: 5px; font-weight: 600; letter-spacing: .08em; }
+/* Decks drawn from the general arrangement: to scale along the ship, breadth doubled to stay legible. */
+.schem.geo .hull { fill: #101012; stroke: rgba(255, 255, 255, .34); stroke-width: .7; stroke-linejoin: round; }
+.schem.geo .ghost { fill: none; stroke: rgba(255, 255, 255, .14); stroke-width: .5; stroke-dasharray: 2 1.6; }
+.schem.geo .room { fill: rgba(255, 255, 255, .03); stroke: rgba(255, 255, 255, .2); stroke-width: .35; }
+.schem.geo .room.cabin { fill: rgba(255, 255, 255, .05); }
+.schem.geo .room.tank, .schem.geo .room.hatch, .schem.geo .room.stair { fill: rgba(255, 255, 255, .02); }
+.schem.geo .room.void { fill: rgba(255, 255, 255, .012); stroke-dasharray: 1 .8; }
+.schem.geo .room.trunk { fill: rgba(0, 0, 0, .5); stroke: rgba(255, 255, 255, .26); }
+.schem.geo .room.mach { fill: rgba(255, 255, 255, .06); }
+.schem.geo .room.equip { fill: rgba(255, 255, 255, .045); stroke-dasharray: 1.2 .9; }
+.schem.geo .room.open { fill: none; stroke: rgba(255, 255, 255, .13); stroke-dasharray: 2 1.5; }
+.schem.geo .tx { fill: none; stroke: rgba(255, 255, 255, .1); stroke-width: .3; }
+.schem.geo .flat { fill: none; stroke: rgba(255, 255, 255, .24); stroke-width: .45; stroke-dasharray: 3 2; }
+.schem.geo .lbl { fill: rgba(235, 235, 245, .52); font-weight: 500; }
+.schem.geo .lbl.open { fill: rgba(235, 235, 245, .34); }
+.schem.geo .lbl.tank, .schem.geo .lbl.void, .schem.geo .lbl.equip { fill: rgba(235, 235, 245, .42); }
+.schem.geo .tick { stroke: rgba(255, 255, 255, .22); stroke-width: .4; }
+.schem.geo .frame { fill: rgba(235, 235, 245, .38); font-size: 3px; }
+.schem.geo .cap { fill: rgba(235, 235, 245, .44); font-size: 3.4px; font-weight: 600; }
+.schem.geo .end { font-size: 3.6px; }
+.profile .sup { fill: #1a1a1d; stroke: rgba(255, 255, 255, .34); stroke-width: 1; stroke-linejoin: round; }
+.profile .frame { fill: none; stroke: rgba(255, 255, 255, .26); stroke-width: .9; }
+.profile .win { fill: rgba(120, 140, 160, .32); }
+.profile .dl { fill: none; stroke: rgba(255, 255, 255, .1); stroke-width: .8; stroke-dasharray: 4 3; }
+.profile .thr { fill: #151517; stroke: rgba(255, 255, 255, .34); stroke-width: 1; }
+.profile .boom { fill: none; stroke: rgba(255, 255, 255, .42); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
 
 .zone { --hz: #8e8e93; position: absolute; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 3px; padding: 4px 5px; border: 1.5px solid var(--hz); border-radius: 7px; background: color-mix(in srgb, var(--hz) 24%, transparent); color: #fff; overflow: hidden; cursor: pointer; outline: none; transition: background-color 150ms ease, box-shadow 150ms ease; }
 .zone.planned { border-style: dashed; background: color-mix(in srgb, var(--hz) 10%, transparent); }

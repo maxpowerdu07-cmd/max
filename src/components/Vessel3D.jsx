@@ -4,6 +4,8 @@ import { HAZARDS, HAZARD_KEYS, zoneConflicts, zoneTitle } from '../lib/model.js'
 import { hullStations, planX, planZ, roomsOf } from '../lib/hull.js';
 import { pick } from '../lib/i18n.js';
 import { prefersReducedMotion } from '../lib/platform.js';
+import { geoOf } from '../lib/geo.js';
+import { buildGeo } from './geo3d.js';
 
 function buildHull(B, L, D) {
   const st = hullStations(), m = 13, pos = [], idx = [], ln = [];
@@ -19,14 +21,14 @@ function buildHull(B, L, D) {
 }
 
 // The active vessel in 3D, zones inside a see-through hull. Tap a zone to open its sheet.
-export default function Vessel3D({ ship, lang, tx, selectedId, onSelect }) {
+export default function Vessel3D({ ship, lang, tx, selectedId, deckId, onSelect }) {
   const mountRef = useRef(null), api = useRef({}), cb = useRef({});
   cb.current.onSelect = onSelect;
   const [xray, setXray] = useState(true);
   const [labels, setLabels] = useState(true);
   const [hide, setHide] = useState({});
   const [failed, setFailed] = useState(false);
-  const sig = JSON.stringify([ship.id, xray, labels, lang, hide, selectedId, ship.dock, ship.name, ship.decks.map((d) => [d.id, d.layout, d.aiRooms ? d.aiRooms.length : 0, d.zones.map((z) => [z.id, z.type, z.x, z.y, z.w, z.h, z.status])])]);
+  const sig = JSON.stringify([ship.id, ship.model, deckId, xray, labels, lang, hide, selectedId, ship.dock, ship.name, ship.decks.map((d) => [d.id, d.layout, d.aiRooms ? d.aiRooms.length : 0, d.zones.map((z) => [z.id, z.type, z.x, z.y, z.w, z.h, z.status])])]);
 
   useEffect(() => {
     const el = mountRef.current; if (!el) return undefined;
@@ -104,6 +106,17 @@ export default function Vessel3D({ ship, lang, tx, selectedId, onSelect }) {
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false }));
       sp.scale.set(sw, sh, 1); sp.renderOrder = 9; return sp;
     };
+    const gm = geoOf(ship);
+    if (gm) {
+      if (a.cam && a.fitFor !== ship.id) {
+        // Fit the whole length: a tall, narrow view (phone) needs the camera further back.
+        const el = mountRef.current, asp = el && el.clientHeight ? el.clientWidth / el.clientHeight : 1.4;
+        a.cam.r = 108 * Math.max(1, 1.25 / asp); a.cam.ty = 8; a.fitFor = ship.id;
+      }
+      const res = buildGeo({ ship, m: gm, xray, labels, lang, hide, selectedId, focusDeckId: deckId, mkLabel });
+      a.zoneMeshes = res.zoneMeshes; a.pulse = res.pulse; a.world.add(res.group);
+      return;
+    }
     const s = ship, d = s.dock || {}, L = d.shipLength || 120, B = d.shipWidth || 20, D = B * 0.55, hD = D * 0.28;
     const g = new THREE.Group();
     if (a.cam && a.fitFor !== s.id) { a.cam.r = Math.max(50, L * 0.85); a.cam.ty = D / 2; a.fitFor = s.id; }

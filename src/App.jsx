@@ -92,7 +92,7 @@ export default function App() {
   const shipRef = useRef(null); shipRef.current = ship;
   const a = useMemo(() => (ship ? analyze(ship, pending, Date.now()) : null), [ship, pending, tick]);
   const aRef = useRef(null); aRef.current = a;
-  const deck = ship ? ship.decks.find((d) => d.id === deckId) || ship.decks[0] : null;
+  const deck = ship ? ship.decks.find((d) => d.id === deckId) || ship.decks.find((d) => d.primary) || ship.decks[0] : null;
 
   // ---------- navigation ----------
   function go(k) {

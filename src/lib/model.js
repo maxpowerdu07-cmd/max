@@ -1,9 +1,10 @@
 // Data model, sample vessels and the analysis that every view reads (readiness, alerts, costs).
 import { DAY, pick } from './i18n.js';
+import { GEO, zoneAt } from './geo.js';
 
 const MIN = 60000, HOUR = 3600000;
 
-export const SHARED_KEY = 'dd_shared_v4';
+export const SHARED_KEY = 'dd_shared_v5';
 export const PRESENCE_KEY = 'dd_presence_v4';
 export const PENDING_KEY = 'dd_pending_v3';
 export const COORD_CODE = 'DRYDOCK2026';
@@ -129,22 +130,27 @@ export const AI_FALLBACK = { demo: true, decks: [
     ] },
 ] };
 
+// The demo vessel: the ROV vessel of general arrangement D409 (Fjellstrand yard no. 1679), with
+// works placed on its real compartments. Works, crews, rates and times are sample data.
 export function makeExampleShip() {
   const now = Date.now();
   const sod = new Date(now); sod.setHours(0, 0, 0, 0); const day0 = sod.getTime();
   const ago = (min) => now - min * MIN;
   const E = (name, inMin, outMin) => ({ id: uid(), name, inAt: ago(inMin), outAt: outMin == null ? null : ago(outMin) });
   const L = (min, fr, en) => ({ id: uid(), ts: ago(min), fr, en });
-  const hotId = uid(), tankId = uid(), portId = uid(), stbdId = uid(), anodeId = uid(), chestId = uid();
-  return { id: uid(), name: 'MV Demo Vessel',
-    dock: { dockLength: 180, dockWidth: 32, shipLength: 154, shipWidth: 25 },
+  const m = GEO.rov1679, at = (x0, x1, y0, y1) => zoneAt(m, x0, x1, y0, y1);
+  const hotId = uid(), wbt1Id = uid(), wbt3Id = uid(), cofferId = uid(), portId = uid(), stbdId = uid(), blastId = uid(), tunnelId = uid(), craneId = uid(), genId = uid();
+  const deck = (key, name, zones, extra) => ({ id: uid(), name, geo: 'rov1679:' + key, layout: key === 'hull' || key === 'btt' ? 'technical' : 'main', planImage: null, zones, ...extra });
+  const check = (min, by) => ({ id: uid(), ts: ago(min), by, fileName: 'Test_atmo.svg', data: atmoSvg(), synced: true });
+  return { id: uid(), name: 'ROV Vessel 1679', model: 'rov1679',
+    dock: { dockLength: 120, dockWidth: 24, shipLength: 88.8, shipWidth: 16 },
     schedule: { dockIn: day0 - 9 * DAY + 7 * HOUR, undock: day0 + 5 * DAY + 16 * HOUR },
     costs: { ...DEFAULT_COSTS },
     crew: {
       coordinator: 'A. Janssen', assistant: 'L. Moreau',
       fireWatch: [
         { id: uid(), name: 'J. Pieters', status: 'posted', zoneId: hotId, since: ago(163) },
-        { id: uid(), name: 'S. Kowalski', status: 'posted', zoneId: chestId, since: ago(205) },
+        { id: uid(), name: 'S. Kowalski', status: 'posted', zoneId: tunnelId, since: ago(205) },
         { id: uid(), name: 'M. Diallo', status: 'available', zoneId: null, since: null },
       ],
       fwLog: [],
@@ -152,34 +158,53 @@ export function makeExampleShip() {
     rentals: [
       { id: uid(), name: 'Scaffolding — port side', zoneId: portId, dayRate: 180, since: day0 - 8 * DAY, returnedAt: null },
       { id: uid(), name: 'Scaffolding — starboard side', zoneId: stbdId, dayRate: 180, since: day0 - 8 * DAY, returnedAt: null },
-      { id: uid(), name: 'Tank ventilation fan', zoneId: tankId, dayRate: 45, since: day0 - 2 * DAY, returnedAt: null },
-      { id: uid(), name: 'Boom lift 12 m', zoneId: anodeId, dayRate: 160, since: day0 - 5 * DAY, returnedAt: null },
+      { id: uid(), name: 'Tank ventilation fan — WBT 1P', zoneId: wbt1Id, dayRate: 45, since: day0 - 2 * DAY, returnedAt: null },
+      { id: uid(), name: 'Dehumidifier — WBT 1P', zoneId: wbt1Id, dayRate: 60, since: day0 - 2 * DAY, returnedAt: null },
+      { id: uid(), name: 'Boom lift 16 m', zoneId: tunnelId, dayRate: 160, since: day0 - 5 * DAY, returnedAt: null },
     ],
     log: [
-      L(50, 'Entrée en zone — T. Lemaire → Aft ballast tank cleaning', 'Checked in — T. Lemaire → Aft ballast tank cleaning'),
-      L(60, 'Contrôle atmosphérique enregistré', 'Atmospheric check recorded'),
-      L(72, 'Travaux terminés — Sea chest grating weld. Veille incendie 60 min.', 'Work completed — Sea chest grating weld. Fire watch stays 60 min.'),
-      L(160, 'Entrée en zone — K. Ivanov → Bow plating replacement', 'Checked in — K. Ivanov → Bow plating replacement'),
-      L(163, 'Fire watch posté — J. Pieters → Bow plating replacement', 'Fire watch posted — J. Pieters → Bow plating replacement'),
+      L(40, 'Entrée en zone — B. Okafor → WBT 1P', 'Checked in — B. Okafor → WBT 1P'),
+      L(50, 'Entrée en zone — T. Lemaire → WBT 1P', 'Checked in — T. Lemaire → WBT 1P'),
+      L(60, 'Contrôle atmosphérique enregistré — WBT 1P', 'Atmospheric check recorded — WBT 1P'),
+      L(72, 'Travaux terminés — grille du propulseur tunnel 1. Veille incendie 60 min.', 'Work completed — bow tunnel thruster 1 grid. Fire watch stays 60 min.'),
+      L(158, 'Entrée en zone — P. Dimitrov → moon pool', 'Checked in — P. Dimitrov → moon pool'),
+      L(160, 'Entrée en zone — K. Ivanov → moon pool', 'Checked in — K. Ivanov → moon pool'),
+      L(163, 'Fire watch posté — J. Pieters → moon pool', 'Fire watch posted — J. Pieters → moon pool'),
+      L(170, 'Permis de feu enregistré — moon pool', 'Hot work permit filed — moon pool'),
+      L(300, 'Contrôle atmosphérique enregistré — WBT 3P', 'Atmospheric check recorded — WBT 3P'),
     ],
     decks: [
-      { id: uid(), name: 'Hull exterior', layout: 'technical', planImage: null, zones: [
-        { id: portId, type: 'height', x: 18, y: 20, w: 12, h: 50, company: 'HeightWorks BV', work: 'Port hull scaffolding', status: 'progress', crew: 4, permit: null, atmo: null,
-          entries: [E('D. Novak', 232), E('R. Costa', 232), E('I. Petrov', 230, 45)] },
-        { id: stbdId, type: 'height', x: 70, y: 20, w: 12, h: 50, company: 'HeightWorks BV', work: 'Starboard hull scaffolding', status: 'progress', crew: 4, permit: null, atmo: null,
-          entries: [E('F. Haddad', 228), E('G. Marin', 228, 60)] },
-        { id: uid(), type: 'blast', x: 35, y: 30, w: 30, h: 40, company: 'BlastPro NV', work: 'Hull blasting & painting', status: 'planned', crew: 6, permit: null, atmo: null },
-        { id: anodeId, type: 'height', x: 40, y: 76, w: 20, h: 12, company: 'HeightWorks BV', work: 'Stern anode replacement', status: 'done', doneAt: now - 2 * DAY, crew: 2, permit: null, atmo: null },
-      ] },
-      { id: uid(), name: 'Deck 1 — Machinery / Tanks', layout: 'machinery', planImage: null, zones: [
-        { id: hotId, type: 'hot', x: 35, y: 22, w: 30, h: 24, company: 'Nordweld Marine', work: 'Bow plating replacement', status: 'progress', crew: 3,
-          permit: { name: 'Permis_feu_proue.svg', data: permitSvg(), validUntil: now + 190 * MIN }, atmo: null,
+      deck('bridge', 'Bridge deck', []),
+      deck('acc03', '03 ACC deck', []),
+      deck('acc02', '02 ACC deck', []),
+      deck('acc01', '01 ACC deck', []),
+      deck('main', 'Main deck', [
+        { id: craneId, type: 'height', ...at(-8, 9, 1.8, 5.2), company: 'LiftCert AS', work: 'Offshore crane boom inspection', status: 'planned', crew: 2, permit: null, atmo: null },
+      ], { primary: true }),
+      deck('tween', 'Tween deck', []),
+      deck('tanktop', 'Above tank top', [
+        { id: genId, type: 'hot', ...at(42.6, 46.8, 0.4, 2.6), company: 'Nordweld Marine', work: 'Genset exhaust manifold repair', status: 'planned', crew: 2, permit: null, atmo: null },
+      ]),
+      deck('btt', 'Below tank top', [
+        { id: hotId, type: 'hot', ...at(34, 39.6, -2.9, 2.9), company: 'Nordweld Marine', work: 'Moon pool guide rail weld repair', status: 'progress', crew: 3,
+          permit: { name: 'Permis_feu_moon_pool.svg', data: permitSvg(), validUntil: now + 190 * MIN }, atmo: null,
           entries: [E('K. Ivanov', 160), E('P. Dimitrov', 158)] },
-        { id: tankId, type: 'confined', x: 38, y: 50, w: 24, h: 22, company: 'TankClean Services', work: 'Aft ballast tank cleaning', status: 'progress', crew: 3, permit: null,
-          atmo: { name: 'Test_atmo_ballast.svg', data: atmoSvg() }, entries: [E('T. Lemaire', 50), E('B. Okafor', 190, 70)] },
-        { id: chestId, type: 'hot', x: 54, y: 80, w: 24, h: 10, company: 'Nordweld Marine', work: 'Sea chest grating weld', status: 'done', doneAt: ago(72), crew: 2,
-          permit: { name: 'Permis_feu_prise_eau.svg', data: permitSvg() }, atmo: null },
-      ] },
+        { id: wbt1Id, type: 'confined', ...at(57, 64.8, -6, -2), company: 'TankClean Services', work: 'WBT 1P coating inspection', status: 'progress', crew: 2,
+          permit: { name: 'Permis_entree_WBT1P.svg', data: permitSvg(), validUntil: now + 6 * 60 * MIN }, atmo: { name: 'Test_atmo_WBT1P.svg', data: atmoSvg() },
+          interval: 4, checks: [check(60, 'M. de Vries')], entries: [E('T. Lemaire', 50), E('B. Okafor', 40)] },
+        { id: wbt3Id, type: 'confined', ...at(21.5, 33.7, -8, -3.8), company: 'NDT Inspect', work: 'WBT 3P thickness gauging', status: 'progress', crew: 2, permit: null,
+          atmo: { name: 'Test_atmo_WBT3P.svg', data: atmoSvg() }, interval: 4, checks: [check(300, 'M. de Vries')], entries: [E('H. Berg', 330, 240)] },
+        { id: cofferId, type: 'confined', ...at(20.4, 22.2, -8, 8), company: 'TankClean Services', work: 'Cofferdam 1 gas-freeing and inspection', status: 'planned', crew: 2, permit: null, atmo: null },
+      ]),
+      deck('hull', 'Hull exterior', [
+        { id: portId, type: 'height', ...at(12, 57, -9.9, -8.3), company: 'HeightWorks BV', work: 'Port side scaffolding (fr. 20–95)', status: 'progress', crew: 4, permit: null, atmo: null,
+          entries: [E('D. Novak', 232), E('R. Costa', 232), E('I. Petrov', 230, 45)] },
+        { id: stbdId, type: 'height', ...at(12, 57, 8.3, 9.9), company: 'HeightWorks BV', work: 'Starboard side scaffolding (fr. 20–95)', status: 'progress', crew: 4, permit: null, atmo: null,
+          entries: [E('F. Haddad', 228), E('G. Marin', 228, 60)] },
+        { id: blastId, type: 'blast', ...at(8, 70, -6.2, 6.2), company: 'BlastPro NV', work: 'Hull bottom blasting and painting', status: 'planned', crew: 6, permit: null, atmo: null },
+        { id: tunnelId, type: 'hot', ...at(64.2, 66, -4.6, 4.6), company: 'Nordweld Marine', work: 'Bow tunnel thruster 1 grid weld', status: 'done', doneAt: ago(72), crew: 2,
+          permit: { name: 'Permis_feu_tunnel.svg', data: permitSvg() }, atmo: null },
+      ]),
     ] };
 }
 
@@ -224,7 +249,7 @@ export function normalize(ship) {
   ship.costs = { ...DEFAULT_COSTS, ...(ship.costs || {}) };
   if (!ship.rentals) ship.rentals = [];
   if (!ship.decks) ship.decks = [{ id: uid(), name: 'Pont principal', planImage: ship.planImage || null, zones: ship.zones || [] }];
-  ship.decks = ship.decks.map((d) => ({ id: d.id || uid(), name: d.name || 'Pont', layout: d.layout || 'main', planImage: d.planImage || null, aiRooms: d.aiRooms || null, zones: (d.zones || []).map((z) => {
+  ship.decks = ship.decks.map((d) => ({ id: d.id || uid(), name: d.name || 'Pont', layout: d.layout || 'main', planImage: d.planImage || null, aiRooms: d.aiRooms || null, ...(d.geo ? { geo: d.geo } : null), ...(d.primary ? { primary: true } : null), zones: (d.zones || []).map((z) => {
     const base = { permit: null, atmo: null, entries: [], crew: 2, ...z };
     if (base.type === 'confined') {
       if (!base.interval) base.interval = 12;
