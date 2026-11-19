@@ -202,7 +202,7 @@ export function makeExampleShip() {
         { id: stbdId, type: 'height', ...at(12, 57, 8.3, 9.9), company: 'HeightWorks BV', work: 'Starboard side scaffolding (fr. 20–95)', status: 'progress', crew: 4, permit: null, atmo: null,
           entries: [E('F. Haddad', 228), E('G. Marin', 228, 60)] },
         { id: blastId, type: 'blast', ...at(8, 70, -6.2, 6.2), company: 'BlastPro NV', work: 'Hull bottom blasting and painting', status: 'planned', crew: 6, permit: null, atmo: null },
-        { id: tunnelId, type: 'hot', ...at(64.2, 66, -4.6, 4.6), company: 'Nordweld Marine', work: 'Bow tunnel thruster 1 grid weld', status: 'done', doneAt: ago(72), crew: 2,
+        { id: tunnelId, type: 'hot', ...at(65.5, 67.7, -4.5, 4.5), company: 'Nordweld Marine', work: 'Bow tunnel thruster 1 grid weld', status: 'done', doneAt: ago(72), crew: 2,
           permit: { name: 'Permis_feu_tunnel.svg', data: permitSvg() }, atmo: null },
       ]),
     ] };

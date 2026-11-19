@@ -228,8 +228,10 @@ export const DECKS = {
       R(92, 96, 1.3, 5.3, 'Converter room', 'Local convertisseurs', 'room', 'Conv.'),
       R(98.4, 106, 1.3, 5.3, 'Vent room', 'Local ventilation', 'room', 'Vent'),
       R(108.5, 113, 1.3, 3.5, 'Laundry', 'Buanderie', 'room', 'Laundry'),
-      R(113, 119, -3, 3, 'Bow thruster room', 'Local propulseur d’étrave', 'mach', 'Bow thr.'),
-      R(122, 131, -3, 3, 'Fore peak tank', 'Coqueron avant', 'tank', 'FPT'),
+      R(114.6, 116.6, -2.3, -0.9, 'Hot water tank', 'Ballon d’eau chaude', 'tank', 'HW'),
+      R(114.6, 116.6, 0.9, 2.3, 'LO tank', 'Citerne huile', 'tank', 'LO'),
+      R(115.8, 119.2, -0.7, 0.7, 'Ladder up from the fwd thruster room', 'Échelle depuis le local propulseurs AV', 'stair', 'Up'),
+      R(119.6, 131, -3, 3, 'Fore peak tank', 'Coqueron avant', 'tank', 'FPT'),
     ],
   },
   tanktop: {
@@ -253,9 +255,9 @@ export const DECKS = {
       ...PS(71, 77.5, 0.6, 2.4, 'Genset 1#', 'Groupe 1#', 'equip', 'Gen'),
       ...PS(78, 84, 0.6, 2.4, 'Genset 2#', 'Groupe 2#', 'equip', 'Gen'),
       R(84.3, 89.7, -3.3, -1, 'Exhaust casing', 'Encaissement échappement', 'trunk', 'Casing'),
-      R(95, 110.6, -4.6, 4.6, 'Fwd thruster room', 'Local propulseurs avant', 'mach', 'Fwd thrusters'),
-      R(107, 110, -3.5, 3.5, 'Bow tunnel thruster 1', 'Propulseur tunnel 1', 'equip', 'Tunnel 1'),
-      R(114, 117, -2.5, 2.5, 'Bow tunnel thruster 2', 'Propulseur tunnel 2', 'equip', 'Tunnel 2'),
+      R(95, 110, -4.6, 4.6, 'Fwd thruster room', 'Local propulseurs avant', 'mach', 'Fwd thrusters'),
+      R(110, 112, -3.5, 3.5, 'Bow tunnel thruster 1', 'Propulseur tunnel 1', 'equip', 'Tunnel 1'),
+      R(115.6, 117.8, -2.5, 2.5, 'Bow tunnel thruster 2', 'Propulseur tunnel 2', 'equip', 'Tunnel 2'),
       R(123, 131.5, -2.5, 2.5, 'Fore peak tank', 'Coqueron avant', 'tank', 'FPT'),
     ],
   },
@@ -295,8 +297,8 @@ export const DECKS = {
       R(56.7, 66.7, -2.7, 2.7, 'Moon pool opening', 'Ouverture du moon pool', 'trunk', 'Moon pool'),
       ...PS(-5.3, -1.3, 1.6, 5.6, 'Azimuth thruster #', 'Propulseur azimutal #', 'equip', 'Azi #'),
       R(98, 101, -1.4, 1.4, 'Retractable azimuth thruster', 'Propulseur azimutal rétractable', 'equip', 'Retract.'),
-      R(107, 110, -4.6, 4.6, 'Bow tunnel thruster 1', 'Propulseur tunnel 1', 'equip', 'Tunnel 1'),
-      R(114, 117, -3.4, 3.4, 'Bow tunnel thruster 2', 'Propulseur tunnel 2', 'equip', 'Tunnel 2'),
+      R(109.2, 112.8, -4.5, 4.5, 'Bow tunnel thruster 1 (grids P and S)', 'Propulseur tunnel 1 (grilles BB et TB)', 'equip', 'Tunnel 1'),
+      R(115.2, 118.8, -3.3, 3.3, 'Bow tunnel thruster 2 (grids P and S)', 'Propulseur tunnel 2 (grilles BB et TB)', 'equip', 'Tunnel 2'),
     ],
   },
 };
@@ -306,7 +308,7 @@ export const DECK_KEYS = ['bridge', 'acc03', 'acc02', 'acc01', 'main', 'tween', 
 export const THRUSTERS = {
   azimuth: [[-3.3, -3.6, 1.2], [-3.3, 3.6, 1.2]], // x, y, z of each pod (Ø 2.0 m)
   retractable: [59.7, 0, -0.9],
-  tunnels: [[65.1, 2.4], [69.1, 3.2]], // x, z (Ø 2.0 m)
+  tunnels: [[66.6, 2.4], [70.2, 3.2]], // x, z of the tunnel centrelines: frames 111 and 117, 2.4 and 3.2 m above base
 };
 export const MOON_POOL = { x0: 34, x1: 40, y: 2.7 };
 export const CRANE = { x: 7, y: 3.5, pedestalTop: 12.5, houseTop: 15.3, boom: [[7, 15], [-6, 19.2]], jib: [[-6, 19.2], [-9.4, 14.5]] };
