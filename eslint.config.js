@@ -5,7 +5,7 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 
 export default [
-  { ignores: ['dist/', 'dist-artifact/', 'artifact/', 'node_modules/', '.agents/', '.claude/', '.codegraph/', '.taste-skill/', '.playwright-cli/'] },
+  { ignores: ['dist/', 'dist-artifact/', 'artifact/', 'node_modules/', 'src-tauri/', '.agents/', '.claude/', '.codegraph/', '.taste-skill/', '.playwright-cli/'] },
   js.configs.recommended,
   {
     files: ['**/*.{js,jsx,mjs}'],

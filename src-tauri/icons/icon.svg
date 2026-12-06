@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- App icon: the brand mark (a hull on its keel blocks) on the console's panel colour. Source of the
+       PNG, ICO and ICNS files in this folder: `npx tauri icon src-tauri/icons/icon.png`. -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="#262a2f" stroke="#3b4148" stroke-width="6"/>
+  <g transform="translate(152 92) scale(30)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 7.5h18l-2 7.4a3 3 0 0 1-2.9 2.2H7.9A3 3 0 0 1 5 14.9L3 7.5Z" fill="rgba(62,193,211,.16)" stroke="#3ec1d3" stroke-width="1.9"/>
+    <path d="M6.5 20.5h2.2M10.9 20.5h2.2M15.3 20.5h2.2" stroke="#c9d2da" stroke-width="1.9"/>
+  </g>
+</svg>

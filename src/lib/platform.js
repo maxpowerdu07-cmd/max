@@ -1,6 +1,8 @@
 // What depends on where the app runs: saving a file to the device and asking Claude to read a plan.
-// Inside a claude.ai artifact these go through `window.claude.use(...)`; everywhere else the app
-// falls back to a plain browser download and to the sample analysis.
+// Inside a claude.ai artifact these go through `window.claude.use(...)`; the installed app saves with
+// its save dialog; everywhere else the app falls back to a plain browser download and to the sample
+// analysis.
+import { canSaveFromDesktop, saveFromDesktop } from './desktop.js';
 
 const asked = {};
 function capability(name) {
@@ -19,6 +21,7 @@ export function warmCapabilities() { capability('downloads'); capability('sample
 
 // Resolves 'saved', 'declined' or 'failed'. Never throws.
 export async function saveFile(filename, text, mime) {
+  if (canSaveFromDesktop()) return saveFromDesktop(filename, text);
   const downloads = await capability('downloads');
   if (downloads) {
     try { await downloads.save({ filename, data: text }); return 'saved'; }
