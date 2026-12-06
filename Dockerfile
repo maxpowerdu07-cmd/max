@@ -2,6 +2,7 @@
 #   docker build -t drydock-safety .
 #   docker run -d --name drydock --restart unless-stopped -p 8080:8080 -v drydock-data:/data drydock-safety
 #   docker logs drydock     (the install code is printed on the first start)
+# Installation, HTTPS and nightly backups: docs/installation.md.
 FROM node:22-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./

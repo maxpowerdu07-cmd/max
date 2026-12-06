@@ -2,24 +2,41 @@
 
 Coordination sécurité d'un navire en cale sèche (bêta) : zones de travaux par pont, permis, tests
 atmosphériques, fire watch, registre d'accès, et ce que coûtent les arrêts, la cale et le matériel.
-React 18 + three.js, interface sombre inspirée d'iOS, en français (consignes aussi en anglais),
+React 18 + three.js, interface sombre de type console, en français (consignes aussi en anglais),
 anglais et bulgare.
+
+Trois façons de l'utiliser :
+
+- **Serveur du chantier** : un ordinateur du chantier garde les données et les partage en direct entre
+  les postes, avec des comptes et des rôles (administration, coordination, entreprise, lecture seule)
+  et un journal de chaque modification.
+- **App installée** sur les PC et Mac (Windows, macOS, Linux), reliée au serveur du chantier. Elle
+  garde une copie du chantier et rouvre hors ligne.
+- **Démo** sans serveur : la page web seule, ou l'artifact claude.ai. Données dans le navigateur,
+  code coordination `DRYDOCK2026`.
+
+Installation sur un chantier : [docs/installation.md](docs/installation.md).
+Modèles 3D du module Tuyauterie : [docs/modeles-3d.md](docs/modeles-3d.md).
 
 ```bash
 npm install
-npm run dev              # http://localhost:5173
+npm run server           # serveur du chantier sur http://localhost:8080 (après npm run build)
+npm run dev              # page de développement http://localhost:5173, reliée au serveur s'il tourne
+npm run desktop:dev      # app installée en développement (Rust et prérequis Tauri 2)
+npm run desktop:build    # installateurs pour ce système -> src-tauri/target/release/bundle/
 npm run build:artifact   # page unique pour l'artifact claude.ai -> artifact/drydock-safety-ios.html
+npm run backup -- <dossier>   # copie de la base du serveur, même en marche
+npm test                 # tests de l'app (vitest) et du serveur (node --test)
+npm run lint
 ```
-
-Code coordination de la démo : `DRYDOCK2026`. Sans code, l'app est en lecture seule (tout le monde
-peut quand même pointer les entrées et sorties de zone).
 
 ## Écrans
 
 - **Aperçu** : profil du navire avec toutes les zones, points à traiter, échéances (tests gaz,
   permis, fin de veille incendie, sortie de cale), journal, rapport journalier exportable.
 - **Plan** : pont par pont, ajout et déplacement des zones, fiche de zone (statut, accès, permis,
-  tests gaz, fire watch, EPI), vue 3D du navire. Lecture d'un plan général par l'IA.
+  tests gaz, fire watch, EPI), vue 3D du navire, module Tuyauterie & Tôlerie 3D. Lecture d'un plan
+  général par l'IA.
 - **Travaux** : par état (bloqués, à régulariser, à préparer, prêts, terminés) ou par entreprise.
 - **Équipe** : fire watch (en poste, veille après travaux, à libérer), personnes à bord.
 - **Coûts** : main-d'œuvre exposée à un arrêt, actions qui font économiser, jours de cale et retard
@@ -28,10 +45,16 @@ peut quand même pointer les entrées et sorties de zone).
 
 ## Code
 
+- `src/lib/actions.js` : chaque modification est une action (`zone.add`, `entry.in`, `check.add`…),
+  appliquée par le même code dans le navigateur et sur le serveur ; droits par rôle (`may`).
 - `src/lib/model.js` : données d'exemple et `analyze()`, qui calcule l'état de chaque zone, les
   alertes, les échéances, les heures et les coûts.
-- `src/lib/i18n.js` : langues et formats. `src/lib/platform.js` : export de fichiers et lecture IA
-  (via `window.claude` dans un artifact, repli navigateur sinon).
-- `src/App.jsx` : état, synchronisation (`window.storage`, shim localStorage), actions.
-- `src/views/*` : les écrans. `src/components/*` : feuilles, menus, profil du navire, vue 3D.
+- `src/lib/sync.js` : lien avec le serveur (envoi immédiat, confirmation, direct par long polling,
+  copie gardée sur l'appareil). `src/lib/api.js` : requêtes et session.
+- `src/lib/desktop.js` : ce que l'app installée fait autrement (requêtes, enregistrement de fichiers).
+  `src/lib/platform.js` : export de fichiers et lecture IA (via `window.claude` dans un artifact).
+- `src/App.jsx` : état, démarrage (démo ou serveur), actions. `src/views/*` : les écrans.
+  `src/components/*` : écrans de connexion, comptes, feuilles, menus, profil du navire, vue 3D.
+- `server/` : le serveur du chantier, en Node.js sans dépendance (`node:sqlite`, `node:http`).
+- `src-tauri/` : l'app installée (Tauri 2). `.github/workflows/desktop.yml` : ses installateurs.
 - `src/styles.css` : jetons de couleur et composants.

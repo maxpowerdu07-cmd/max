@@ -314,6 +314,7 @@ Object.assign(BG, {
   'Nouvel essai automatique toutes les quelques secondes. Le chantier s’affiche dès que le serveur répond.': 'Автоматичен нов опит на всеки няколко секунди. Обектът се показва веднага щом сървърът отговори.',
   'Adresse non valide.': 'Невалиден адрес.', 'Cette adresse répond, mais ce n’est pas un serveur DryDock Safety.': 'Този адрес отговаря, но не е сървър на DryDock Safety.',
   'Aucun serveur ne répond à cette adresse. Vérifiez-la, et que ce poste est sur le réseau du chantier.': 'Няма сървър на този адрес. Проверете го и дали този компютър е в мрежата на обекта.',
+  'Aucun serveur ne répond à cette adresse, ou ce poste ne reconnaît pas son certificat. Vérifiez l’adresse, et que le certificat du serveur est installé sur ce poste.': 'Няма сървър на този адрес или този компютър не разпознава сертификата му. Проверете адреса и дали сертификатът на сървъра е инсталиран на този компютър.',
   'Serveur du chantier': 'Сървър на обекта', 'Adresse du serveur': 'Адрес на сървъра', 'Se connecter au serveur': 'Свързване със сървъра',
   'Saisissez l’adresse affichée dans la fenêtre du serveur, par exemple 192.168.1.20:8080. Elle est gardée sur ce poste.': 'Въведете адреса, показан в прозореца на сървъра, например 192.168.1.20:8080. Този компютър го запомня.',
   'Le serveur du chantier ne répond pas à l’adresse ': 'Сървърът на обекта не отговаря на адрес ',

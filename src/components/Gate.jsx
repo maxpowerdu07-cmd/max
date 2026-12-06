@@ -35,7 +35,9 @@ function Connect({ base, tx, onConnect }) {
     catch (x) {
       setErr(x.code === 'not-a-server'
         ? tx('Cette adresse répond, mais ce n’est pas un serveur DryDock Safety.', 'This address answers, but it is not a DryDock Safety server.')
-        : tx('Aucun serveur ne répond à cette adresse. Vérifiez-la, et que ce poste est sur le réseau du chantier.', 'No server answers at this address. Check it, and that this computer is on the site network.'));
+        : /^https:/i.test(b)
+          ? tx('Aucun serveur ne répond à cette adresse, ou ce poste ne reconnaît pas son certificat. Vérifiez l’adresse, et que le certificat du serveur est installé sur ce poste.', 'No server answers at this address, or this computer does not trust its certificate. Check the address, and that the server’s certificate is installed on this computer.')
+          : tx('Aucun serveur ne répond à cette adresse. Vérifiez-la, et que ce poste est sur le réseau du chantier.', 'No server answers at this address. Check it, and that this computer is on the site network.'));
       setBusy(false);
     }
   }

@@ -16,7 +16,8 @@ tauri-build = { version = "2.8.0", features = [] }
 [dependencies]
 tauri = { version = "2.13.0", features = [] }
 tauri-plugin-dialog = "2"
-tauri-plugin-http = "2"
+# Trusts the certificates the computer trusts too (a company CA for an HTTPS site server).
+tauri-plugin-http = { version = "2", features = ["rustls-tls-native-roots"] }
 percent-encoding = "2"
 
 # A smaller program for the installers.
