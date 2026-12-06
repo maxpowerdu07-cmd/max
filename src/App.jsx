@@ -6,6 +6,7 @@ import { AI_FALLBACK, COORD_CODE, HAZARDS, PENDING_KEY, PRESENCE_KEY, SHARED_KEY
 import { analysePlan, prefersReducedMotion, readImage, saveFile, warmCapabilities } from './lib/platform.js';
 import { BrandMark, ConfirmSheet, Menu, MenuItem, MenuLabel, MenuSep, Segmented } from './components/ui.jsx';
 import Intro from './components/Intro.jsx';
+import AlarmBar from './components/AlarmBar.jsx';
 import { AiSheet, DeckSheet, DocSheet, LoginSheet, RentalSheet, ReportSheet, VesselSheet } from './components/Sheets.jsx';
 import Overview from './views/Overview.jsx';
 import PlanView from './views/Plan.jsx';
@@ -529,43 +530,34 @@ export default function App() {
         <input ref={planInput} type="file" accept="image/*" onChange={onPlanFile} hidden />
         <input ref={aiInput} type="file" accept="image/*" onChange={onAiFile} hidden />
         <input ref={docInput} type="file" accept="image/*" onChange={onDocFile} hidden />
-        <div className="shell">
-          <aside className="sidebar" aria-label={tx('Navigation', 'Navigation')}>
-            <div className="sidebar-in">
-              <div className="brand"><BrandMark />DryDock Safety</div>
-              {ship && (
-                <button type="button" className="vessel-btn" aria-haspopup="menu" aria-label={tx('Navire : ', 'Vessel: ') + ship.name} onClick={(e) => openMenu('vessel', e)}>
-                  <span className="tx"><span className="nm">{ship.name}</span><span className="mt">{dayText}</span></span>
-                  <ChevronsUpDown size={16} aria-hidden="true" />
-                </button>)}
-              <nav className="side-nav">
-                {TABS.map(({ key, Icon, ...t }) => (
-                  <button key={key} type="button" className="side-item" aria-current={tab === key ? 'page' : undefined} onClick={() => go(key)}>
-                    <Icon size={18} strokeWidth={tab === key ? 2.3 : 2} aria-hidden="true" /><span>{tabLabel(t)}</span>
-                    {key === 'overview' && a && a.alertCount > 0 && <span className="badge" aria-label={a.alertCount + ' ' + tx('alertes', 'alerts')}>{a.alertCount}</span>}
-                  </button>))}
-              </nav>
-              <div className="side-foot"><span className={dotClass} aria-hidden="true" /><span>{statusText}, {online} {tx(online > 1 ? 'connectés' : 'connecté', 'online')}</span></div>
-            </div>
-          </aside>
-          <div className="main">
-            <header className="topbar">
-              {ship && (
-                <button type="button" className="vessel-pill glassy" aria-haspopup="menu" aria-label={tx('Navire : ', 'Vessel: ') + ship.name} onClick={(e) => openMenu('vessel', e)}>
-                  <span>{ship.name}</span><ChevronsUpDown size={15} aria-hidden="true" />
-                </button>)}
-              <div className="topbar-space" />
-              <button type="button" className="status-pill glassy" onClick={(e) => (canEdit ? openMenu('more', e) : openLogin())} aria-label={statusText + ', ' + roleText + (canEdit ? '' : ', ' + tx('se connecter', 'sign in'))}>
+        <div className={'shell' + (a && a.alerts.length ? ' has-alarms' : '')}>
+          <header className="topbar">
+            <div className="brand"><BrandMark size={22} /><span className="brand-name">DryDock Safety</span></div>
+            {ship && (
+              <button type="button" className="vessel-btn" aria-haspopup="menu" aria-label={tx('Navire : ', 'Vessel: ') + ship.name + ', ' + dayText} onClick={(e) => openMenu('vessel', e)}>
+                <span className="tx"><span className="nm">{ship.name}</span><span className="mt">{dayText}</span></span>
+                <ChevronsUpDown size={15} aria-hidden="true" />
+              </button>)}
+            {ship && a && <AlarmBar alerts={a.alerts} lang={lang} tx={tx} onOpen={openZone} onAll={() => go('overview')} />}
+            <div className="topbar-end">
+              <button type="button" className="status-pill" onClick={(e) => (canEdit ? openMenu('more', e) : openLogin())} aria-label={statusText + ', ' + roleText + (canEdit ? '' : ', ' + tx('se connecter', 'sign in'))}>
                 <span className={dotClass} aria-hidden="true" />{statusText}
                 {pending.length > 0 && <span className="cnt">{pending.length}</span>}
                 <span className="sep" aria-hidden="true" />
                 <span className="role">{canEdit ? <LockOpen size={14} aria-hidden="true" /> : <Lock size={14} aria-hidden="true" />}<span className="role-t">{roleText}</span></span>
               </button>
-              <button type="button" className="icon-btn glassy" aria-label={tx('Plus d’options', 'More options')} aria-haspopup="menu" onClick={(e) => openMenu('more', e)}><Ellipsis size={20} strokeWidth={2.2} aria-hidden="true" /></button>
-            </header>
-            <main id="main" className="page" tabIndex={-1}>{view}</main>
-            <footer className="foot">{tx('DryDock Safety, version bêta. Permis et tests affichés sont des exemples de démonstration.', 'DryDock Safety, beta. Permits and tests shown are demonstration samples.')}</footer>
-          </div>
+              <button type="button" className="icon-btn" aria-label={tx('Plus d’options', 'More options')} aria-haspopup="menu" onClick={(e) => openMenu('more', e)}><Ellipsis size={18} strokeWidth={2.2} aria-hidden="true" /></button>
+            </div>
+          </header>
+          <nav className="rail" aria-label={tx('Navigation', 'Navigation')}>
+            {TABS.map(({ key, Icon, ...t }) => (
+              <button key={key} type="button" className="rail-item" aria-current={tab === key ? 'page' : undefined} onClick={() => go(key)}>
+                <Icon size={20} strokeWidth={tab === key ? 2.2 : 1.9} aria-hidden="true" /><span>{tabLabel(t)}</span>
+                {key === 'overview' && a && a.alertCount > 0 && <span className="badge" aria-label={a.alertCount + ' ' + tx('alertes', 'alerts')}>{a.alertCount}</span>}
+              </button>))}
+          </nav>
+          <main id="main" className="page" tabIndex={-1}>{view}</main>
+          <footer className="foot">{tx('DryDock Safety, version bêta. Permis et tests affichés sont des exemples de démonstration.', 'DryDock Safety, beta. Permits and tests shown are demonstration samples.')}</footer>
         </div>
         {ship && (
           <nav className="tabbar" aria-label={tx('Sections', 'Sections')}>

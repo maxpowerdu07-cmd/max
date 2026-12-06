@@ -29,7 +29,7 @@ export function LoginSheet({ onClose, login }) {
     </Sheet>);
 }
 
-const PAPER_CSS = 'body{margin:0;background:#f2f2f7;color:#1d1d1f;font:14px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}'
+const PAPER_CSS = 'body{margin:0;background:#f2f2f7;color:#1d1d1f;font:14px/1.5 "Fira Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}'
   + '.paper{max-width:760px;margin:32px auto;background:#fff;border-radius:14px;padding:36px 40px;box-shadow:0 1px 3px rgba(0,0,0,.08)}'
   + '.paper h2{margin:0;font-size:24px;line-height:30px;font-weight:700;letter-spacing:-.018em}.paper .meta{margin:2px 0 0;color:#6e6e73}'
   + '.paper h3{margin:24px 0 8px;padding-bottom:6px;border-bottom:1px solid #d2d2d7;font-size:15px;line-height:20px;font-weight:600}'

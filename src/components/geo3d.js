@@ -128,12 +128,12 @@ export function buildGeo({ ship, m, xray, labels, lang, hide, selectedId, focusD
     add(beam([x, y, z + 0.6], [x, y, 2.6], 0.5, 0.9, thrMat));
   });
   { const [x, y, z] = THRUSTERS.retractable; const pod = cyl(0.8, 2.2, thrMat); pod.rotation.x = Math.PI / 2; pod.position.copy(sv(x, y, z)); add(pod); add(beam([x, y, z + 0.5], [x, y, 0.2], 0.4, 0.8, thrMat)); }
-  THRUSTERS.tunnels.forEach(([x, z]) => { const hb = halfBreadth(x, z) || 2; const t = cyl(1.0, hb * 2 + 0.1, new THREE.MeshBasicMaterial({ color: 0x0b0b0c, side: THREE.DoubleSide }), 'open'); t.rotation.z = Math.PI / 2; t.position.copy(sv(x, 0, z)); add(t); });
+  THRUSTERS.tunnels.forEach(([x, z]) => { const hb = halfBreadth(x, z) || 2; const t = cyl(1.0, hb * 2 + 0.1, new THREE.MeshBasicMaterial({ color: 0x16191c, side: THREE.DoubleSide }), 'open'); t.rotation.z = Math.PI / 2; t.position.copy(sv(x, 0, z)); add(t); });
   // Moon pool trunk through the hull.
   const mpg = new THREE.BoxGeometry(MOON_POOL.y * 2, 9.1, MOON_POOL.x1 - MOON_POOL.x0);
   const mp = add(edges(mpg, xray ? 0.45 : 0.2)); mp.position.copy(sv((MOON_POOL.x0 + MOON_POOL.x1) / 2, 0, 4.55));
 
-  if (labels) { const nm = mkLabel(ship.name || '', '#ffffff', '600 44px -apple-system, BlinkMacSystemFont, Inter, sans-serif', 40, 7.5); nm.position.copy(sv(XC, 0, 35)); add(nm); }
+  if (labels) { const nm = mkLabel(ship.name || '', '#ffffff', '600 44px "Fira Sans", system-ui, sans-serif', 40, 7.5); nm.position.copy(sv(XC, 0, 35)); add(nm); }
 
   // Decks and rooms. The deck in focus (shown on the plan, or holding the selected zone) is drawn brighter, with names.
   const decks = ship.decks.map((dk) => ({ dk, gd: geoDeck(dk) })).filter((x) => x.gd);
@@ -156,7 +156,7 @@ export function buildGeo({ ship, m, xray, labels, lang, hide, selectedId, focusD
       const bg = new THREE.BoxGeometry(y1 - y0, (d.z1 - d.z0) * 0.9, x1 - x0);
       const e = add(edges(bg, on ? 0.5 : 0.08, on ? 0xd1d1d6 : 0x8e8e93)); bg.dispose();
       e.position.copy(sv((x0 + x1) / 2, (y0 + y1) / 2, zm));
-      if (on && labels && (x1 - x0) * (y1 - y0) >= 5) { const lb = mkLabel(pick(lang, r.fr, r.en), 'rgba(235,235,245,0.75)', '500 34px -apple-system, BlinkMacSystemFont, Inter, sans-serif', 12, 2.25); lb.position.copy(e.position); add(lb); }
+      if (on && labels && (x1 - x0) * (y1 - y0) >= 5) { const lb = mkLabel(pick(lang, r.fr, r.en), 'rgba(235,235,245,0.75)', '500 34px "Fira Sans", system-ui, sans-serif', 12, 2.25); lb.position.copy(e.position); add(lb); }
     });
   });
 
@@ -167,7 +167,7 @@ export function buildGeo({ ship, m, xray, labels, lang, hide, selectedId, focusD
       if (z.status === 'done' || hide[z.type]) return;
       const f = zoneMetres(m, z), out = d.exterior && Math.max(Math.abs(f.y0), Math.abs(f.y1)) > 8.05;
       const [za, zb] = d.exterior ? (out ? [0.3, 9.8] : [-0.5, 0.25]) : [d.z0 + 0.12, d.z1 - 0.12];
-      const col = new THREE.Color((HAZARDS[z.type] || {}).color || '#8e8e93'), sel = z.id === selectedId;
+      const col = new THREE.Color((HAZARDS[z.type] || {}).color || '#8b949c'), sel = z.id === selectedId;
       const op = out ? (sel ? 0.5 : z.status === 'progress' ? 0.16 : 0.07) : (sel ? 0.72 : z.status === 'progress' ? 0.45 : 0.18);
       const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthTest: false });
       const box = new THREE.Mesh(new THREE.BoxGeometry(f.y1 - f.y0, zb - za, f.x1 - f.x0), mat);
@@ -179,7 +179,7 @@ export function buildGeo({ ship, m, xray, labels, lang, hide, selectedId, focusD
     });
     zoneConflicts(dk.zones || []).forEach(({ z1, z2 }) => {
       if (!zp[z1.id] || !zp[z2.id]) return;
-      const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([zp[z1.id], zp[z2.id]]), new THREE.LineBasicMaterial({ color: 0xff453a, depthTest: false }));
+      const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([zp[z1.id], zp[z2.id]]), new THREE.LineBasicMaterial({ color: 0xd83a34, depthTest: false }));
       ln.renderOrder = 7; add(ln);
     });
   });

@@ -36,7 +36,7 @@ export default function Vessel3D({ ship, lang, tx, selectedId, deckId, onSelect 
     try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch (e) { setFailed(true); return undefined; }
     const size = () => [Math.max(200, el.clientWidth), Math.max(240, el.clientHeight)];
     let [w, h] = size();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(w, h); renderer.setClearColor(0x0b0b0c);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(w, h); renderer.setClearColor(0x16191c);
     const cv = renderer.domElement; el.appendChild(cv);
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(48, w / h, 1, 3000), world = new THREE.Group();
     scene.add(world);
@@ -131,7 +131,7 @@ export default function Vessel3D({ ship, lang, tx, selectedId, deckId, onSelect 
       g.add(new THREE.Mesh(cg, new THREE.MeshLambertMaterial({ color: 0x8e8e93, side: THREE.DoubleSide })));
     }
     g.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xd1d1d6, transparent: true, opacity: 0.55 })));
-    if (labels) { const nm = mkLabel(s.name || '', '#ffffff', '600 44px -apple-system, BlinkMacSystemFont, Inter, sans-serif', 52, 10); nm.position.set(0, D + 10, 0); g.add(nm); }
+    if (labels) { const nm = mkLabel(s.name || '', '#ffffff', '600 44px "Fira Sans", system-ui, sans-serif', 52, 10); nm.position.set(0, D + 10, 0); g.add(nm); }
     const st = hullStations(), decks = s.decks || [], inner = decks.filter((x) => x.layout !== 'technical'), dh = (D - hD) / Math.max(inner.length, 1);
     const ring = (hh) => { const f = Math.pow(Math.max(hh, 0.01) / D, 0.125), A = [], Z = []; st.forEach(([y, hb]) => { const b = hb * (B / 2) * f, z = planZ(y, L); A.push(new THREE.Vector3(-b, hh, z)); Z.unshift(new THREE.Vector3(b, hh, z)); }); return new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([...A, ...Z]), new THREE.LineBasicMaterial({ color: 0x8e8e93, transparent: true, opacity: 0.4 })); };
     [hD, ...inner.map((_, k) => hD + (k + 1) * dh)].forEach((hh) => g.add(ring(hh)));
@@ -141,13 +141,13 @@ export default function Vessel3D({ ship, lang, tx, selectedId, deckId, onSelect 
         const rg = new THREE.BoxGeometry((r.w / 104) * B * fx, bh * 0.92, (r.h / 266) * L), pos = [planX(r.x + r.w / 2, B) * fx, mid, planZ(r.y + r.h / 2, L)];
         const re = new THREE.LineSegments(new THREE.EdgesGeometry(rg), new THREE.LineBasicMaterial({ color: 0x8e8e93, transparent: true, opacity: 0.32 }));
         rg.dispose(); re.position.set(...pos); g.add(re);
-        if (labels) { const lb = mkLabel(pick(lang, r.fr, r.en), 'rgba(235,235,245,0.6)', '500 34px -apple-system, BlinkMacSystemFont, Inter, sans-serif', 26, 5); lb.position.set(...pos); g.add(lb); }
+        if (labels) { const lb = mkLabel(pick(lang, r.fr, r.en), 'rgba(235,235,245,0.6)', '500 34px "Fira Sans", system-ui, sans-serif', 26, 5); lb.position.set(...pos); g.add(lb); }
       });
       const zp = {};
       (dk.zones || []).forEach((z) => {
         if (z.status === 'done' || hide[z.type]) return;
         const xs = z.x * 2, ys = z.y * 2.8, ws = z.w * 2, hs = z.h * 2.8, inside = xs >= 48 && xs + ws <= 152, under = tech && inside && z.type !== 'confined', f2 = inside ? fx : 1;
-        const col = new THREE.Color((HAZARDS[z.type] || {}).color || '#8e8e93'), sel = z.id === selectedId;
+        const col = new THREE.Color((HAZARDS[z.type] || {}).color || '#8b949c'), sel = z.id === selectedId;
         const hgt = !inside ? D : under ? 3.3 : bh * 0.8, yc = !inside ? D / 2 : under ? 0.85 : mid;
         zp[z.id] = [planX(xs + ws / 2, B) * f2, yc, planZ(ys + hs / 2, L)];
         const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: sel ? 0.7 : z.status === 'progress' ? 0.42 : 0.16, depthTest: false });
@@ -159,7 +159,7 @@ export default function Vessel3D({ ship, lang, tx, selectedId, deckId, onSelect 
       });
       zoneConflicts(dk.zones || []).forEach(({ z1, z2 }) => {
         if (!zp[z1.id] || !zp[z2.id]) return;
-        const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...zp[z1.id]), new THREE.Vector3(...zp[z2.id])]), new THREE.LineBasicMaterial({ color: 0xff453a, depthTest: false }));
+        const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...zp[z1.id]), new THREE.Vector3(...zp[z2.id])]), new THREE.LineBasicMaterial({ color: 0xd83a34, depthTest: false }));
         ln.renderOrder = 7; g.add(ln);
       });
     });

@@ -15,16 +15,16 @@ export function uid() { return Math.random().toString(36).slice(2, 9); }
 // validator on the plan surface, all pairs: worst colour-blind ΔE 17.7, worst normal-vision ΔE 27.7.
 // Every hazard also carries an icon and a label, so colour is never the only cue.
 export const HAZARDS = {
-  hot: { color: '#ff453a', label: { fr: 'Travaux à chaud', en: 'Hot work' },
+  hot: { color: '#f0603c', label: { fr: 'Travaux à chaud', en: 'Hot work' },
     epi: [{ fr: 'Masque de soudure', en: 'Welding mask' }, { fr: 'Tablier ignifuge', en: 'Fire-retardant apron' }, { fr: 'Gants de soudeur', en: 'Welding gloves' }, { fr: 'Surveillant incendie', en: 'Fire watch' }],
     permit: { fr: 'Permis de feu obligatoire', en: 'Hot work permit required' } },
-  confined: { color: '#bf5af2', label: { fr: 'Espace confiné', en: 'Confined space' },
+  confined: { color: '#a97ee8', label: { fr: 'Espace confiné', en: 'Confined space' },
     epi: [{ fr: 'Détecteur 4 gaz', en: '4-gas detector' }, { fr: 'Harnais + ligne de vie', en: 'Harness + lifeline' }, { fr: 'Ventilation forcée', en: 'Forced ventilation' }, { fr: 'Surveillant à l’entrée', en: 'Standby attendant' }],
     permit: { fr: 'Permis d’entrée + test gaz', en: 'Entry permit + gas test' } },
-  height: { color: '#ffd60a', label: { fr: 'Travail en hauteur', en: 'Working at height' },
+  height: { color: '#f2c230', label: { fr: 'Travail en hauteur', en: 'Working at height' },
     epi: [{ fr: 'Harnais antichute', en: 'Fall-arrest harness' }, { fr: 'Double longe', en: 'Double lanyard' }, { fr: 'Casque à jugulaire', en: 'Chin-strap helmet' }],
     permit: { fr: 'Échafaudage validé (étiquette verte)', en: 'Scaffold validated (green tag)' } },
-  blast: { color: '#64d2ff', label: { fr: 'Sablage / Peinture', en: 'Blasting / Painting' },
+  blast: { color: '#4aa3f0', label: { fr: 'Sablage / Peinture', en: 'Blasting / Painting' },
     epi: [{ fr: 'Masque à adduction d’air', en: 'Air-fed respirator' }, { fr: 'Combinaison étanche', en: 'Sealed coverall' }, { fr: 'Gants nitrile', en: 'Nitrile gloves' }, { fr: 'Protection auditive', en: 'Hearing protection' }],
     permit: { fr: 'Zone balisée et ventilée', en: 'Cordoned & ventilated area' } },
 };

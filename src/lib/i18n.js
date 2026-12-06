@@ -276,6 +276,7 @@ Object.assign(BG, {
   'Ballast': 'Баласт', 'Combustible': 'Гориво', 'Combustible lourd': 'Тежко гориво', 'Gazole': 'Дизелово гориво', 'Gazole marine': 'Морски газьол',
   'Huile de graissage': 'Смазочно масло', 'Huile hydraulique': 'Хидравлично масло', 'Huile thermique': 'Термомасло', 'Gaz combustible': 'Горивен газ',
   'Eau douce': 'Прясна вода', 'Eau de mer': 'Морска вода', 'Incendie': 'Пожарогасене', 'Assèchement': 'Осушаване', 'Air comprimé': 'Сгъстен въздух',
+  'Alertes': 'Аларми', 'voir la liste': 'вижте списъка',
   'Air de service': 'Технологичен въздух', 'Vapeur': 'Пара', 'Eaux usées': 'Отпадни води', 'Échappement': 'Изпускателна система', 'Autre': 'Друго',
 });
 

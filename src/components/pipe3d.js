@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 
-const HI = 0xffd60a, CUR = 0x64d2ff;
+const HI = 0xf2c230, CUR = 0x3ec1d3;
 const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 const HOME = new THREE.Vector3(0.62, 0.5, 0.6).normalize(); // three-quarter view from above
 const vec = (p) => (p && p.isVector3 ? p.clone() : new THREE.Vector3(p[0], p[1], p[2]));
@@ -35,7 +35,7 @@ export class PipeViewer {
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.setClearColor(0x0b0b0c);
+    renderer.setClearColor(0x16191c);
     this.renderer = renderer;
     this.canvas = renderer.domElement;
     el.appendChild(this.canvas);
@@ -45,7 +45,7 @@ export class PipeViewer {
     this.envTex = pmrem.fromScene(room, 0.04).texture;
     room.dispose(); pmrem.dispose();
     this.scene.environment = this.envTex;
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x3a3a3c, 1.5));
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x383e44, 1.5));
     const sun = new THREE.DirectionalLight(0xffffff, 1.3);
     sun.position.set(0.5, 1, 0.35);
     this.scene.add(sun);
