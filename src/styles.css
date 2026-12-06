@@ -3,7 +3,8 @@
    tables and condensed labels, the way bridge and loading-computer software looks. Colour is signal
    only: red for alarms and danger, amber for warnings, green for clear, cyan for where you are, and
    the four hazard colours on the drawings. Signature: the red alarm tabs in the top bar. Motion: the
-   launch, the flashing evacuation alarm, and what answers a gesture. */
+   launch, the flashing evacuation alarm, the alarm tabs that roll when they do not fit, and what
+   answers a gesture. */
 
 :root {
   color-scheme: dark;
@@ -110,6 +111,10 @@ svg { flex: none; }
 .alarm-tab.minor svg { color: var(--warn-ink); }
 .alarm-tab.minor .where { color: var(--ink-2); }
 .alarm-tabs::after { content: ""; flex: 1 0 0; background: var(--panel); }
+/* The tabs, then, while they roll (AlarmBar.jsx), a copy of them right behind. */
+.alarm-track, .alarm-run { display: flex; flex: none; gap: 1px; }
+.alarm-track { position: relative; }
+.alarm-tabs.rolling { overflow: hidden; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
 .alarm-tab.flash { animation: alarm-flash 1.1s steps(1, end) infinite; }
 @keyframes alarm-flash { 0%, 55% { background: var(--alarm); } 56%, 100% { background: #e5463f; } }
 .alarms-ok { display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; font-size: 13px; color: var(--ink-2); white-space: nowrap; }
