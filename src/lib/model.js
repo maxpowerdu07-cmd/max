@@ -248,6 +248,8 @@ export function normalize(ship) {
   if (!ship.schedule) { const d = new Date(now); d.setHours(7, 0, 0, 0); ship.schedule = { dockIn: d.getTime(), undock: d.getTime() + 14 * DAY }; }
   ship.costs = { ...DEFAULT_COSTS, ...(ship.costs || {}) };
   if (!ship.rentals) ship.rentals = [];
+  // Valve lockouts recorded from the piping module: { id, valve, line, by, at, releasedAt }.
+  if (!ship.lockouts) ship.lockouts = [];
   if (!ship.decks) ship.decks = [{ id: uid(), name: 'Pont principal', planImage: ship.planImage || null, zones: ship.zones || [] }];
   ship.decks = ship.decks.map((d) => ({ id: d.id || uid(), name: d.name || 'Pont', layout: d.layout || 'main', planImage: d.planImage || null, aiRooms: d.aiRooms || null, ...(d.geo ? { geo: d.geo } : null), ...(d.primary ? { primary: true } : null), zones: (d.zones || []).map((z) => {
     const base = { permit: null, atmo: null, entries: [], crew: 2, ...z };

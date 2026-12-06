@@ -450,6 +450,25 @@ export default function App() {
     });
     notify(tx('Restitution enregistrée', 'Return recorded'));
   }
+  // Valve lockouts, from the piping module: who locked which valve, and when it was released.
+  function lockValve({ valve, line }) {
+    if (!guard() || !valve) return;
+    mutate((s) => {
+      if ((s.lockouts || []).some((l) => !l.releasedAt && l.valve === valve)) return s;
+      const lock = { id: uid(), valve, line: line || null, by: s.crew.coordinator || '', at: Date.now(), releasedAt: null };
+      return addLog({ ...s, lockouts: [lock, ...(s.lockouts || [])] }, 'Vanne consignée — ' + valve + (line ? ' (' + line + ')' : ''), 'Valve locked out — ' + valve + (line ? ' (' + line + ')' : ''));
+    });
+    notify(tx('Vanne consignée', 'Valve locked out'));
+  }
+  function unlockValve(id) {
+    if (!guard()) return;
+    const l = (shipRef.current.lockouts || []).find((x) => x.id === id); if (!l || l.releasedAt) return;
+    askConfirm({ message: tx('Déconsigner ', 'Release ') + l.valve + ' ?', detail: tx('Vérifiez que plus personne ne travaille sur la ligne avant de rouvrir la vanne.', 'Make sure nobody is working on the line any more before the valve is reopened.'), confirmLabel: tx('Déconsigner', 'Release'), onConfirm: () => {
+      mutate((s) => addLog({ ...s, lockouts: (s.lockouts || []).map((x) => (x.id === id ? { ...x, releasedAt: Date.now() } : x)) }, 'Vanne déconsignée — ' + l.valve, 'Valve lockout released — ' + l.valve));
+      notify(tx('Consignation levée', 'Lockout released'));
+    } });
+  }
+
   function setCosts(patch) { if (!guard()) return; mutate((s) => ({ ...s, costs: { ...s.costs, ...patch } })); }
   function setSchedule(patch) { if (!guard()) return; mutate((s) => ({ ...s, schedule: { ...s.schedule, ...patch } })); }
 
@@ -487,7 +506,7 @@ export default function App() {
 
   // ---------- render ----------
   const actions = { updateShip, updateDeck, updateZone, setZoneStatus, addZone, removeZone, addDeck, removeDeck, pickPlanImage, clearPlanImage, startAi,
-    pickDoc, openDoc, removePermit, setPermitUntil, checkIn, checkOut, fwAdd, fwAssign, fwRelease, fwRemove, setCrew, rentalAdd, rentalReturn, setCosts, setSchedule, exportTimesheet, exportFile };
+    pickDoc, openDoc, removePermit, setPermitUntil, checkIn, checkOut, fwAdd, fwAssign, fwRelease, fwRemove, setCrew, rentalAdd, rentalReturn, lockValve, unlockValve, setCosts, setSchedule, exportTimesheet, exportFile };
   const ctx = { ships, ship, a, lang, tx, canEdit, connected, synced, online, pending, deck, zoneId, setZoneId, setDeckId, focusZone, planMode, setPlanMode, tab, go, openZone,
     notify, askConfirm, actions, openSheet: setSheet, openLogin, loadDoc, findZone: (zid) => findZone(shipRef.current, zid) };
 

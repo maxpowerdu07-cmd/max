@@ -2,6 +2,7 @@
 // 200 × 280 deck plan (bow at the top, starboard on the right). Zones stay stored as percentages
 // of the plan, so the same numbers place them on the plan, in the 3D view and on the profile.
 import { DECKS, DECK_KEYS, MAIN, waterline } from './rov1679.js';
+import { normKey } from './piping/search.js';
 
 export const GEO = {
   rov1679: { id: 'rov1679', aft: -8.1, fwd: 80.7, E: 6.5, decks: DECKS, keys: DECK_KEYS, main: MAIN },
@@ -59,6 +60,65 @@ export function roomBounds(r) {
   if (!r.poly) return { x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1 };
   const xs = r.poly.map((p) => p[0]), ys = r.poly.map((p) => p[1]);
   return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+}
+
+// ---------- compartments of work zones (link with the piping module) ----------
+// Rooms that are not compartments of their own: equipment footprints, stairs, hatches.
+const NOT_COMPARTMENT = new Set(['equip', 'stair', 'hatch', 'line']);
+function inPoly(pts, x, y) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i], [xj, yj] = pts[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+const polyArea = (pts) => Math.abs(pts.reduce((s, [x, y], i) => { const [x2, y2] = pts[(i + 1) % pts.length]; return s + x * y2 - x2 * y; }, 0)) / 2;
+
+// The room of the deck plan a work zone sits in: the smallest room under the zone's centre, on a
+// drawn general arrangement or on rooms read from a plan by AI. {en, fr, sn, kind} or null.
+export function zoneRoom(zone, deck) {
+  if (!zone || !deck) return null;
+  const g = geoDeck(deck);
+  let best = null, area = Infinity;
+  if (g) {
+    const f = zoneMetres(g.m, zone), x = (f.x0 + f.x1) / 2, y = (f.y0 + f.y1) / 2;
+    g.d.rooms.forEach((r) => {
+      if (r.flat || NOT_COMPARTMENT.has(r.k)) return;
+      if (!(r.poly ? inPoly(r.poly, x, y) : x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1)) return;
+      const s = r.poly ? polyArea(r.poly) : (r.x1 - r.x0) * (r.y1 - r.y0);
+      if (s < area) { area = s; best = r; }
+    });
+    return best ? { en: best.en, fr: best.fr, sn: best.sn || null, kind: best.k } : null;
+  }
+  const px = (zone.x + zone.w / 2) * 2, py = (zone.y + zone.h / 2) * 2.8;
+  (deck.aiRooms || []).forEach((r) => {
+    if (px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h && r.w * r.h < area) { area = r.w * r.h; best = r; }
+  });
+  return best ? { en: best.en, fr: best.fr, sn: null, kind: null } : null;
+}
+// Names of a work zone's compartment: the one typed on the zone, else its room on the plan.
+export function zoneCompartmentNames(zone, deck) {
+  const typed = zone && zone.compartment ? String(zone.compartment).trim() : '';
+  if (typed) return [typed];
+  const r = zoneRoom(zone, deck);
+  return r ? [r.en, r.fr, r.sn].filter(Boolean) : [];
+}
+// Kind of a drawn room ('tank', 'void', 'mach'…), found by any of its names on the vessel's plans.
+export function roomKindByName(ship, name) {
+  const m = geoOf(ship), k = normKey(name);
+  if (!m || !k) return null;
+  for (const key of m.keys) {
+    const r = m.decks[key].rooms.find((x) => !x.flat && [x.en, x.fr, x.sn].some((n) => n && normKey(n) === k));
+    if (r) return r.k;
+  }
+  return null;
+}
+// Room names of a deck plan, to suggest a compartment.
+export function deckRoomNames(deck, lang) {
+  const g = geoDeck(deck);
+  const rooms = g ? g.d.rooms.filter((r) => !r.flat && !NOT_COMPARTMENT.has(r.k)) : (deck && deck.aiRooms) || [];
+  return [...new Set(rooms.map((r) => (lang === 'bi' ? r.fr || r.en : r.en || r.fr)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 }
 
 // Largest label that fits a w × h box (plan units): font size and orientation, or null.

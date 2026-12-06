@@ -5,6 +5,7 @@ import { HAZARDS, STATUS, STATUS_KEYS, mergedChecks, zoneTitle } from '../lib/mo
 import { fmtClock, fmtSince, fmtSpan, fmtTime, fromLocalInput, pick, toLocalInput } from '../lib/i18n.js';
 import { Chip, HazardName, HazardTile, Segmented, StateChip, StatusChip, Stepper } from '../components/ui.jsx';
 import { ago, issueText, left } from './text.js';
+import { deckRoomNames, zoneRoom } from '../lib/geo.js';
 
 // Everything about one work zone: status, readiness, access, permit, gas tests, fire watch, PPE.
 export default function ZonePanel({ zone, deck, inSheet, onClose }) {
@@ -30,6 +31,9 @@ export default function ZonePanel({ zone, deck, inSheet, onClose }) {
   const checks = zone.type === 'confined' ? mergedChecks(zone, pending) : [];
   const atmo = zi.atmo;
   const availableFw = ship.crew.fireWatch.filter((f) => f.status !== 'posted');
+  // Compartment: typed on the zone, else the room of the deck plan under it (link with the piping module).
+  const room = zoneRoom(zone, deck), roomName = room ? pick(lang, room.fr, room.en) : null;
+  const compName = (zone.compartment || '').trim() || roomName;
 
   function submit(e) {
     e.preventDefault();
@@ -69,6 +73,15 @@ export default function ZonePanel({ zone, deck, inSheet, onClose }) {
           {canEdit ? (<>
             <label className="field"><span className="lbl">{tx('Description', 'Description')}</span><input className="input" value={zone.work} onChange={(e) => actions.updateZone(zone.id, { work: e.target.value })} placeholder={tx('Sablage de la carène', 'Hull blasting')} /></label>
             <label className="field"><span className="lbl">{tx('Entreprise', 'Company')}</span><input className="input" value={zone.company} onChange={(e) => actions.updateZone(zone.id, { company: e.target.value })} placeholder="Nordweld Marine" /></label>
+            <label className="field"><span className="lbl">{tx('Compartiment', 'Compartment')}</span>
+              <input className="input" list={'rooms-' + zone.id} value={zone.compartment || ''} onChange={(e) => actions.updateZone(zone.id, { compartment: e.target.value })}
+                placeholder={roomName ? roomName + tx(' (d’après le plan)', ' (from the plan)') : tx('WBT 1P, salle des machines…', 'WBT 1P, engine room…')} />
+              <datalist id={'rooms-' + zone.id}>{deckRoomNames(deck, lang).map((r) => <option key={r} value={r} />)}</datalist>
+            </label>
+            <label className="field"><span className="lbl">{tx('Ligne ou tôle concernée', 'Line or plate concerned')}</span>
+              <input className="input" value={zone.line || ''} onChange={(e) => actions.updateZone(zone.id, { line: e.target.value })} placeholder="FO-201, PL-1012" autoCapitalize="characters" autoCorrect="off" spellCheck={false} />
+              <span className="hint">{tx('Relie la zone au module Tuyauterie : alertes de travail à chaud et consignations.', 'Links the zone to the Piping module: hot work alerts and lockouts.')}</span>
+            </label>
             <div className="insp-line" style={{ marginTop: 10 }}>
               <span className="tx">{tx('Effectif prévu', 'Planned crew')}<small>{tx('Sert au coût d’un arrêt', 'Used for the stoppage cost')}</small></span>
               <Stepper value={zone.crew || 2} onChange={(v) => actions.updateZone(zone.id, { crew: v })} min={1} max={40} label={tx('Effectif prévu', 'Planned crew')} lessLabel={tx('Une personne de moins', 'One person fewer')} moreLabel={tx('Une personne de plus', 'One more person')} />
@@ -77,6 +90,8 @@ export default function ZonePanel({ zone, deck, inSheet, onClose }) {
             <dl className="kv">
               <dt>{tx('Entreprise', 'Company')}</dt><dd>{zone.company || '—'}</dd>
               <dt>{tx('Effectif prévu', 'Planned crew')}</dt><dd>{zone.crew || 2}</dd>
+              <dt>{tx('Compartiment', 'Compartment')}</dt><dd>{compName || '—'}</dd>
+              {zone.line && <><dt>{tx('Ligne ou tôle', 'Line or plate')}</dt><dd>{zone.line}</dd></>}
               <dt>{tx('Danger', 'Hazard')}</dt><dd><HazardName type={zone.type} lang={lang} /></dd>
             </dl>)}
         </div>

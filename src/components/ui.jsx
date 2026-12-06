@@ -64,8 +64,9 @@ function trapTab(e, el) {
 }
 
 // A sheet: a centred dialog on wide screens, a bottom sheet with a grabber on a phone.
-// `nonmodal` keeps the page usable behind it (phone only); `detent` rests at half height first.
-export function Sheet({ title, sub, icon, children, footer, onClose, width, nonmodal = false, detent = false, label, closeLabel = 'Fermer', tone }) {
+// `nonmodal` keeps the page usable behind it (phone only); `detent` rests at half height first,
+// or at `detentHeight` (a CSS length) when given.
+export function Sheet({ title, sub, icon, children, footer, onClose, width, nonmodal = false, detent = false, detentHeight, label, closeLabel = 'Fermer', tone }) {
   const compact = useIsCompact();
   const [closing, close, st] = useLayer(onClose, compact ? 230 : 150);
   const [large, setLarge] = useState(false);
@@ -102,7 +103,7 @@ export function Sheet({ title, sub, icon, children, footer, onClose, width, nonm
     <div className={'sheet-layer' + (closing ? ' closing' : '') + (nonmodal ? ' nonmodal' : '')}>
       {!(nonmodal && compact) && <div className="sheet-scrim" onClick={close} />}
       <div ref={ref} className={'sheet' + (detent ? ' detent' : '') + (large ? ' large' : '')} role="dialog" aria-modal={!(nonmodal && compact)} aria-label={label || (typeof title === 'string' ? title : undefined)}
-        tabIndex={-1} style={width ? { '--sheet-w': width + 'px' } : undefined} onKeyDown={(e) => { if (!(nonmodal && compact)) trapTab(e, ref.current); }}>
+        tabIndex={-1} style={width || detentHeight ? { ...(width ? { '--sheet-w': width + 'px' } : null), ...(detentHeight ? { '--detent-h': detentHeight } : null) } : undefined} onKeyDown={(e) => { if (!(nonmodal && compact)) trapTab(e, ref.current); }}>
         <div className="sheet-grab" {...dragProps} aria-hidden="true" />
         {(title || icon) && (
           <div className="sheet-head" {...dragProps}>

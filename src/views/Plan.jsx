@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { Suspense, lazy, useRef, useState } from 'react';
 import { AlertTriangle, ChevronsUpDown, ImagePlus, Layers, MousePointerClick, Pencil, Plus, Sparkles, Trash2, Users, X } from 'lucide-react';
 import { useApp } from '../lib/ctx.js';
 import { HAZARDS, HAZARD_KEYS, ISSUES, companyColor, companyList, zoneConflicts, zoneTitle } from '../lib/model.js';
@@ -9,6 +9,8 @@ import ZonePanel from './ZonePanel.jsx';
 import { HAZARD_ICON, HazardName, HazardTile, Menu, MenuItem, MenuLabel, MenuSep, Segmented, Sheet, useIsCompact } from '../components/ui.jsx';
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// Piping & plating 3D: loaded only when its view is opened.
+const Piping = lazy(() => import('./Piping.jsx'));
 
 export default function PlanView() {
   const { ship, a, deck, zoneId, setZoneId, setDeckId, focusZone, findZone, planMode, setPlanMode, lang, tx, canEdit, actions, openSheet } = useApp();
@@ -72,82 +74,88 @@ export default function PlanView() {
   return (
     <>
       <div className="page-head">
-        <div><h1 className="t-large">{tx('Plan', 'Plan')}</h1><p className="page-sub">{ship.decks.length} {tx(ship.decks.length > 1 ? 'ponts' : 'pont', ship.decks.length > 1 ? 'decks' : 'deck')}, {a.rows.length} {tx('zones de travaux', 'work zones')}</p></div>
-        <Segmented value={planMode} onChange={(v) => { setPlanMode(v); setTool(null); }} label={tx('Vue', 'View')} options={[{ value: '2d', label: tx('Pont', 'Deck') }, { value: '3d', label: '3D' }]} />
+        <div><h1 className="t-large">{tx('Plan', 'Plan')}</h1><p className="page-sub">{planMode === 'pipes' ? tx('Tuyauterie et tôlerie 3D', 'Piping and plating 3D') : <>{ship.decks.length} {tx(ship.decks.length > 1 ? 'ponts' : 'pont', ship.decks.length > 1 ? 'decks' : 'deck')}, {a.rows.length} {tx('zones de travaux', 'work zones')}</>}</p></div>
+        <Segmented value={planMode} onChange={(v) => { setPlanMode(v); setTool(null); }} label={tx('Vue', 'View')} options={[{ value: '2d', label: tx('Pont', 'Deck') }, { value: '3d', label: '3D' }, { value: 'pipes', label: tx('Tuyauterie', 'Piping') }]} />
       </div>
 
-      <div className="plan-wrap">
-        <div className="plan-col">
-          {planMode === '2d' ? (<>
-            <div className="plan-bar">
-              <button type="button" className="deck-btn" aria-haspopup="menu" aria-label={tx('Pont : ', 'Deck: ') + deck.name} onClick={(e) => setDeckMenu(e.currentTarget)}>
-                <Layers size={16} aria-hidden="true" /><span>{deck.name}</span><ChevronsUpDown size={15} aria-hidden="true" />
-              </button>
-              <span className="grow" />
-              <Segmented value={colorMode} onChange={setColorMode} label={tx('Couleur des zones', 'Zone colour')} options={[{ value: 'hazard', label: tx('Danger', 'Hazard') }, { value: 'company', label: tx('Entreprise', 'Company') }]} />
-            </div>
-            {canEdit && (
-              <div className="tools" role="group" aria-label={tx('Ajouter une zone', 'Add a zone')}>
-                {HAZARD_KEYS.map((k) => { const Ico = HAZARD_ICON[k]; return (
-                  <button key={k} type="button" className={'tool hz-' + k} aria-pressed={tool === k} onClick={() => setTool(tool === k ? null : k)}>
-                    <Ico size={15} strokeWidth={2.3} aria-hidden="true" />{pick(lang, HAZARDS[k].label.fr, HAZARDS[k].label.en)}
-                  </button>); })}
-              </div>)}
-            <p className="plan-hint" aria-live="polite">{hint}</p>
-            {conflicts.length > 0 && (
-              <div className="banner" role="status">
-                <AlertTriangle size={18} aria-hidden="true" />
-                <div>
-                  <strong>{conflicts.length > 1 ? conflicts.length + tx(' conflits de travaux', ' work conflicts') : tx('Conflit de travaux', 'Work conflict')}</strong>
-                  {conflicts.map((c, i) => <p key={i}>{zoneTitle(c.z1, lang)} ↔ {zoneTitle(c.z2, lang)}{lang === 'bi' ? ' : ' : ': '}{pick(lang, c.rule.fr, c.rule.en).toLowerCase()}.</p>)}
-                </div>
-              </div>)}
-            <div ref={stageRef} className={'plan-stage' + (tool ? ' placing' : '')} onClick={onStageClick}>
-              {deck.planImage ? <img src={deck.planImage} alt={tx('Plan importé du pont ', 'Imported plan of ') + deck.name} /> : <DeckSchematic deck={deck} lang={lang} />}
-              {deck.zones.map((z) => {
-                const p = preview && preview.id === z.id ? { ...z, ...preview } : z;
-                const zi = a.info.get(z.id), isSel = zoneId === z.id, Ico = HAZARD_ICON[z.type];
-                const color = colorMode === 'company' && z.company ? companyColor(z.company, companies) : null;
-                const issue = zi && zi.issues.length ? ISSUES[zi.issues[0].code] : null;
-                const label = zoneTitle(z, lang) + ', ' + pick(lang, HAZARDS[z.type].label.fr, HAZARDS[z.type].label.en) + (z.company ? ', ' + z.company : '') + (issue ? ', ' + pick(lang, issue.fr, issue.en) : '');
-                return (
-                  <div key={z.id} role="button" tabIndex={0} aria-pressed={isSel} aria-label={label}
-                    className={'zone hz-' + z.type + ' ' + z.status + (isSel ? ' sel' : '') + (canEdit ? ' editable' : '') + (conflictIds.has(z.id) ? ' alert' : '')}
-                    style={{ left: p.x + '%', top: p.y + '%', width: p.w + '%', height: p.h + '%', ...(color ? { '--hz': color } : null) }}
-                    onPointerDown={(e) => startDrag(e, z, 'move')} onPointerMove={onDrag} onPointerUp={endDrag} onPointerCancel={endDrag}
-                    onClick={(e) => { e.stopPropagation(); if (moved.current) { moved.current = false; return; } setZoneId(z.id); }}
-                    onKeyDown={(e) => onZoneKey(e, z)}>
-                    <span className="zone-name"><Ico size={12} strokeWidth={2.5} aria-hidden="true" /><span>{zoneTitle(z, lang)}</span></span>
-                    <span className="zone-meta" aria-hidden="true">
-                      {zi && zi.occupants.length > 0 && <span className="zone-tag"><Users size={9} strokeWidth={2.6} />{zi.occupants.length}</span>}
-                      {issue && <span className={'zone-tag ' + (zi.sev >= 2 ? 'bad' : 'warn')}>{pick(lang, issue.sfr, issue.sen)}</span>}
-                    </span>
-                    {canEdit && isSel && <span className="zone-grip" aria-hidden="true" onPointerDown={(e) => startDrag(e, z, 'size')} onPointerMove={onDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onClick={(e) => e.stopPropagation()} />}
-                  </div>);
-              })}
-            </div>
-            <div className="plan-foot">
-              <div className="legend">
-                {colorMode === 'company'
-                  ? (companies.length ? companies.map((c) => <span key={c}><span className="swatch" style={{ '--c': companyColor(c, companies) }} aria-hidden="true" />{c}</span>) : <span>{tx('Aucune entreprise renseignée sur ce pont.', 'No company set on this deck.')}</span>)
-                  : HAZARD_KEYS.map((k) => <span key={k} className={'hz-' + k}><span className="swatch" aria-hidden="true" /><HazardName type={k} lang={lang} /></span>)}
+      {planMode === 'pipes' ? (
+        <Suspense fallback={<div className="scene pp-wait" role="status">{tx('Chargement…', 'Loading…')}</div>}>
+          <Piping />
+        </Suspense>
+      ) : (
+        <div className="plan-wrap">
+          <div className="plan-col">
+            {planMode === '2d' ? (<>
+              <div className="plan-bar">
+                <button type="button" className="deck-btn" aria-haspopup="menu" aria-label={tx('Pont : ', 'Deck: ') + deck.name} onClick={(e) => setDeckMenu(e.currentTarget)}>
+                  <Layers size={16} aria-hidden="true" /><span>{deck.name}</span><ChevronsUpDown size={15} aria-hidden="true" />
+                </button>
+                <span className="grow" />
+                <Segmented value={colorMode} onChange={setColorMode} label={tx('Couleur des zones', 'Zone colour')} options={[{ value: 'hazard', label: tx('Danger', 'Hazard') }, { value: 'company', label: tx('Entreprise', 'Company') }]} />
               </div>
-              <p className="hint" style={{ marginTop: 6 }}>{tx('Trait plein : en cours. Pointillés : planifié. Pâle : terminé.', 'Solid: in progress. Dashed: planned. Faint: completed.')}</p>
-            </div>
-          </>) : (
-            <Vessel3D ship={ship} lang={lang} tx={tx} selectedId={zoneId} deckId={deck.id} onSelect={focusZone} />
-          )}
+              {canEdit && (
+                <div className="tools" role="group" aria-label={tx('Ajouter une zone', 'Add a zone')}>
+                  {HAZARD_KEYS.map((k) => { const Ico = HAZARD_ICON[k]; return (
+                    <button key={k} type="button" className={'tool hz-' + k} aria-pressed={tool === k} onClick={() => setTool(tool === k ? null : k)}>
+                      <Ico size={15} strokeWidth={2.3} aria-hidden="true" />{pick(lang, HAZARDS[k].label.fr, HAZARDS[k].label.en)}
+                    </button>); })}
+                </div>)}
+              <p className="plan-hint" aria-live="polite">{hint}</p>
+              {conflicts.length > 0 && (
+                <div className="banner" role="status">
+                  <AlertTriangle size={18} aria-hidden="true" />
+                  <div>
+                    <strong>{conflicts.length > 1 ? conflicts.length + tx(' conflits de travaux', ' work conflicts') : tx('Conflit de travaux', 'Work conflict')}</strong>
+                    {conflicts.map((c, i) => <p key={i}>{zoneTitle(c.z1, lang)} ↔ {zoneTitle(c.z2, lang)}{lang === 'bi' ? ' : ' : ': '}{pick(lang, c.rule.fr, c.rule.en).toLowerCase()}.</p>)}
+                  </div>
+                </div>)}
+              <div ref={stageRef} className={'plan-stage' + (tool ? ' placing' : '')} onClick={onStageClick}>
+                {deck.planImage ? <img src={deck.planImage} alt={tx('Plan importé du pont ', 'Imported plan of ') + deck.name} /> : <DeckSchematic deck={deck} lang={lang} />}
+                {deck.zones.map((z) => {
+                  const p = preview && preview.id === z.id ? { ...z, ...preview } : z;
+                  const zi = a.info.get(z.id), isSel = zoneId === z.id, Ico = HAZARD_ICON[z.type];
+                  const color = colorMode === 'company' && z.company ? companyColor(z.company, companies) : null;
+                  const issue = zi && zi.issues.length ? ISSUES[zi.issues[0].code] : null;
+                  const label = zoneTitle(z, lang) + ', ' + pick(lang, HAZARDS[z.type].label.fr, HAZARDS[z.type].label.en) + (z.company ? ', ' + z.company : '') + (issue ? ', ' + pick(lang, issue.fr, issue.en) : '');
+                  return (
+                    <div key={z.id} role="button" tabIndex={0} aria-pressed={isSel} aria-label={label}
+                      className={'zone hz-' + z.type + ' ' + z.status + (isSel ? ' sel' : '') + (canEdit ? ' editable' : '') + (conflictIds.has(z.id) ? ' alert' : '')}
+                      style={{ left: p.x + '%', top: p.y + '%', width: p.w + '%', height: p.h + '%', ...(color ? { '--hz': color } : null) }}
+                      onPointerDown={(e) => startDrag(e, z, 'move')} onPointerMove={onDrag} onPointerUp={endDrag} onPointerCancel={endDrag}
+                      onClick={(e) => { e.stopPropagation(); if (moved.current) { moved.current = false; return; } setZoneId(z.id); }}
+                      onKeyDown={(e) => onZoneKey(e, z)}>
+                      <span className="zone-name"><Ico size={12} strokeWidth={2.5} aria-hidden="true" /><span>{zoneTitle(z, lang)}</span></span>
+                      <span className="zone-meta" aria-hidden="true">
+                        {zi && zi.occupants.length > 0 && <span className="zone-tag"><Users size={9} strokeWidth={2.6} />{zi.occupants.length}</span>}
+                        {issue && <span className={'zone-tag ' + (zi.sev >= 2 ? 'bad' : 'warn')}>{pick(lang, issue.sfr, issue.sen)}</span>}
+                      </span>
+                      {canEdit && isSel && <span className="zone-grip" aria-hidden="true" onPointerDown={(e) => startDrag(e, z, 'size')} onPointerMove={onDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onClick={(e) => e.stopPropagation()} />}
+                    </div>);
+                })}
+              </div>
+              <div className="plan-foot">
+                <div className="legend">
+                  {colorMode === 'company'
+                    ? (companies.length ? companies.map((c) => <span key={c}><span className="swatch" style={{ '--c': companyColor(c, companies) }} aria-hidden="true" />{c}</span>) : <span>{tx('Aucune entreprise renseignée sur ce pont.', 'No company set on this deck.')}</span>)
+                    : HAZARD_KEYS.map((k) => <span key={k} className={'hz-' + k}><span className="swatch" aria-hidden="true" /><HazardName type={k} lang={lang} /></span>)}
+                </div>
+                <p className="hint" style={{ marginTop: 6 }}>{tx('Trait plein : en cours. Pointillés : planifié. Pâle : terminé.', 'Solid: in progress. Dashed: planned. Faint: completed.')}</p>
+              </div>
+            </>) : (
+              <Vessel3D ship={ship} lang={lang} tx={tx} selectedId={zoneId} deckId={deck.id} onSelect={focusZone} />
+            )}
+          </div>
+
+          {!compact && (
+            <div className="insp-col card">
+              {selF
+                ? <ZonePanel key={selF.zone.id} zone={selF.zone} deck={selF.deck} onClose={() => setZoneId(null)} />
+                : <div className="insp-empty"><MousePointerClick size={30} aria-hidden="true" /><p>{tx('Touchez une zone pour voir son permis, ses tests, son registre d’accès et ses équipements.', 'Tap a zone to see its permit, tests, access register and equipment.')}</p></div>}
+            </div>)}
         </div>
+      )}
 
-        {!compact && (
-          <div className="insp-col card">
-            {selF
-              ? <ZonePanel key={selF.zone.id} zone={selF.zone} deck={selF.deck} onClose={() => setZoneId(null)} />
-              : <div className="insp-empty"><MousePointerClick size={30} aria-hidden="true" /><p>{tx('Touchez une zone pour voir son permis, ses tests, son registre d’accès et ses équipements.', 'Tap a zone to see its permit, tests, access register and equipment.')}</p></div>}
-          </div>)}
-      </div>
-
-      {compact && selF && (
+      {compact && selF && planMode !== 'pipes' && (
         <Sheet nonmodal detent icon={<HazardTile type={selF.zone.type} />} title={zoneTitle(selF.zone, lang)} sub={[selF.zone.company, selF.deck.name].filter(Boolean).join(', ')}
           closeLabel={tx('Fermer la fiche', 'Close the zone')} onClose={() => setZoneId(null)}>
           <ZonePanel key={selF.zone.id} zone={selF.zone} deck={selF.deck} inSheet />
