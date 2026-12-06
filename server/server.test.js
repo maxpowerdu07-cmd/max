@@ -173,6 +173,20 @@ describe('site server', () => {
     assert.equal((await call('GET', '/api/updates?after=' + (res.seq + 50), { token: viewer })).body.reset, true);
   });
 
+  it('shows someone who opens the site to the others straight away', async () => {
+    assert.equal((await call('POST', '/api/users', { token: admin, body: { name: 'Nora', email: 'nora@site.test', role: 'viewer', password: 'pass-nora' } })).status, 201);
+    const nora = await login('nora@site.test', 'pass-nora');
+    const { seq } = (await call('GET', '/api/state', { token: viewer })).body;
+    const t0 = Date.now();
+    const waiting = call('GET', '/api/updates?after=' + seq, { token: viewer });
+    await new Promise((r) => setTimeout(r, 60));
+    await call('GET', '/api/state', { token: nora });
+    const res = (await waiting).body;
+    assert.ok(Date.now() - t0 < 2000);
+    assert.deepEqual(res.events, []);
+    assert.ok(res.presence.some((p) => p.name === 'Nora'));
+  });
+
   it('stores permits and gas test sheets as files', async () => {
     const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4, 5, 0xff, 0xd9]);
     const up = await call('POST', '/api/files', { token: steel, raw: jpeg, headers: { 'Content-Type': 'image/jpeg', 'X-File-Name': encodeURIComponent('fiche gaz.jpg'), 'X-Ship-Id': shipId } });

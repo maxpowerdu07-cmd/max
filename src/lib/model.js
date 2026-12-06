@@ -266,7 +266,9 @@ export function normalize(ship) {
 
 export function mergedChecks(zone, pending) {
   const base = (zone.checks || []).map((c) => ({ ...c, pending: false }));
-  const pend = (pending || []).filter((p) => p.zoneId === zone.id).map((p) => ({ ...p.check, pending: true, data: p.dataUrl }));
+  // A test on its way to the server is already in the zone: count it once.
+  const ids = new Set(base.map((c) => c.id));
+  const pend = (pending || []).filter((p) => p.zoneId === zone.id && !ids.has(p.check.id)).map((p) => ({ ...p.check, pending: true, data: p.dataUrl }));
   return base.concat(pend).sort((a, b) => b.ts - a.ts);
 }
 export function atmoDue(zone, pending, now) {

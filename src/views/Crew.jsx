@@ -17,7 +17,7 @@ function LineField({ label, value, canEdit, onCommit, placeholder }) {
 }
 
 export default function Crew() {
-  const { ship, a, lang, tx, canEdit, actions, openZone } = useApp();
+  const { ship, a, lang, tx, canEdit, can, actions, openZone } = useApp();
   const [fwName, setFwName] = useState('');
   const hotZones = a.rows.filter(({ zone }) => zone.type === 'hot' && zone.status !== 'done');
   const posted = a.fw.filter((x) => x.state === 'active' || x.state === 'cooldown').length;
@@ -75,7 +75,7 @@ export default function Crew() {
           </Section>
         </div>
         <div className="col">
-          <Section title={tx('À bord maintenant', 'On board now')} count={a.occupants.length} note={tx('Les entrées se pointent depuis la fiche de chaque zone. Tout le monde peut pointer une sortie.', 'Entries are recorded from each zone’s sheet. Anyone can record an exit.')}>
+          <Section title={tx('À bord maintenant', 'On board now')} count={a.occupants.length} note={can('entry.out') ? tx('Les entrées se pointent depuis la fiche de chaque zone. Tout le monde peut pointer une sortie.', 'Entries are recorded from each zone’s sheet. Anyone can record an exit.') : tx('Consultation seule : les entrées et sorties sont pointées par les équipes sur place.', 'View only: entries and exits are recorded by the teams on site.')}>
             <div className="group ic">
               {a.occupants.length === 0 && <p className="row-empty">{tx('Personne en zone pour l’instant.', 'Nobody in a zone right now.')}</p>}
               {a.occupants.map(({ entry, zone, deck }) => {
@@ -87,7 +87,7 @@ export default function Crew() {
                       <span className="row-title">{entry.name}</span>
                       <span className="row-sub">{zoneTitle(zone, lang)}, {deck.name}, {tx('depuis ', 'for ')}{fmtSince(entry.inAt, lang)}{risk ? tx('. Test gaz plus valide : faire sortir.', '. Gas test no longer valid: get them out.') : ''}</span>
                     </button>
-                    <button type="button" className="btn sm" onClick={() => actions.checkOut(zone.id, entry.id)}>{tx('Sortie', 'Check out')}</button>
+                    {can('entry.out') && <button type="button" className="btn sm" onClick={() => actions.checkOut(zone.id, entry.id)}>{tx('Sortie', 'Check out')}</button>}
                   </div>);
               })}
             </div>

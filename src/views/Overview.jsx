@@ -115,7 +115,7 @@ export default function Overview() {
             {logs.map((l) => (
               <div key={l.id} className="row">
                 <span className="row-time">{l.ts >= a.now - 20 * HOUR ? fmtTime(l.ts, lang) : fmtDate(l.ts, lang, { day: 'numeric', month: 'short' })}</span>
-                <span className="row-main"><span className="row-title t-sub">{pick(lang, l.fr, l.en)}</span></span>
+                <span className="row-main"><span className="row-title t-sub">{pick(lang, l.fr, l.en)}</span>{l.by && <span className="row-sub">{l.by}</span>}</span>
               </div>))}
           </div>
         </Section>

@@ -13,7 +13,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const Piping = lazy(() => import('./Piping.jsx'));
 
 export default function PlanView() {
-  const { ship, a, deck, zoneId, setZoneId, setDeckId, focusZone, findZone, planMode, setPlanMode, lang, tx, canEdit, actions, openSheet } = useApp();
+  const { ship, a, deck, zoneId, setZoneId, setDeckId, focusZone, findZone, planMode, setPlanMode, lang, tx, canEdit, can, actions, openSheet } = useApp();
   const compact = useIsCompact();
   const [tool, setTool] = useState(null);
   const [colorMode, setColorMode] = useState('hazard');
@@ -27,16 +27,18 @@ export default function PlanView() {
   const conflicts = zoneConflicts(deck.zones);
   const conflictIds = new Set(conflicts.flatMap((c) => [c.z1.id, c.z2.id]));
   const selF = findZone(zoneId);
+  // Adding zones: the coordination, and company accounts (for their company). Moving one: whoever may edit it.
+  const canAdd = can('zone.add');
 
   function onStageClick(e) {
     if (moved.current) { moved.current = false; return; }
-    if (!tool || !canEdit) { if (zoneId) setZoneId(null); return; }
+    if (!tool || !canAdd) { if (zoneId) setZoneId(null); return; }
     const r = stageRef.current.getBoundingClientRect();
     actions.addZone(deck.id, tool, ((e.clientX - r.left) / r.width) * 100, ((e.clientY - r.top) / r.height) * 100);
     setTool(null);
   }
   function startDrag(e, z, mode) {
-    if (!canEdit) return;
+    if (!can('zone.update', z)) return;
     e.stopPropagation();
     if (mode === 'size') e.preventDefault();
     const r = stageRef.current.getBoundingClientRect();
@@ -59,14 +61,14 @@ export default function PlanView() {
   }
   function onZoneKey(e, z) {
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setZoneId(z.id); return; }
-    if (!canEdit || zoneId !== z.id) return;
+    if (!can('zone.update', z) || zoneId !== z.id) return;
     const step = e.shiftKey ? 5 : 1, map = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
     if (!map) return;
     e.preventDefault();
     actions.updateZone(z.id, { x: clamp(z.x + map[0], 0, 100 - z.w), y: clamp(z.y + map[1], 0, 100 - z.h) });
   }
 
-  const hint = !canEdit
+  const hint = !canAdd
     ? tx('Lecture seule : touchez une zone pour voir sa fiche.', 'View only: tap a zone to see its details.')
     : tool ? tx('Touchez le plan pour placer la zone : ', 'Tap the plan to place the zone: ') + pick(lang, HAZARDS[tool].label.fr, HAZARDS[tool].label.en).toLowerCase() + '.'
       : tx('Choisissez un danger puis touchez le plan. Faites glisser une zone pour la déplacer.', 'Pick a hazard, then tap the plan. Drag a zone to move it.');
@@ -93,7 +95,7 @@ export default function PlanView() {
                 <span className="grow" />
                 <Segmented value={colorMode} onChange={setColorMode} label={tx('Couleur des zones', 'Zone colour')} options={[{ value: 'hazard', label: tx('Danger', 'Hazard') }, { value: 'company', label: tx('Entreprise', 'Company') }]} />
               </div>
-              {canEdit && (
+              {canAdd && (
                 <div className="tools" role="group" aria-label={tx('Ajouter une zone', 'Add a zone')}>
                   {HAZARD_KEYS.map((k) => { const Ico = HAZARD_ICON[k]; return (
                     <button key={k} type="button" className={'tool hz-' + k} aria-pressed={tool === k} onClick={() => setTool(tool === k ? null : k)}>
@@ -119,7 +121,7 @@ export default function PlanView() {
                   const label = zoneTitle(z, lang) + ', ' + pick(lang, HAZARDS[z.type].label.fr, HAZARDS[z.type].label.en) + (z.company ? ', ' + z.company : '') + (issue ? ', ' + pick(lang, issue.fr, issue.en) : '');
                   return (
                     <div key={z.id} role="button" tabIndex={0} aria-pressed={isSel} aria-label={label}
-                      className={'zone hz-' + z.type + ' ' + z.status + (isSel ? ' sel' : '') + (canEdit ? ' editable' : '') + (conflictIds.has(z.id) ? ' alert' : '')}
+                      className={'zone hz-' + z.type + ' ' + z.status + (isSel ? ' sel' : '') + (can('zone.update', z) ? ' editable' : '') + (conflictIds.has(z.id) ? ' alert' : '')}
                       style={{ left: p.x + '%', top: p.y + '%', width: p.w + '%', height: p.h + '%', ...(color ? { '--hz': color } : null) }}
                       onPointerDown={(e) => startDrag(e, z, 'move')} onPointerMove={onDrag} onPointerUp={endDrag} onPointerCancel={endDrag}
                       onClick={(e) => { e.stopPropagation(); if (moved.current) { moved.current = false; return; } setZoneId(z.id); }}
@@ -129,7 +131,7 @@ export default function PlanView() {
                         {zi && zi.occupants.length > 0 && <span className="zone-tag"><Users size={9} strokeWidth={2.6} />{zi.occupants.length}</span>}
                         {issue && <span className={'zone-tag ' + (zi.sev >= 2 ? 'bad' : 'warn')}>{pick(lang, issue.sfr, issue.sen)}</span>}
                       </span>
-                      {canEdit && isSel && <span className="zone-grip" aria-hidden="true" onPointerDown={(e) => startDrag(e, z, 'size')} onPointerMove={onDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onClick={(e) => e.stopPropagation()} />}
+                      {isSel && can('zone.update', z) && <span className="zone-grip" aria-hidden="true" onPointerDown={(e) => startDrag(e, z, 'size')} onPointerMove={onDrag} onPointerUp={endDrag} onPointerCancel={endDrag} onClick={(e) => e.stopPropagation()} />}
                     </div>);
                 })}
               </div>

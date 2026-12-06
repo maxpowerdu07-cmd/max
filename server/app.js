@@ -305,7 +305,11 @@ export function createApp({ db, staticDir = null, origins = [], now = Date.now, 
     if (m === 'POST' && p === '/api/logout') { db.dropSession(me.tokenHash); return send(req, res, 200, { ok: true }); }
     if (m === 'GET' && p === '/api/me') return send(req, res, 200, { me: meOf(me), site: db.meta('site') || '' });
     if (m === 'POST' && p === '/api/me/password') return changePassword(req, res, me);
-    if (m === 'GET' && p === '/api/state') { seen(me); return send(req, res, 200, { seq, site: db.meta('site') || '', me: meOf(me), presence: presenceList(), ships: shipList() }); }
+    if (m === 'GET' && p === '/api/state') {
+      // Somebody opens the site: the others see the name straight away.
+      if (seen(me)) wakeAll();
+      return send(req, res, 200, { seq, site: db.meta('site') || '', me: meOf(me), presence: presenceList(), ships: shipList() });
+    }
     if (m === 'POST' && p === '/api/actions') {
       const b = await readJson(req);
       const list = Array.isArray(b.actions) ? b.actions : [b.action];
