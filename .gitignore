@@ -4,3 +4,5 @@ dist
 .playwright-cli/
 dist-artifact/
 .codegraph/
+# Site server database (npm run server)
+data/

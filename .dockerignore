@@ -1,0 +1,12 @@
+node_modules
+dist
+dist-artifact
+artifact
+data
+src-tauri/target
+.git
+.claude
+.agents
+.codegraph
+.taste-skill
+.playwright-cli

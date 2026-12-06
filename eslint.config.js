@@ -26,9 +26,9 @@ export default [
       'no-unused-vars': ['warn', { caughtErrors: 'none', ignoreRestSiblings: true }],
     },
   },
-  // Build scripts, configuration and tests run in Node.
+  // Build scripts, configuration, tests and the site server run in Node.
   {
-    files: ['*.config.js', '*.mjs', '**/*.test.js'],
+    files: ['*.config.js', '*.mjs', '**/*.test.js', 'server/**/*.js'],
     languageOptions: { globals: { ...globals.node } },
   },
 ];
