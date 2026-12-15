@@ -87,14 +87,17 @@
 .dwg .cl-mark text { fill: var(--ink-2); font-size: 11px; paint-order: stroke; stroke: var(--draw-fill); stroke-width: 3px; stroke-linejoin: round; }
 /* room names: GA capitals with a halo of the deck colour, wide enough to bridge the spaces between words,
    so tank crosses and the centreline never cut through them */
-.dwg .rl { fill: var(--ink-2); paint-order: stroke; stroke: var(--draw-fill); stroke-width: 6px; stroke-linejoin: round; }
+.dwg .rl { fill: var(--ink-2); paint-order: stroke; stroke: var(--draw-fill); stroke-width: 8px; stroke-linejoin: round; }
 .dwg .rl.open, .dwg .rl.void, .dwg .rl.equip { fill: var(--ink-3); }
+/* open deck names are lettered beside the centreline (openLabel in DeckSchematic.jsx); where no place is
+   free they fall back onto it, and this wider halo bridges the word spaces the dash-dot would show through */
+.dwg .rl.open { stroke-width: 11px; }
 .dwg .sides text { fill: var(--ink-2); font-size: 12px; }
 /* key profile: the deck shown is marked by its level line, view arrows and name */
 .key-band { fill: var(--sel-ink); fill-opacity: .14; }
 .km-line { fill: none; stroke: var(--draw-line); stroke-width: 2; stroke-dasharray: 12 3 2 3; }
 .km-arrow { fill: none; stroke: var(--draw-line); stroke-width: 1.2; stroke-linejoin: round; }
-.dwg .km-t { fill: var(--ink); font-size: 11px; paint-order: stroke; stroke: var(--draw-bg); stroke-width: 6px; stroke-linejoin: round; }
+.dwg .km-t { fill: var(--ink); font-size: 11px; paint-order: stroke; stroke: var(--draw-bg); stroke-width: 8px; stroke-linejoin: round; }
 
 /* The opening: the overview profile is plotted once per session (lib/plot.js), hull line first, then the
    decks, then the zones' hatching, in 1.2 s at most. Nothing moves under reduced motion. */

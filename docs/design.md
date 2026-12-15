@@ -89,8 +89,23 @@ Use only the tokens. Code that paints colours itself (three.js, canvas) reads th
 | `--draw-thin` | thin drawing lines |
 | `--draw-fill` | drawing fills (hull, structure) |
 
-The old names (`--panel`, `--line`, `--accent`, `--danger` and others) are aliases at the end of
-`:root`. They keep older rules working. Do not use them in new rules; replace them when you touch a rule.
+The old names (`--panel`, `--line`, `--accent`, `--danger` and others) have been removed. Do not bring
+them back.
+
+Some tokens belong to one area and are set, for both palettes, at the top of that area's stylesheet:
+
+| Token | File | Use |
+|---|---|---|
+| `--rail-w`, `--alarm-h` | `styles/shell.css` | width of the navigation rail, height of the alert strip |
+| `--sh-float` | `styles/shell.css` | the one shadow, for what floats over the page: menus, sheets, the toast, lists that drop down |
+| `--scrim` | `styles/sheets.css` | the veil behind a sheet or dialog |
+| `--co-1` to `--co-8`, `--co-other` | `styles/plan.css` | company colours when the plan is coloured by company (`companyColor()` in `src/lib/model.js`) |
+
+**Piping colours.** The piping module keys each system by its pipe marking after ISO 14726: green sea
+water, blue fresh water, brown fuel, orange other oils, red fire fighting, black waste, and so on, with the
+standard's narrower middle band where it gives one (ballast: green, violet, green). The colours are in
+`src/lib/piping/systems.js`. They are identification colours, not safety colours: do not reuse them for
+status.
 
 ## Type
 
@@ -194,6 +209,11 @@ ROV 1679. Use real frames from the data (`src/lib/geo.js`, `src/lib/rov1679.js`)
 - Use osifont, in capitals for room names (ENGINE ROOM, WBT 3P) as on a GA, and sentence case for notes.
 - Sizes are fixed on the screen, not scaled with the drawing. Labels that do not fit are left out
   rather than shrunk below 9 px.
+- Lettering has a halo in the colour under it (`paint-order: stroke`, 8 px), wide enough to bridge the
+  spaces between words, so tank crosses, hatching and the centreline never cut through a name.
+- An open deck's name is placed clear of the hatches and houses standing on it and beside the centreline,
+  as a draughtsman letters it (`openLabel()` in `src/components/DeckSchematic.jsx`). Only when no place is
+  free does it go back to the middle of the area, with a wider halo.
 
 **Hazard zones**
 

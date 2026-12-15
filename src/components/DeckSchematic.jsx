@@ -43,6 +43,39 @@ function roomLabel(key, names, r, cls, lang) {
     </text>);
 }
 
+// Lettering for an open deck, lettered as a draughtsman would: clear of the hatches and houses standing
+// on it and beside the centreline rather than across it. solid: the boxes to keep clear of (px); cl: the
+// centreline's offset across the sheet. Falls back to the middle of the area when nothing is free.
+function openLabel(key, names, r, solid, cl, orient, lang) {
+  const f = fitText(names.filter(Boolean).map((n) => caps(n, lang)), r.w, r.h);
+  if (!f || f.v) return roomLabel(key, names, r, 'open', lang);
+  const H = orient === 'h', lh = f.size * 1.12;
+  const tw = Math.max(...f.lines.map((l) => textW(l, f.size))) + 6, th = f.lines.length * lh + 4;
+  // half sizes along the ship (a) and across it (c), and the room left for the centre of the lettering
+  const ha = (H ? tw : th) / 2, hc = (H ? th : tw) / 2;
+  const [a0, a1, c0, c1] = H ? [r.x, r.x + r.w, r.y, r.y + r.h] : [r.y, r.y + r.h, r.x, r.x + r.w];
+  const am = (a0 + a1) / 2, span = c1 - c0;
+  const hits = (ca, cc) => solid.some((s) => {
+    const [x, y, bw, bh] = H ? [ca, cc, ha, hc] : [cc, ca, hc, ha];
+    return x + bw > s.x - 2 && x - bw < s.x + s.w + 2 && y + bh > s.y - 2 && y - bh < s.y + s.h + 2;
+  });
+  const across = [hc + 5, span / 4, span / 2 - hc - 4].flatMap((o) => [cl - o, cl + o]).concat(cl);
+  const steps = [0]; for (let s = 6; s <= (a1 - a0) / 2; s += 6) steps.push(s, -s);
+  for (const cc of across) {
+    if (cc - hc < c0 || cc + hc > c1) continue;
+    for (const s of steps) {
+      const ca = am + s;
+      if (ca - ha < a0 || ca + ha > a1 || hits(ca, cc)) continue;
+      const [cx, cy] = H ? [ca, cc] : [cc, ca], y0 = cy - ((f.lines.length - 1) * lh) / 2;
+      return (
+        <text key={key} className="rl open" x={fx(cx)} y={fx(y0)} style={{ fontSize: f.size + 'px' }} textAnchor="middle" dominantBaseline="central">
+          {f.lines.map((l, i) => <tspan key={i} x={fx(cx)} dy={i ? lh : 0}>{l}</tspan>)}
+        </text>);
+    }
+  }
+  return roomLabel(key, names, r, 'open', lang);
+}
+
 // Kind marks inside a room: the diagonal cross of a tank or an opening, the treads of a stair.
 function roomMarks(k, p, along) {
   if (k === 'tank' || k === 'hatch' || k === 'trunk') return 'M' + fx(p.x) + ' ' + fx(p.y) + 'L' + fx(p.x + p.w) + ' ' + fx(p.y + p.h) + 'M' + fx(p.x + p.w) + ' ' + fx(p.y) + 'L' + fx(p.x) + ' ' + fx(p.y + p.h);
@@ -128,7 +161,7 @@ function GeoDeck({ g, P, lang, orient, w, h }) {
   const outline = poly(deckPolygon(d));
   const ghost = key === 'main' || key === 'hull' ? null : poly(waterlinePolygon(9.1));
   const along = orient === 'h' ? 'x' : 'y';
-  const lines = { room: [], thin: [], equip: [], marks: [] }, labels = [];
+  const lines = { room: [], thin: [], equip: [], marks: [] }, labels = [], opens = [], solid = [];
   d.rooms.forEach((r, i) => {
     const k = r.k || 'room', name = pick(lang, r.fr, r.en);
     if (r.flat) { lines.equip.push(poly(waterlinePolygon(0))); return; }
@@ -140,7 +173,15 @@ function GeoDeck({ g, P, lang, orient, w, h }) {
       const mk = roomMarks(k, p, along); if (mk) lines.marks.push(mk);
     }
     const b = visible(d, roomBounds(r)); if (!b) return;
-    const lb = roomLabel('t' + i, [name, r.sn], rectOf(M(b.x0, b.y0), M(b.x1, b.y1)), k, lang);
+    const box = rectOf(M(b.x0, b.y0), M(b.x1, b.y1));
+    // Open decks are lettered last, once every box standing on them is known.
+    if (k === 'open') { opens.push({ i, names: [name, r.sn], box }); return; }
+    solid.push(box);
+    const lb = roomLabel('t' + i, [name, r.sn], box, k, lang);
+    if (lb) labels.push(lb);
+  });
+  opens.forEach(({ i, names, box }) => {
+    const lb = openLabel('t' + i, names, box, solid, orient === 'h' ? h / 2 : w / 2, orient, lang);
     if (lb) labels.push(lb);
   });
   const at = (f) => { const [px, py] = M(f * FRAME, 0); return orient === 'h' ? px : py; };

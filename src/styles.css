@@ -45,19 +45,6 @@
   --row-h: 48px; --fs-body: 16px; --fs-sub: 14px; --ctl-h: 44px; --gutter: 12px; --top-h: 52px; --head-h: var(--top-h);
   --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
   --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
-
-  /* Former names, kept while the area stylesheets move to the tokens above. Do not use in new rules. */
-  --bg: var(--desk); --panel: var(--paper); --panel-2: var(--paper-2); --panel-3: var(--paper-3); --plan: var(--draw-bg);
-  --surface: var(--paper); --surface-2: var(--paper-2); --surface-3: var(--paper-3);
-  --line: var(--rule); --line-2: var(--rule-2); --grid: var(--rule); --sep: var(--rule); --hair: var(--rule);
-  --fill: var(--paper-3); --fill-2: var(--paper-2); --fill-3: var(--paper-3);
-  --accent: var(--sel-ink); --accent-soft: var(--sel-soft);
-  --ok: var(--green); --ok-ink: var(--green-ink); --ok-soft: var(--green-soft);
-  --warn: var(--yellow); --warn-ink: var(--yellow-ink); --warn-soft: var(--yellow-soft);
-  --danger: var(--red); --danger-ink: var(--red-ink); --danger-soft: var(--red-soft);
-  --info: var(--sel); --info-ink: var(--sel-ink); --info-soft: var(--sel-soft);
-  --alarm: var(--red); --alarm-dark: var(--red);
-  --hull-fill: var(--draw-fill); --glass: var(--paper); --glass-edge: var(--rule-2);
 }
 @media (min-width: 900px) {
   :root { --row-h: 38px; --fs-body: 15px; --fs-sub: 13.5px; --ctl-h: 32px; --gutter: 20px; --top-h: 48px; }
@@ -161,14 +148,6 @@ button.row:active { background: var(--paper-3); }
 .hz-sw.hz-confined { background-image: repeating-linear-gradient(-45deg, var(--hz-confined) 0 1.2px, transparent 1.2px 4px), repeating-linear-gradient(45deg, var(--hz-confined) 0 1.2px, transparent 1.2px 4px); }
 .hz-sw.hz-height { background-image: repeating-linear-gradient(-45deg, var(--hz-height) 0 3px, var(--ink) 3px 6px); }
 .hz-sw.hz-blast { background-image: radial-gradient(circle, var(--hz-blast) 0 1.05px, transparent 1.35px); background-size: 4px 4px; }
-/* Former icon tiles, still used by areas not yet redrawn. */
-.tile-ic { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 0; background: var(--paper-2); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--rule); }
-.tile-ic.lg { width: 34px; height: 34px; }
-.tone-danger { background: var(--red-soft); color: var(--red-ink); }
-.tone-warn { background: var(--yellow-soft); color: var(--yellow-ink); }
-.tone-ok { background: var(--green-soft); color: var(--green-ink); }
-.tone-info { background: var(--sel-soft); color: var(--sel-ink); }
-.tile-ic.hz { background: var(--paper); color: var(--hz); box-shadow: inset 0 0 0 1px var(--hz); }
 .swatch { width: 12px; height: 12px; border-radius: 0; flex: none; background: var(--hz, var(--c, var(--ink-3))); }
 
 /* Tags: a word on a sign. Red and yellow tags are filled like the signs they stand for; the others
