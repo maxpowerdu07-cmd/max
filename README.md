@@ -2,8 +2,9 @@
 
 Coordination sécurité d'un navire en cale sèche (bêta) : zones de travaux par pont, permis, tests
 atmosphériques, fire watch, registre d'accès, et ce que coûtent les arrêts, la cale et le matériel.
-React 18 + three.js, interface sombre de type console, en français (consignes aussi en anglais),
-anglais et bulgare.
+React 18 + three.js, en français (consignes aussi en anglais), anglais et bulgare. L'interface reprend
+les documents du chantier : plans sur papier à dessin, panneaux de sécurité ; palettes jour et nuit
+(`docs/design.md`).
 
 Trois façons de l'utiliser :
 
@@ -57,4 +58,5 @@ npm run lint
   `src/components/*` : écrans de connexion, comptes, feuilles, menus, profil du navire, vue 3D.
 - `server/` : le serveur du chantier, en Node.js sans dépendance (`node:sqlite`, `node:http`).
 - `src-tauri/` : l'app installée (Tauri 2). `.github/workflows/desktop.yml` : ses installateurs.
-- `src/styles.css` : jetons de couleur et composants.
+- `src/styles.css` : palettes, typographie et composants partagés ; `src/styles/*.css` : une feuille par
+  zone de l'écran. `docs/design.md` : le système graphique, à lire avant de toucher un écran.
