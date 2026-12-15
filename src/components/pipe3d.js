@@ -118,8 +118,8 @@ export class PipeViewer {
     const night = currentPalette() === 'night';
     this.renderer.setClearColor(col('--draw-bg', '#fbfbf8'));
     this.mat.ghost.color.copy(col('--draw-thin', '#8a928f'));
-    // Glass reads lighter on the dark ground: less of it is needed there.
-    this.mat.ghost.opacity = night ? 0.08 : 0.12;
+    // Grey glass shows less against the dark ground: more of it is needed there.
+    this.mat.ghost.opacity = night ? 0.14 : 0.1;
     const sel = col('--sel', '#1d5b98'), ink = col('--ink', '#1d2225');
     this.mat.hi.color.copy(sel); this.mat.hi.emissive.copy(sel);
     this.mat.cur.color.copy(ink); this.mat.cur.emissive.copy(ink);

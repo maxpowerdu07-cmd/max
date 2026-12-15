@@ -156,6 +156,3 @@
 
 .spin { animation: spin 900ms linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
-
-.foot { width: 100%; max-width: 1680px; padding: 0 calc(var(--gutter) + var(--safe-r)) calc(76px + var(--safe-b)) calc(var(--gutter) + var(--safe-l)); font-size: 12px; line-height: 16px; color: var(--ink-3); }
-@media (min-width: 900px) { .foot { grid-area: foot; padding: 0 var(--gutter) 20px; } }

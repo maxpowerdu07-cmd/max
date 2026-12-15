@@ -47,7 +47,7 @@
 .zp-kv .hz-v { display: flex; align-items: center; gap: 8px; }
 .zp-kv .hz-v > .hz-sw { position: relative; top: 2px; align-self: flex-start; }
 .zp-form { display: grid; gap: 12px; padding: 12px 14px 14px; }
-.zp-form .field + .field { margin-top: 0; }
+.zp-sec.zp-form > .field { margin-top: 0; }
 .zp-crew { display: flex; align-items: center; gap: 12px; }
 .zp-crew .tx { flex: 1; min-width: 0; }
 .zp-crew small { display: block; font-size: 13px; line-height: 17px; color: var(--ink-3); }

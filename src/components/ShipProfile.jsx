@@ -31,16 +31,16 @@ const flagOf = (zi) => (zi && (zi.state === 'blocked' || zi.state === 'attention
 export default function ShipProfile(props) {
   const [ref, box] = useBox();
   const [plot, setPlot] = useState(false);
+  // No cleanup on purpose: the plot is taken once per session, so a remount (StrictMode) must still end it.
   useLayoutEffect(() => {
-    if (!takePlot()) return undefined;
+    if (!takePlot()) return;
     setPlot(true);
-    const t = setTimeout(() => setPlot(false), PLOT_MS + 120);
-    return () => clearTimeout(t);
+    setTimeout(() => setPlot(false), PLOT_MS + 120);
   }, []);
   const m = geoOf(props.ship);
   return (
     <div ref={ref} className="dwg-box">
-      {box.w > 0 && (m ? <GeoProfile {...props} W={box.w} plot={plot} /> : <PlainProfile {...props} W={box.w} plot={plot} />)}
+      {box.w > 0 && (m ? <GeoProfile {...props} m={m} W={box.w} plot={plot} /> : <PlainProfile {...props} W={box.w} plot={plot} />)}
     </div>);
 }
 

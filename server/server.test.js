@@ -1,5 +1,6 @@
 // Site server tests: `npm run test:server` (Node's own test runner, no browser).
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
@@ -293,7 +294,13 @@ describe('restart and the web app', () => {
     try {
       const home = await fetch(S.base + '/plan');
       assert.equal(home.status, 200);
-      assert.match(home.headers.get('content-security-policy'), /default-src 'self'/);
+      const csp = home.headers.get('content-security-policy');
+      assert.match(csp, /default-src 'self'/);
+      // Every inline script of the real index.html is allowed by its hash, or the browser would block it.
+      const page = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+      for (const [, code] of page.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+        assert.ok(csp.includes("'sha256-" + crypto.createHash('sha256').update(code).digest('base64') + "'"), 'inline script hash missing from the CSP');
+      }
       assert.match(await home.text(), /DryDock/);
       const js = await fetch(S.base + '/assets/app-1234.js');
       assert.match(js.headers.get('cache-control'), /immutable/);
