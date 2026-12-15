@@ -1,0 +1,33 @@
+/* Zone sheet: the details of one zone beside the plan (ZonePanel.jsx). */
+
+.insp { display: flex; flex-direction: column; }
+.insp-head { display: flex; align-items: center; gap: 10px; padding: 10px 8px 10px 12px; background: var(--panel-2); border-bottom: 1px solid var(--line); }
+.insp-head h2 { font-size: 16px; line-height: 21px; font-weight: 600; overflow-wrap: anywhere; }
+.insp-head p { font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.insp-head .tx { flex: 1; min-width: 0; }
+.insp-body { padding: 12px 14px 14px; }
+.insp-sec { padding-top: 14px; margin-top: 14px; border-top: 1px solid var(--line); }
+.insp-sec:first-child { padding-top: 0; margin-top: 0; border-top: 0; }
+.insp-sec > h3 { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-family: var(--font-c); font-size: 14px; line-height: 18px; font-weight: 600; color: var(--ink-2); }
+.insp-sec > h3 .chip { font-weight: 500; }
+.insp-line { display: flex; align-items: center; gap: 10px; min-height: 34px; font-size: var(--fs-body); line-height: 1.35; }
+.insp-line + .insp-line { margin-top: 4px; }
+.insp-line .tx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.insp-line .tx small { display: block; font-size: 13px; line-height: 17px; color: var(--ink-2); }
+.insp-line > svg { color: var(--ink-2); }
+.insp-form { display: flex; gap: 8px; margin-top: 10px; }
+.insp-form .input { flex: 1; }
+.kv { display: grid; grid-template-columns: auto 1fr; gap: 0; align-items: stretch; font-size: var(--fs-body); line-height: 20px; }
+.kv dt, .kv dd { padding: 5px 0; border-top: 1px solid var(--grid); }
+.kv dt { padding-right: 16px; }
+.kv dt:first-of-type, .kv dt:first-of-type + dd { border-top: 0; }
+.kv dt { color: var(--ink-2); }
+.kv dd { margin: 0; text-align: right; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.ppe { display: grid; gap: 6px; font-size: var(--fs-body); line-height: 20px; }
+.ppe li { display: flex; gap: 8px; align-items: baseline; }
+.ppe svg { color: var(--ink-3); position: relative; top: 2px; }
+.size-row { display: grid; grid-template-columns: 64px 1fr 40px; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); }
+.size-row + .size-row { margin-top: 6px; }
+.size-row output { text-align: right; color: var(--ink); font-variant-numeric: tabular-nums; }
+.insp-empty { display: grid; place-items: center; gap: 10px; padding: 36px 24px; text-align: center; font-size: 14px; line-height: 20px; color: var(--ink-2); }
+.insp-empty svg { color: var(--ink-4); }

@@ -21,15 +21,6 @@
 .ready-seg.blocked { background: var(--danger); }
 .ready-text { font-size: 13px; line-height: 18px; color: var(--ink-2); }
 
-.profile { display: block; width: 100%; height: auto; overflow: visible; }
-.profile .hull { fill: var(--hull-fill); stroke: rgba(230, 233, 235, .5); stroke-width: 1.2; stroke-linejoin: round; }
-.profile .mark-bg { fill: var(--hull-fill); }
-.profile .line { fill: none; stroke: rgba(230, 233, 235, .3); stroke-width: 1; stroke-linejoin: round; stroke-linecap: round; }
-.profile .deck { stroke: rgba(230, 233, 235, .11); stroke-width: 1; }
-.profile .floor { stroke: rgba(230, 233, 235, .2); stroke-width: 1; }
-.profile .block { fill: rgba(230, 233, 235, .16); }
-.profile .lane-name { fill: var(--ink-3); font-family: var(--font-c); font-size: 9.5px; font-weight: 500; }
-.profile .ends { fill: var(--ink-3); font-family: var(--font-c); font-size: 10px; font-weight: 500; }
 .pz { cursor: pointer; outline: none; }
 .pz .mark { fill: var(--hz); stroke: var(--hz); stroke-width: 1; }
 .pz.planned .mark { fill-opacity: .14; stroke-dasharray: 3 2.5; }

@@ -7,6 +7,7 @@ import './styles/shell.css';
 import './styles/sheets.css';
 import './styles/views.css';
 import './styles/plan.css';
+import './styles/zone.css';
 import './styles/piping.css';
 import './styles/gate.css';
 import './styles/admin.css';
