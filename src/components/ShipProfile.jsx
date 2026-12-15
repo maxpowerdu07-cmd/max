@@ -57,14 +57,16 @@ function sheetRows(ship, a, lang, view, extra) {
 
 // Zone marks with their hatching, outline, state mark and hit area; callout labels on a paper box with a
 // leader, for zones that need attention and for the one under the pointer or the keyboard.
-function Zones({ marks, a, lang, onOpen, hid, fine, callTop, W }) {
+function Zones({ marks, a, lang, onOpen, hid, fine, callTop, callBot, split, W }) {
   const [hot, setHot] = useState(null);
   const calls = [];
   marks.forEach((mk) => { const zi = a.info.get(mk.z.id); if ((fine && flagOf(zi)) || hot === mk.z.id) calls.push({ mk, zi }); });
-  // Place callouts in two lanes above the ship, in the order of the zones along it.
-  const lanes = [[], []], LH = 17, placed = [];
+  // Place callouts in two lanes above the ship, in the order of the zones along it; zones low in the hull
+  // get theirs in two lanes under the dock floor when there is room, so leaders stay short.
+  const sets = { top: [[], []], bot: [[], []] }, LH = 17, placed = [];
   calls.sort((p, q) => (p.mk.x + p.mk.w / 2) - (q.mk.x + q.mk.w / 2)).forEach(({ mk, zi }) => {
     const flag = flagOf(zi), text = short(zoneTitle(mk.z, lang)), bw = textW(text, 10.5) + (flag ? 26 : 12), ax = mk.x + mk.w / 2;
+    const low = callBot != null && mk.y + mk.h / 2 > split, lanes = low ? sets.bot : sets.top;
     let best = null;
     lanes.forEach((ln, li) => {
       let x = Math.max(6, Math.min(W - 6 - bw, ax - bw / 2));
@@ -74,8 +76,8 @@ function Zones({ marks, a, lang, onOpen, hid, fine, callTop, W }) {
       if (!best || cost < best.cost) best = { li, x, cost };
     });
     if (!best) best = { li: 0, x: Math.max(6, Math.min(W - 6 - bw, ax - bw / 2)) };
-    const b = { x: best.x, w: bw, y: callTop + best.li * (LH + 5) }; lanes[best.li].push(b);
-    placed.push({ mk, flag, text, ...b, ax, ay: mk.y + Math.min(mk.h / 2, 3) });
+    const b = { x: best.x, w: bw, y: (low ? callBot : callTop) + best.li * (LH + 5) }; lanes[best.li].push(b);
+    placed.push({ mk, flag, text, low, ...b, ax, ay: low ? mk.y + mk.h - Math.min(mk.h / 2, 3) : mk.y + Math.min(mk.h / 2, 3) });
   });
   const on = (id) => ({ onMouseEnter: () => setHot(id), onMouseLeave: () => setHot((h) => (h === id ? null : h)), onFocus: () => setHot(id), onBlur: () => setHot((h) => (h === id ? null : h)) });
   const ms = fine ? 11 : 9;
@@ -102,7 +104,7 @@ function Zones({ marks, a, lang, onOpen, hid, fine, callTop, W }) {
           const lx = Math.max(c.x + 6, Math.min(c.x + c.w - 6, c.ax));
           return (
             <g key={c.mk.z.id} className={'callout' + (hot === c.mk.z.id ? ' hot' : '')} onClick={() => onOpen(c.mk.z.id)} {...on(c.mk.z.id)}>
-              <path className="leader" d={'M' + lx.toFixed(1) + ' ' + (c.y + LH).toFixed(1) + 'L' + c.ax.toFixed(1) + ' ' + c.ay.toFixed(1)} />
+              <path className="leader" d={'M' + lx.toFixed(1) + ' ' + (c.low ? c.y : c.y + LH).toFixed(1) + 'L' + c.ax.toFixed(1) + ' ' + c.ay.toFixed(1)} />
               <circle className="leader-dot" cx={c.ax} cy={c.ay} r="1.8" />
               <rect className="callout-box" x={c.x} y={c.y} width={c.w} height={LH} />
               {c.flag && <SignMark kind={c.flag === 'blocked' ? 'stop' : 'warn'} x={c.x + 10} y={c.y + LH / 2} s={10} />}
@@ -154,7 +156,7 @@ function GeoProfile({ ship, a, lang, compact, onOpen, m, W, plot }) {
   const Z = (z) => top + (zTop - z) * s;
   const yF = Z(-1.9), yS = yF + 12;
   const tb = sheetRows(ship, a, lang, caps(pick(lang, 'Profil', 'Profile'), lang));
-  const tbw = Math.min(W - 12, Math.max(tbWidth(tb), 230)), yT = yS + 24, H = Math.ceil(yT + tb.length * TB_ROW + 6);
+  const tbw = Math.min(W - 12, Math.max(tbWidth(tb), 230));
 
   const marks = [];
   ship.decks.forEach((deck) => {
@@ -170,9 +172,12 @@ function GeoProfile({ ship, a, lang, compact, onOpen, m, W, plot }) {
   });
   marks.sort((p, q) => (q.out ? 1 : 0) - (p.out ? 1 : 0)); // scaffolding on the hull side first, works inside on top
   const lpp = MAIN.lpp, dash = (x) => 'M' + X(x).toFixed(1) + ' ' + (yF - 1).toFixed(1) + 'V' + Z(7).toFixed(1);
+  // Room under the dock floor for the callouts of zones low in the hull that need attention.
+  const split = Z(5.5), callBot = fine && marks.some((mk) => !mk.out && flagOf(a.info.get(mk.z.id)) && mk.y + mk.h / 2 > split) ? yF + 10 : null;
+  const yS2 = callBot == null ? yS : yS + 2 * 22, yT2 = yS2 + 24, H2 = Math.ceil(yT2 + tb.length * TB_ROW + 6);
 
   return (
-    <svg className={'dwg profile' + (plot ? ' plotting' : '')} width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="group" aria-label={pick(lang, 'Profil du navire : zones de travaux par pont', 'Ship profile: work zones by deck')}>
+    <svg className={'dwg profile' + (plot ? ' plotting' : '')} width={W} height={H2} viewBox={`0 0 ${W} ${H2}`} role="group" aria-label={pick(lang, 'Profil du navire : zones de travaux par pont', 'Ship profile: work zones by deck')}>
       <HatchDefs id={hid} />
       <Dock X={X} Z={Z} x0={xa} x1={xb} keel={[7.5, 71.5]} s={s} skip={[[57.6, 61.8]]} />
       <GaLines X={X} Z={Z} s={s} plot={plot} />
@@ -183,9 +188,9 @@ function GeoProfile({ ship, a, lang, compact, onOpen, m, W, plot }) {
         <text className="ref-t" x={X(0) + 3} y={yF - 4}>AP</text>
         <text className="ref-t" x={X(lpp) + 3} y={yF - 4}>FP</text>
       </g>
-      <FrameScale X={X} y={yS} f0={-13} f1={135} s={s} />
-      <Zones marks={marks} a={a} lang={lang} onOpen={onOpen} hid={hid} fine={fine} callTop={Z(32.9)} W={W} />
-      <g className="pl-fade" style={{ '--t': '700ms' }}><TitleBlock x={W - 6 - tbw} y={yT} w={tbw} rows={tb} /></g>
+      <FrameScale X={X} y={yS2} f0={-13} f1={135} s={s} />
+      <Zones marks={marks} a={a} lang={lang} onOpen={onOpen} hid={hid} fine={fine} callTop={Z(32.9)} callBot={callBot} split={split} W={W} />
+      <g className="pl-fade" style={{ '--t': '700ms' }}><TitleBlock x={W - 6 - tbw} y={yT2} w={tbw} rows={tb} /></g>
     </svg>);
 }
 

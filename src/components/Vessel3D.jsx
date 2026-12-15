@@ -5,7 +5,9 @@ import { hullStations, planX, planZ, roomsOf } from '../lib/hull.js';
 import { pick } from '../lib/i18n.js';
 import { prefersReducedMotion } from '../lib/platform.js';
 import { geoOf } from '../lib/geo.js';
-import { buildGeo } from './geo3d.js';
+import { buildGeo, drawColours } from './geo3d.js';
+import { usePalette } from '../lib/palette.js';
+import { HazardTile } from './ui.jsx';
 
 function buildHull(B, L, D) {
   const st = hullStations(), m = 13, pos = [], idx = [], ln = [];
@@ -28,7 +30,8 @@ export default function Vessel3D({ ship, lang, tx, selectedId, deckId, onSelect 
   const [labels, setLabels] = useState(true);
   const [hide, setHide] = useState({});
   const [failed, setFailed] = useState(false);
-  const sig = JSON.stringify([ship.id, ship.model, deckId, xray, labels, lang, hide, selectedId, ship.dock, ship.name, ship.decks.map((d) => [d.id, d.layout, d.aiRooms ? d.aiRooms.length : 0, d.zones.map((z) => [z.id, z.type, z.x, z.y, z.w, z.h, z.status])])]);
+  const palette = usePalette(); // the scene is drawn in the palette's colours: rebuild it when they change
+  const sig = JSON.stringify([palette, ship.id, ship.model, deckId, xray, labels, lang, hide, selectedId, ship.dock, ship.name, ship.decks.map((d) => [d.id, d.layout, d.aiRooms ? d.aiRooms.length : 0, d.zones.map((z) => [z.id, z.type, z.x, z.y, z.w, z.h, z.status])])]);
 
   useEffect(() => {
     const el = mountRef.current; if (!el) return undefined;
@@ -36,7 +39,7 @@ export default function Vessel3D({ ship, lang, tx, selectedId, deckId, onSelect 
     try { renderer = new THREE.WebGLRenderer({ antialias: true }); } catch (e) { setFailed(true); return undefined; }
     const size = () => [Math.max(200, el.clientWidth), Math.max(240, el.clientHeight)];
     let [w, h] = size();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(w, h); renderer.setClearColor(0x16191c);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.setSize(w, h); renderer.setClearColor(drawColours().bg);
     const cv = renderer.domElement; el.appendChild(cv);
     const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(48, w / h, 1, 3000), world = new THREE.Group();
     scene.add(world);
@@ -76,7 +79,7 @@ export default function Vessel3D({ ship, lang, tx, selectedId, deckId, onSelect 
     const wheel = (e) => { e.preventDefault(); cam.r = Math.min(900, Math.max(40, cam.r * (1 + e.deltaY * 0.001))); };
     cv.addEventListener('pointerdown', down); cv.addEventListener('pointermove', move); cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
     cv.addEventListener('wheel', wheel, { passive: false });
-    api.current = { world, cam, zoneMeshes: [], pulse: [] };
+    api.current = { world, cam, renderer, zoneMeshes: [], pulse: [] };
     const still = prefersReducedMotion();
     let raf;
     const loop = () => {
@@ -100,6 +103,8 @@ export default function Vessel3D({ ship, lang, tx, selectedId, deckId, onSelect 
     const a = api.current; if (!a.world) return;
     while (a.world.children.length) { const o = a.world.children.pop(); o.traverse((c) => { if (c.geometry) c.geometry.dispose(); if (c.material) { if (c.material.map) c.material.map.dispose(); c.material.dispose(); } }); }
     a.zoneMeshes = []; a.pulse = [];
+    const K = drawColours();
+    if (a.renderer) a.renderer.setClearColor(K.bg);
     const mkLabel = (text, color, font, sw, sh) => {
       const c = document.createElement('canvas'); c.width = 512; c.height = 96;
       const x = c.getContext('2d'); x.fillStyle = color; x.font = font; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 256, 48);
@@ -121,45 +126,45 @@ export default function Vessel3D({ ship, lang, tx, selectedId, deckId, onSelect 
     const g = new THREE.Group();
     if (a.cam && a.fitFor !== s.id) { a.cam.r = Math.max(50, L * 0.85); a.cam.ty = D / 2; a.fitFor = s.id; }
     const { g: hg, lg } = buildHull(B, L, D);
-    const hmat = xray ? new THREE.MeshBasicMaterial({ color: 0xd1d1d6, transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ color: 0x636366, side: THREE.DoubleSide });
+    const hmat = xray ? new THREE.MeshBasicMaterial({ color: K.thin, transparent: true, opacity: 0.08, depthWrite: false, side: THREE.DoubleSide }) : new THREE.MeshLambertMaterial({ color: K.fill, side: THREE.DoubleSide });
     g.add(new THREE.Mesh(hg, hmat));
     if (!xray) {
       const sp0 = new THREE.Shape(), stt = hullStations();
       stt.forEach(([y, hb], n) => { const x = -hb * (B / 2), z = -planZ(y, L); if (n) sp0.lineTo(x, z); else sp0.moveTo(x, z); });
       for (let n = stt.length - 1; n >= 0; n--) sp0.lineTo(stt[n][1] * (B / 2), -planZ(stt[n][0], L));
       const cg = new THREE.ShapeGeometry(sp0); cg.rotateX(-Math.PI / 2); cg.translate(0, D, 0);
-      g.add(new THREE.Mesh(cg, new THREE.MeshLambertMaterial({ color: 0x8e8e93, side: THREE.DoubleSide })));
+      g.add(new THREE.Mesh(cg, new THREE.MeshLambertMaterial({ color: K.shade, side: THREE.DoubleSide })));
     }
-    g.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xd1d1d6, transparent: true, opacity: 0.55 })));
-    if (labels) { const nm = mkLabel(s.name || '', '#ffffff', '600 44px "Fira Sans", system-ui, sans-serif', 52, 10); nm.position.set(0, D + 10, 0); g.add(nm); }
+    g.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: K.line, transparent: true, opacity: 0.55 })));
+    if (labels) { const nm = mkLabel(s.name || '', K.ink, '600 44px "Sofia Sans", system-ui, sans-serif', 52, 10); nm.position.set(0, D + 10, 0); g.add(nm); }
     const st = hullStations(), decks = s.decks || [], inner = decks.filter((x) => x.layout !== 'technical'), dh = (D - hD) / Math.max(inner.length, 1);
-    const ring = (hh) => { const f = Math.pow(Math.max(hh, 0.01) / D, 0.125), A = [], Z = []; st.forEach(([y, hb]) => { const b = hb * (B / 2) * f, z = planZ(y, L); A.push(new THREE.Vector3(-b, hh, z)); Z.unshift(new THREE.Vector3(b, hh, z)); }); return new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([...A, ...Z]), new THREE.LineBasicMaterial({ color: 0x8e8e93, transparent: true, opacity: 0.4 })); };
+    const ring = (hh) => { const f = Math.pow(Math.max(hh, 0.01) / D, 0.125), A = [], Z = []; st.forEach(([y, hb]) => { const b = hb * (B / 2) * f, z = planZ(y, L); A.push(new THREE.Vector3(-b, hh, z)); Z.unshift(new THREE.Vector3(b, hh, z)); }); return new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([...A, ...Z]), new THREE.LineBasicMaterial({ color: K.thin, transparent: true, opacity: 0.6 })); };
     [hD, ...inner.map((_, k) => hD + (k + 1) * dh)].forEach((hh) => g.add(ring(hh)));
     decks.forEach((dk) => {
       const tech = dk.layout === 'technical', k = inner.indexOf(dk), b0 = tech ? 0 : hD + k * dh, bh = tech ? hD : dh, mid = b0 + bh / 2, fx = Math.pow((b0 + bh / 2) / D, 0.125);
       if (xray) roomsOf(dk).forEach((r) => {
         const rg = new THREE.BoxGeometry((r.w / 104) * B * fx, bh * 0.92, (r.h / 266) * L), pos = [planX(r.x + r.w / 2, B) * fx, mid, planZ(r.y + r.h / 2, L)];
-        const re = new THREE.LineSegments(new THREE.EdgesGeometry(rg), new THREE.LineBasicMaterial({ color: 0x8e8e93, transparent: true, opacity: 0.32 }));
+        const re = new THREE.LineSegments(new THREE.EdgesGeometry(rg), new THREE.LineBasicMaterial({ color: K.thin, transparent: true, opacity: 0.45 }));
         rg.dispose(); re.position.set(...pos); g.add(re);
-        if (labels) { const lb = mkLabel(pick(lang, r.fr, r.en), 'rgba(235,235,245,0.6)', '500 34px "Fira Sans", system-ui, sans-serif', 26, 5); lb.position.set(...pos); g.add(lb); }
+        if (labels) { const lb = mkLabel(pick(lang, r.fr, r.en).toLocaleUpperCase(), K.ink2, '400 34px osifont, "Sofia Sans", sans-serif', 26, 5); lb.position.set(...pos); g.add(lb); }
       });
       const zp = {};
       (dk.zones || []).forEach((z) => {
         if (z.status === 'done' || hide[z.type]) return;
         const xs = z.x * 2, ys = z.y * 2.8, ws = z.w * 2, hs = z.h * 2.8, inside = xs >= 48 && xs + ws <= 152, under = tech && inside && z.type !== 'confined', f2 = inside ? fx : 1;
-        const col = new THREE.Color((HAZARDS[z.type] || {}).color || '#8b949c'), sel = z.id === selectedId;
+        const col = K.hz(z.type), sel = z.id === selectedId;
         const hgt = !inside ? D : under ? 3.3 : bh * 0.8, yc = !inside ? D / 2 : under ? 0.85 : mid;
         zp[z.id] = [planX(xs + ws / 2, B) * f2, yc, planZ(ys + hs / 2, L)];
         const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: sel ? 0.7 : z.status === 'progress' ? 0.42 : 0.16, depthTest: false });
         const box = new THREE.Mesh(new THREE.BoxGeometry((ws / 104) * B * f2, hgt, (hs / 266) * L), mat);
         box.position.set(...zp[z.id]); box.renderOrder = 5; box.userData.zoneId = z.id; g.add(box); a.zoneMeshes.push(box);
-        const eg = new THREE.LineSegments(new THREE.EdgesGeometry(box.geometry), new THREE.LineBasicMaterial({ color: sel ? 0xffffff : col, depthTest: false }));
+        const eg = new THREE.LineSegments(new THREE.EdgesGeometry(box.geometry), new THREE.LineBasicMaterial({ color: sel ? K.sel : col, depthTest: false }));
         eg.position.copy(box.position); eg.renderOrder = 6; g.add(eg);
         if (z.type === 'hot' && z.status === 'progress' && !sel) a.pulse.push(mat);
       });
       zoneConflicts(dk.zones || []).forEach(({ z1, z2 }) => {
         if (!zp[z1.id] || !zp[z2.id]) return;
-        const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...zp[z1.id]), new THREE.Vector3(...zp[z2.id])]), new THREE.LineBasicMaterial({ color: 0xd83a34, depthTest: false }));
+        const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...zp[z1.id]), new THREE.Vector3(...zp[z2.id])]), new THREE.LineBasicMaterial({ color: K.red, depthTest: false }));
         ln.renderOrder = 7; g.add(ln);
       });
     });
@@ -184,7 +189,7 @@ export default function Vessel3D({ ship, lang, tx, selectedId, deckId, onSelect 
       <div className="legend" style={{ marginTop: 12 }}>
         {HAZARD_KEYS.map((k) => (
           <button key={k} type="button" className={'hz-' + k} aria-pressed={!hide[k]} onClick={() => setHide({ ...hide, [k]: !hide[k] })}>
-            <span className="swatch" aria-hidden="true" />{pick(lang, HAZARDS[k].label.fr, HAZARDS[k].label.en)}
+            <HazardTile type={k} />{pick(lang, HAZARDS[k].label.fr, HAZARDS[k].label.en)}
           </button>))}
         <span><span className="rule" aria-hidden="true" />{tx('Conflit', 'Conflict')}</span>
       </div>

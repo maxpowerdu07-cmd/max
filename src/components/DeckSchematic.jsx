@@ -57,14 +57,14 @@ function roomMarks(k, p, along) {
 // The centreline, dash-dot, with its CL mark at the aft end.
 function Centreline({ orient, w, h }) {
   if (orient === 'h') return (
-    <g className="cl"><path className="cl-line" d={'M4 ' + fx(h / 2) + 'H' + fx(w - 4)} /><ClMark x={10} y={h / 2 - 9} /></g>);
+    <g className="cl"><path className="cl-line" d={'M4 ' + fx(h / 2) + 'H' + fx(w - 4)} /><ClMark x={w * 0.035} y={h / 2 - 9} /></g>);
   return <g className="cl"><path className="cl-line" d={'M' + fx(w / 2) + ' 4V' + fx(h - 4)} /><ClMark x={w / 2 + 6} y={h - 14} /></g>;
 }
 // ℄ is not in osifont: the C and the L are set over each other, as drawn by hand.
 const ClMark = ({ x, y }) => <g className="cl-mark"><text x={fx(x)} y={fx(y)} dominantBaseline="central">C</text><text x={fx(x + 3.2)} y={fx(y + 1.6)} dominantBaseline="central">L</text></g>;
 
 // Frame numbers along the side of the plan (every 10 frames, ticks every 5), or metres for a plain deck.
-function SideScale({ orient, w, h, at, f0, f1, unit }) {
+function SideScale({ orient, w, at, f0, f1, unit }) {
   const ticks = [], nums = [];
   const gap = Math.abs(at(10) - at(0)), every = gap >= 26 ? 10 : 20;
   for (let f = Math.ceil(f0 / 5) * 5; f <= f1; f += 5) {
@@ -147,7 +147,7 @@ function GeoDeck({ g, P, lang, orient, w, h }) {
   return (
     <>
       <defs><clipPath id={clip}><path d={outline} /></clipPath></defs>
-      <SideScale orient={orient} w={w} h={h} at={at} f0={-13} f1={134} />
+      <SideScale orient={orient} w={w} at={at} f0={-13} f1={134} />
       {ghost && <path className="dk-ghost" d={ghost} />}
       <path className="dk-fill" d={outline} />
       <g clipPath={`url(#${clip})`}>
@@ -180,7 +180,7 @@ function PlainDeck({ deck, ship, P, lang, orient, w, h }) {
   });
   return (
     <>
-      <SideScale orient={orient} w={w} h={h} at={at} f0={0} f1={Math.floor(L / 10) * 10} unit="m" />
+      <SideScale orient={orient} w={w} at={at} f0={0} f1={Math.floor(L / 10) * 10} unit="m" />
       <path className="dk-fill" d={hull} />
       <path className="dk-mark" d={marks.join('')} />
       <path className="dk-room" d={shapes.join('')} />
@@ -197,13 +197,13 @@ export function KeyProfile({ ship, deck, lang, w }) {
   if (!w) return null;
   if (g && m) {
     const k = 266 / (m.fwd - m.aft), s = (k / 280) * w, X = (x) => ((272 - (m.fwd - x) * k) / 280) * w;
-    const zTop = 25.4, top = 6, Z = (z) => top + (zTop - z) * s, H = Math.ceil(Z(-1.1) + 2);
+    const zTop = 25.1, top = 4, Z = (z) => top + (zTop - z) * s, H = Math.ceil(Z(-0.4) + 2);
     const d = g.d, xs = deckPolygon(d).map((p) => p[0]), x0 = Math.min(...xs), x1 = Math.max(...xs);
     const zl = d.exterior ? 0 : d.z0, label = caps(deck.name, lang) + '  ' + (d.exterior ? '' : deckZ(d.z0, lang));
     return (
       <svg className="dwg key" width={w} height={H} viewBox={`0 0 ${w} ${H}`} aria-hidden="true">
-        <rect className="key-band" x={X(x0)} y={Z(d.exterior ? 9.1 : d.z1)} width={X(x1) - X(x0)} height={Z(d.exterior ? 0 : d.z0) - Z(d.exterior ? 9.1 : d.z1)} />
         <GaLines X={X} Z={Z} s={s} />
+        <rect className="key-band" x={X(x0)} y={Z(d.exterior ? 9.1 : d.z1)} width={X(x1) - X(x0)} height={Z(d.exterior ? 0 : d.z0) - Z(d.exterior ? 9.1 : d.z1)} />
         <KeyMarker x0={X(x0) - 10} x1={X(x1) + 10} y={Z(zl)} label={label.trim()} w={w} />
       </svg>);
   }

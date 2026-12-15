@@ -197,7 +197,6 @@ button.switch { padding: 0; border: 0; cursor: pointer; }
   .menu, .sheet, .action-sheet, .sheet-scrim, .menu-scrim { animation: fade-in 150ms ease both !important; }
   .sheet-layer.closing .sheet, .sheet-layer.closing .action-sheet, .menu-layer.closing .menu { animation: fade-out 120ms ease both !important; }
   .seg-thumb, .sheet.detent, .switch::after { transition: none; }
-  .zone.alert:not(.sel) { animation: none; box-shadow: 0 0 0 3px var(--red); }
   .alarm-tab.flash, .alarm-tab .mk.flash .f { animation: none; }
   .spin { animation-duration: 2.4s; }
   .toast { animation: none; }

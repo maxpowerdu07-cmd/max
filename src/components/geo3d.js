@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { BLOCKS, CRANE, LOWER_WL, MAST, MOON_POOL, THRUSTERS, UPPER_WL, halfBreadth } from '../lib/rov1679.js';
 import { deckPolygon, geoDeck, roomBounds, zoneMetres } from '../lib/geo.js';
 import { HAZARDS, zoneConflicts } from '../lib/model.js';
+import { cssVar } from '../lib/palette.js';
 import { pick } from '../lib/i18n.js';
 
 const XC = 36.3; // mid-length: the scene is centred here
@@ -18,7 +19,16 @@ const hbOn = (pts, x) => {
 };
 const sampleRow = (pts) => { const a = pts[0][0], b = pts[pts.length - 1][0], o = []; for (let k = 0; k <= N; k++) { const x = a + (b - a) * k / N; o.push([x, hbOn(pts, x)]); } return o; };
 
-const C = { bottom: new THREE.Color('#6d2a24'), boot: new THREE.Color('#202226'), side: new THREE.Color('#2b3542'), deck: new THREE.Color('#3b3f45') };
+// Colours of the drawing palette (styles.css tokens), read at each build so the 3D view follows day and
+// night like the drawings: the shell in the drawing fill shaded towards the line colour, line-work in the
+// line colours, zones in their hazard colours, conflicts in red, the selection in the selection ink.
+export function drawColours() {
+  const c = (n, f) => new THREE.Color(cssVar(n, f));
+  const fill = c('--draw-fill', '#e8ebe6'), line = c('--draw-line', '#1d2225'), bg = c('--draw-bg', '#fbfbf8');
+  return { bg, fill, line, thin: c('--draw-thin', '#8a928f'), shade: fill.clone().lerp(line, 0.2), deep: fill.clone().lerp(line, 0.45), light: fill.clone().lerp(bg, 0.6),
+    red: c('--red', '#b3261e'), sel: c('--sel-ink', '#1d5b98'), yellow: c('--yellow', '#e3a600'), ink: cssVar('--ink', '#1d2225'), ink2: cssVar('--ink-2', '#464e53'),
+    hz: (t) => c('--hz-' + t, (HAZARDS[t] || {}).color || '#8a928f') };
+}
 
 // Hull surface through waterlines (each sampled at N + 1 points), closed at the aft end, bottom and top.
 function loft(levels, colorAt) {
@@ -65,10 +75,11 @@ function cyl(r, len, mat, axis) {
 }
 
 export function buildGeo({ ship, m, xray, labels, lang, hide, selectedId, focusDeckId, mkLabel }) {
-  const g = new THREE.Group(), zoneMeshes = [], pulse = [];
+  const g = new THREE.Group(), zoneMeshes = [], pulse = [], K = drawColours();
+  const C = { bottom: K.shade, boot: K.deep, side: K.fill, deck: K.shade };
   const lambert = (c, extra) => new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide, ...extra });
-  const ghostMat = () => new THREE.MeshBasicMaterial({ color: 0xd1d1d6, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide });
-  const lineMat = (o, c = 0xd1d1d6) => new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: o });
+  const ghostMat = () => new THREE.MeshBasicMaterial({ color: K.thin, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide });
+  const lineMat = (o, c = K.thin) => new THREE.LineBasicMaterial({ color: c, transparent: true, opacity: o });
   const add = (o) => { g.add(o); return o; };
   const edges = (geo, o, c) => { const e = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 20), lineMat(o, c)); return e; };
 
@@ -81,22 +92,22 @@ export function buildGeo({ ship, m, xray, labels, lang, hide, selectedId, focusD
     add(new THREE.LineSegments(h.lg, lineMat(xray ? 0.5 : 0.16)));
   }
   // Bulwark round the aft working deck.
-  const bw = xray ? ghostMat() : lambert('#2b3542');
+  const bw = xray ? ghostMat() : lambert(K.fill);
   add(beam([-8.1, 7.94, 9.65], [40, 7.94, 9.65], 0.12, 1.1, bw)); add(beam([-8.1, -7.94, 9.65], [40, -7.94, 9.65], 0.12, 1.1, bw));
   add(beam([-8.1, -7.9, 9.65], [-8.1, 7.9, 9.65], 0.12, 1.1, bw));
 
   // Deck houses, tower, wheelhouse.
-  const white = '#c9ccd1';
+  const white = K.light;
   BLOCKS.forEach((b) => {
     const geo = prism(b.pts, b.z0, b.z1);
-    if (b.open) { add(edges(geo, xray ? 0.42 : 0.6, 0xaeb2b8)); if (!xray) add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: '#8e9298', transparent: true, opacity: 0.25, side: THREE.DoubleSide }))); return; }
+    if (b.open) { add(edges(geo, xray ? 0.42 : 0.6, K.thin)); if (!xray) add(new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: K.thin, transparent: true, opacity: 0.25, side: THREE.DoubleSide }))); return; }
     add(new THREE.Mesh(geo, xray ? ghostMat() : lambert(white)));
-    add(edges(geo, xray ? 0.5 : 0.35, xray ? 0xd1d1d6 : 0x5a5d63));
+    add(edges(geo, xray ? 0.5 : 0.35, xray ? K.thin : K.line));
   });
   if (!xray) {
     const wh = BLOCKS.find((b) => b.key === 'wheelhouse');
-    add(new THREE.Mesh(prism(wh.pts, 22.9, 24.3, 1.012), lambert('#11161d')));
-    const win = new THREE.BoxGeometry(0.08, 0.85, 0.85), wm = lambert('#141a22');
+    add(new THREE.Mesh(prism(wh.pts, 22.9, 24.3, 1.012), lambert(K.line)));
+    const win = new THREE.BoxGeometry(0.08, 0.85, 0.85), wm = lambert(K.line);
     const spots = [];
     [[10.6, 41.2, 69], [13.4, 41.2, 70.5], [16.6, 42.2, 66.5], [19.8, 42.2, 62.5]].forEach(([z, x0, x1]) => { for (let x = x0; x < x1; x += 2.4) { const hb = z < 15.1 ? halfBreadth(x, Math.min(z, 15.1)) : 7.9; if (hb > 1) spots.push([x, hb + 0.04, z], [x, -hb - 0.04, z]); } });
     const inst = new THREE.InstancedMesh(win, wm, spots.length), mx = new THREE.Matrix4();
@@ -104,7 +115,7 @@ export function buildGeo({ ship, m, xray, labels, lang, hide, selectedId, focusD
     add(inst);
   }
   // Mast, radar arrays, exhaust frame, LARS A-frame and radar dome on the tower.
-  const mastMat = xray ? ghostMat() : lambert('#d7d9dd');
+  const mastMat = xray ? ghostMat() : lambert(K.light);
   const mast = cyl(0.22, MAST.z1 - MAST.z0, mastMat); mast.position.copy(sv(MAST.x, 0, (MAST.z0 + MAST.z1) / 2)); add(mast);
   add(beam([MAST.x, -1.6, 29], [MAST.x, 1.6, 29], 0.16, 0.16, mastMat));
   add(beam([MAST.x - 1.3, 0, 27.4], [MAST.x + 1.3, 0, 27.4], 0.35, 0.12, mastMat));
@@ -114,7 +125,7 @@ export function buildGeo({ ship, m, xray, labels, lang, hide, selectedId, focusD
   const dome = new THREE.Mesh(new THREE.SphereGeometry(0.8, 20, 14), mastMat); dome.position.copy(sv(34.3, 0, 23.2)); add(dome);
 
   // Offshore crane on the aft deck, starboard, boom stowed towards the stern.
-  const yellow = xray ? ghostMat() : lambert('#c79a24');
+  const yellow = xray ? ghostMat() : lambert(K.yellow);
   const ped = cyl(1.0, CRANE.pedestalTop - 9.1, yellow); ped.position.copy(sv(CRANE.x, CRANE.y, (9.1 + CRANE.pedestalTop) / 2)); add(ped);
   const ch = new THREE.Mesh(new THREE.BoxGeometry(4, CRANE.houseTop - CRANE.pedestalTop, 4.5), yellow); ch.position.copy(sv(CRANE.x - 0.2, CRANE.y, (CRANE.pedestalTop + CRANE.houseTop) / 2)); add(ch);
   add(beam([CRANE.boom[0][0], CRANE.y, CRANE.boom[0][1]], [CRANE.boom[1][0], CRANE.y, CRANE.boom[1][1]], 0.9, 0.9, yellow));
@@ -122,18 +133,18 @@ export function buildGeo({ ship, m, xray, labels, lang, hide, selectedId, focusD
   add(beam([CRANE.jib[1][0], CRANE.y, CRANE.jib[1][1]], [CRANE.jib[1][0], CRANE.y, 12.6], 0.08, 0.08, mastMat));
 
   // Thrusters: two azimuth pods aft, a retractable azimuth and two tunnel thrusters forward.
-  const thrMat = xray ? new THREE.MeshBasicMaterial({ color: 0xd1d1d6, transparent: true, opacity: 0.18, depthWrite: false }) : lambert('#4a4d52');
+  const thrMat = xray ? new THREE.MeshBasicMaterial({ color: K.thin, transparent: true, opacity: 0.18, depthWrite: false }) : lambert(K.deep);
   THRUSTERS.azimuth.forEach(([x, y, z]) => {
     const pod = cyl(1.0, 2.6, thrMat); pod.rotation.x = Math.PI / 2; pod.position.copy(sv(x, y, z)); add(pod);
     add(beam([x, y, z + 0.6], [x, y, 2.6], 0.5, 0.9, thrMat));
   });
   { const [x, y, z] = THRUSTERS.retractable; const pod = cyl(0.8, 2.2, thrMat); pod.rotation.x = Math.PI / 2; pod.position.copy(sv(x, y, z)); add(pod); add(beam([x, y, z + 0.5], [x, y, 0.2], 0.4, 0.8, thrMat)); }
-  THRUSTERS.tunnels.forEach(([x, z]) => { const hb = halfBreadth(x, z) || 2; const t = cyl(1.0, hb * 2 + 0.1, new THREE.MeshBasicMaterial({ color: 0x16191c, side: THREE.DoubleSide }), 'open'); t.rotation.z = Math.PI / 2; t.position.copy(sv(x, 0, z)); add(t); });
+  THRUSTERS.tunnels.forEach(([x, z]) => { const hb = halfBreadth(x, z) || 2; const t = cyl(1.0, hb * 2 + 0.1, new THREE.MeshBasicMaterial({ color: K.deep, side: THREE.DoubleSide }), 'open'); t.rotation.z = Math.PI / 2; t.position.copy(sv(x, 0, z)); add(t); });
   // Moon pool trunk through the hull.
   const mpg = new THREE.BoxGeometry(MOON_POOL.y * 2, 9.1, MOON_POOL.x1 - MOON_POOL.x0);
   const mp = add(edges(mpg, xray ? 0.45 : 0.2)); mp.position.copy(sv((MOON_POOL.x0 + MOON_POOL.x1) / 2, 0, 4.55));
 
-  if (labels) { const nm = mkLabel(ship.name || '', '#ffffff', '600 44px "Fira Sans", system-ui, sans-serif', 40, 7.5); nm.position.copy(sv(XC, 0, 35)); add(nm); }
+  if (labels) { const nm = mkLabel(ship.name || '', K.ink, '600 44px "Sofia Sans", system-ui, sans-serif', 40, 7.5); nm.position.copy(sv(XC, 0, 35)); add(nm); }
 
   // Decks and rooms. The deck in focus (shown on the plan, or holding the selected zone) is drawn brighter, with names.
   const decks = ship.decks.map((dk) => ({ dk, gd: geoDeck(dk) })).filter((x) => x.gd);
@@ -141,7 +152,7 @@ export function buildGeo({ ship, m, xray, labels, lang, hide, selectedId, focusD
   const focus = (selDeck && selDeck.dk.id) || focusDeckId;
   if (xray) decks.forEach(({ dk, gd }) => {
     const d = gd.d, on = dk.id === focus; if (d.exterior) return;
-    const ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(deckPolygon(d).map(([x, y]) => sv(x, y, d.z0))), lineMat(on ? 0.75 : 0.2, on ? 0xffffff : 0x8e8e93));
+    const ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(deckPolygon(d).map(([x, y]) => sv(x, y, d.z0))), lineMat(on ? 0.9 : 0.25, on ? K.line : K.thin));
     add(ring);
     d.rooms.forEach((r) => {
       if (r.flat || r.k === 'open') return;
@@ -154,9 +165,9 @@ export function buildGeo({ ship, m, xray, labels, lang, hide, selectedId, focusD
         y0 = Math.max(y0, -hb); y1 = Math.min(y1, hb); if (y1 - y0 < 0.3) return;
       }
       const bg = new THREE.BoxGeometry(y1 - y0, (d.z1 - d.z0) * 0.9, x1 - x0);
-      const e = add(edges(bg, on ? 0.5 : 0.08, on ? 0xd1d1d6 : 0x8e8e93)); bg.dispose();
+      const e = add(edges(bg, on ? 0.55 : 0.1, on ? K.line : K.thin)); bg.dispose();
       e.position.copy(sv((x0 + x1) / 2, (y0 + y1) / 2, zm));
-      if (on && labels && (x1 - x0) * (y1 - y0) >= 5) { const lb = mkLabel(pick(lang, r.fr, r.en), 'rgba(235,235,245,0.75)', '500 34px "Fira Sans", system-ui, sans-serif', 12, 2.25); lb.position.copy(e.position); add(lb); }
+      if (on && labels && (x1 - x0) * (y1 - y0) >= 5) { const lb = mkLabel(pick(lang, r.fr, r.en).toLocaleUpperCase(), K.ink2, '400 34px osifont, "Sofia Sans", sans-serif', 12, 2.25); lb.position.copy(e.position); add(lb); }
     });
   });
 
@@ -167,19 +178,19 @@ export function buildGeo({ ship, m, xray, labels, lang, hide, selectedId, focusD
       if (z.status === 'done' || hide[z.type]) return;
       const f = zoneMetres(m, z), out = d.exterior && Math.max(Math.abs(f.y0), Math.abs(f.y1)) > 8.05;
       const [za, zb] = d.exterior ? (out ? [0.3, 9.8] : [-0.5, 0.25]) : [d.z0 + 0.12, d.z1 - 0.12];
-      const col = new THREE.Color((HAZARDS[z.type] || {}).color || '#8b949c'), sel = z.id === selectedId;
+      const col = K.hz(z.type), sel = z.id === selectedId;
       const op = out ? (sel ? 0.5 : z.status === 'progress' ? 0.16 : 0.07) : (sel ? 0.72 : z.status === 'progress' ? 0.45 : 0.18);
       const mat = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthTest: false });
       const box = new THREE.Mesh(new THREE.BoxGeometry(f.y1 - f.y0, zb - za, f.x1 - f.x0), mat);
       box.position.copy(sv((f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2, (za + zb) / 2)); box.renderOrder = 5; box.userData.zoneId = z.id; add(box); zoneMeshes.push(box);
-      const eg = new THREE.LineSegments(new THREE.EdgesGeometry(box.geometry), new THREE.LineBasicMaterial({ color: sel ? 0xffffff : col, depthTest: false }));
+      const eg = new THREE.LineSegments(new THREE.EdgesGeometry(box.geometry), new THREE.LineBasicMaterial({ color: sel ? K.sel : col, depthTest: false }));
       eg.position.copy(box.position); eg.renderOrder = 6; add(eg);
       zp[z.id] = box.position.clone();
       if (z.type === 'hot' && z.status === 'progress' && !sel) pulse.push(mat);
     });
     zoneConflicts(dk.zones || []).forEach(({ z1, z2 }) => {
       if (!zp[z1.id] || !zp[z2.id]) return;
-      const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([zp[z1.id], zp[z2.id]]), new THREE.LineBasicMaterial({ color: 0xd83a34, depthTest: false }));
+      const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints([zp[z1.id], zp[z2.id]]), new THREE.LineBasicMaterial({ color: K.red, depthTest: false }));
       ln.renderOrder = 7; add(ln);
     });
   });

@@ -53,6 +53,9 @@
 .dz.planned .dz-line { stroke-dasharray: 4 2.5; }
 .dz.planned .dz-fill { opacity: .45; }
 .dz.done { opacity: .4; }
+/* the shell zones (scaffolding on the hull sides) are large: lighter, so the hull stays readable */
+.dz.side .dz-bg { fill-opacity: .3; }
+.dz.side .dz-fill, .dz.hz-height .dz-fill { opacity: .5; }
 .dz.blocked .dz-line { stroke: var(--red); stroke-width: 2; }
 .dz-hit { fill: transparent; }
 .dz:hover .dz-line, .dz:focus-visible .dz-line { stroke: var(--sel-ink); stroke-width: 2.5; }
@@ -81,16 +84,17 @@
 .dk-mark { fill: none; stroke: var(--draw-thin); stroke-width: .6; }
 .dk-hull { fill: none; stroke: var(--draw-line); stroke-width: 1.8; stroke-linejoin: round; }
 .cl-line { fill: none; stroke: var(--draw-thin); stroke-width: .75; stroke-dasharray: 12 3 2 3; }
-.dwg .cl-mark text { fill: var(--ink-2); font-size: 11px; }
-/* room names: GA capitals with a halo of the deck colour, so tank crosses never cut through them */
-.dwg .rl { fill: var(--ink-2); paint-order: stroke; stroke: var(--draw-fill); stroke-width: 3px; stroke-linejoin: round; }
+.dwg .cl-mark text { fill: var(--ink-2); font-size: 11px; paint-order: stroke; stroke: var(--draw-fill); stroke-width: 3px; stroke-linejoin: round; }
+/* room names: GA capitals with a halo of the deck colour, wide enough to bridge the spaces between words,
+   so tank crosses and the centreline never cut through them */
+.dwg .rl { fill: var(--ink-2); paint-order: stroke; stroke: var(--draw-fill); stroke-width: 6px; stroke-linejoin: round; }
 .dwg .rl.open, .dwg .rl.void, .dwg .rl.equip { fill: var(--ink-3); }
 .dwg .sides text { fill: var(--ink-2); font-size: 12px; }
 /* key profile: the deck shown is marked by its level line, view arrows and name */
-.key-band { fill: var(--sel-soft); }
+.key-band { fill: var(--sel-ink); fill-opacity: .14; }
 .km-line { fill: none; stroke: var(--draw-line); stroke-width: 2; stroke-dasharray: 12 3 2 3; }
 .km-arrow { fill: none; stroke: var(--draw-line); stroke-width: 1.2; stroke-linejoin: round; }
-.dwg .km-t { fill: var(--ink); font-size: 11px; }
+.dwg .km-t { fill: var(--ink); font-size: 11px; paint-order: stroke; stroke: var(--draw-bg); stroke-width: 6px; stroke-linejoin: round; }
 
 /* The opening: the overview profile is plotted once per session (lib/plot.js), hull line first, then the
    decks, then the zones' hatching, in 1.2 s at most. Nothing moves under reduced motion. */
@@ -144,8 +148,9 @@
   .plan-sheet.v, .plan-sheet.img { max-width: min(640px, calc((100dvh - 250px) * 5 / 7)); min-width: 320px; }
 }
 
-/* zones on the deck plan: hatching and a 1.5 px outline in the hazard colour (or the company colour) */
-.zone { --hz: var(--ink-3); position: absolute; box-sizing: border-box; border: 1.5px solid var(--hz); background-color: color-mix(in srgb, var(--draw-bg) 55%, transparent); cursor: pointer; }
+/* zones on the deck plan: hatching and a 1.5 px outline in the hazard colour (or the company colour);
+   --hz comes from .hz-* in styles.css, or from the company colour set on the zone */
+.zone { position: absolute; box-sizing: border-box; border: 1.5px solid var(--hz); background-color: color-mix(in srgb, var(--draw-bg) 55%, transparent); cursor: pointer; }
 .zone::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .85; }
 .zone.hz-hot::before { background-image: repeating-linear-gradient(-45deg, var(--hz) 0 1.6px, transparent 1.6px 4px); }
 .zone.hz-confined::before { background-image: repeating-linear-gradient(-45deg, var(--hz) 0 1.2px, transparent 1.2px 4px), repeating-linear-gradient(45deg, var(--hz) 0 1.2px, transparent 1.2px 4px); }

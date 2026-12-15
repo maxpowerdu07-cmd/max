@@ -50,7 +50,7 @@ const PAPER_CSS = 'body{margin:0;background:#d9ddd9;color:#1d2225;font:14.5px/1.
   + '.rp-log{display:grid;grid-template-columns:auto 1fr;border:1px solid #7f8784;border-top:0}.rp-log>*{padding:5px 10px;border-top:1px solid #c5cac6}.rp-log>:nth-child(-n+2){border-top:0}'
   + '.rp-log time{border-right:1px solid #c5cac6;color:#464e53;font-variant-numeric:tabular-nums;white-space:nowrap}'
   + '.paper .note{margin-top:18px;padding-top:8px;border-top:1px solid #c5cac6;font-size:12.5px;line-height:17px;color:#61696e}'
-  + '@media (max-width:640px){.paper{margin:0;border:0;padding:16px 12px}.rp-block,.rp-figs{grid-template-columns:repeat(2,minmax(0,1fr))}.rp-block .w3,.rp-block .w2{grid-column:span 2}.rp-kv>div{grid-template-columns:1fr}.rp-kv dt{border-right:0;border-bottom:1px solid #c5cac6}}'
+  + '@media (max-width:640px){.paper{margin:0;border:0;padding:16px 12px}.rp-block,.rp-figs{grid-template-columns:repeat(2,minmax(0,1fr))}.rp-block .w3,.rp-block .w2{grid-column:span 1}.rp-block>div:first-child,.rp-figs>div:last-child{grid-column:span 2}.rp-kv>div{grid-template-columns:1fr}.rp-kv dt{border-right:0;border-bottom:1px solid #c5cac6}}'
   + '@media print{body{background:#fff}.paper{margin:0;max-width:none;border:0;padding:0}.paper h3{break-after:avoid}.rp-list li,.rp-kv>div,.rp-log>*{break-inside:avoid}}';
 
 // The daily safety report, as the official form: title, title block, the day's figures, then the

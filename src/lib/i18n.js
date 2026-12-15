@@ -208,7 +208,7 @@ Object.assign(BG, {
   ' zones actives : ': ' активни зони: ', 'La vue 3D n’est pas disponible sur cet appareil. Le plan 2D reste complet.': '3D изгледът не е наличен на това устройство. 2D планът съдържа всичко.',
   'Glissez pour tourner, pincez ou faites défiler pour zoomer, touchez une zone pour l’ouvrir. Touchez un danger pour le masquer.': 'Плъзнете, за да завъртите, щипнете или превъртете за мащаб, докоснете зона, за да я отворите. Докоснете опасност, за да я скриете.',
   'Profil du navire : zones de travaux par pont': 'Профил на кораба: работни зони по палуби', 'Conflit avec « ': 'Конфликт с „', ' » : ': '“: ',
-  'connectés': 'онлайн', 'connecté': 'онлайн', 'personnes connectées': 'души онлайн', 'personne connectée': 'човек онлайн', 'ponts': 'палуби', 'pont': 'палуба', 'jours': 'дни', 'jour': 'ден',
+  'connectés': 'онлайн', 'connecté': 'онлайн', 'personnes connectées': 'души онлайн', 'personne connectée': 'човек онлайн', 'ponts': 'палуби', 'pont': 'палуба', 'jours': 'дни', 'jour': 'ден', 'zone': 'зона', 'BB': 'ЛБ', 'TB': 'ДБ',
   'Personne en espace confiné sans test valide': 'Човек в затворено пространство без валиден тест', 'Évacuer': 'Евакуирайте', 'Test gaz en retard': 'Просрочен газов тест',
   'Fire watch absent': 'Няма наблюдател', 'Test gaz à faire': 'Нужен газов тест', 'Par état ': 'По състояние', 'Danger': 'Опасност', 'Entreprise': 'Фирма', 'Rapport journalier': 'Дневен отчет',
   'État': 'Състояние', 'Test gaz plus valide : faire sortir.': 'Газовият тест вече не е валиден: изведете ги.', 'Part des heures': 'Дял от часовете',

@@ -10,9 +10,9 @@ const ADV = (c) => (c === ' ' ? 0.44 : /[0-9]/.test(c) ? 0.48 : /[A-ZÀ-ÞА-Я]
 export const TRACK = 0.02; // letter spacing in em, as .draw-type
 export function textW(s, size) { let w = 0; for (const c of String(s)) w += ADV(c) + TRACK; return w * size; }
 
-// Capitals for a GA room name, keeping units in small letters (630 m², 5,4 × 6,0 m).
+// Capitals for a GA room name, keeping units in small letters (630 m², 5,4 × 6,0 m; not 2M, a two-man cabin).
 export function caps(s, lang) {
-  return String(s).toLocaleUpperCase(lang === 'bg' ? 'bg' : lang === 'en' ? 'en' : 'fr').replace(/(\d)\s?M²/g, '$1 m²').replace(/(\d)\s?M\b/g, '$1 m');
+  return String(s).toLocaleUpperCase(lang === 'bg' ? 'bg' : lang === 'en' ? 'en' : 'fr').replace(/(\d)\s?M²/g, '$1 m²').replace(/(\d) M\b/g, '$1 m');
 }
 
 // The largest lettering that fits a w × h box (px): one line, two lines, then along a narrow room.

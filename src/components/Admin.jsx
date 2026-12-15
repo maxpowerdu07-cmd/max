@@ -122,9 +122,11 @@ export function AccountsSheet({ onClose }) {
   return (
     <Sheet title={edit ? (edit.id ? edit.name : tx('Nouveau compte', 'New account')) : tx('Comptes', 'Accounts')} sub={edit ? null : tx('Qui peut se connecter au serveur du chantier', 'Who can sign in to the site server')}
       closeLabel={tx('Fermer', 'Close')} width={520} onClose={onClose}
+      // The keys keep React from turning the clicked « Nouveau compte » button into the form's submit
+      // button while the click is still running, which sent the empty form at once.
       footer={(close) => (edit
-        ? <><button type="button" className="btn" onClick={() => setEdit(null)}>{tx('Retour', 'Back')}</button><button type="submit" form="account-form" className="btn primary">{edit.id ? tx('Enregistrer', 'Save') : tx('Créer le compte', 'Create account')}</button></>
-        : <><button type="button" className="btn" onClick={close}>{tx('Fermer', 'Close')}</button><button type="button" className="btn primary" onClick={() => setEdit({})}>{tx('Nouveau compte', 'New account')}</button></>)}>
+        ? <><button type="button" className="btn" onClick={() => setEdit(null)}>{tx('Retour', 'Back')}</button><button key="save" type="submit" form="account-form" className="btn primary">{edit.id ? tx('Enregistrer', 'Save') : tx('Créer le compte', 'Create account')}</button></>
+        : <><button type="button" className="btn" onClick={close}>{tx('Fermer', 'Close')}</button><button key="new" type="button" className="btn primary" onClick={() => setEdit({})}>{tx('Nouveau compte', 'New account')}</button></>)}>
       {edit ? <AccountForm key={edit.id || 'new'} account={edit} formId="account-form" onSaved={saved} />
         : err ? <p className="err-text" role="alert">{err}</p>
           : !list ? <p className="hint adm-wait" role="status"><LoaderCircle size={15} className="spin" aria-hidden="true" />{tx('Chargement…', 'Loading…')}</p>
