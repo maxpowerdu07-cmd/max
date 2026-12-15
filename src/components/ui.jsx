@@ -1,7 +1,7 @@
 // Shared interface pieces: sheets, menus, segmented control, chips.
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowUpFromLine, Check, CircleDashed, CircleDot, Flame, Minus, Plus, SprayCan, Wind, X } from 'lucide-react';
+import { ArrowUpFromLine, Flame, Minus, Plus, SprayCan, Wind, X } from 'lucide-react';
 import { HAZARDS, ISSUES, STATUS } from '../lib/model.js';
 import { pick } from '../lib/i18n.js';
 import { prefersReducedMotion } from '../lib/platform.js';
@@ -216,10 +216,11 @@ export function Stepper({ value, onChange, min = 1, max = 30, label, lessLabel =
     </span>);
 }
 
+// Lucide pictograms of the hazards, for the few places that need a glyph rather than a swatch (3D labels).
 export const HAZARD_ICON = { hot: Flame, confined: Wind, height: ArrowUpFromLine, blast: SprayCan };
+// The legend key of a hazard: its hatching on the drawings, as a small ruled square.
 export function HazardTile({ type, large }) {
-  const Ico = HAZARD_ICON[type] || Flame;
-  return <span className={'tile-ic hz hz-' + type + (large ? ' lg' : '')} aria-hidden="true"><Ico size={large ? 19 : 16} strokeWidth={2.2} /></span>;
+  return <span className={'hz-sw hz-' + type + (large ? ' lg' : '')} aria-hidden="true" />;
 }
 // Hazard name; in the bilingual mode the English follows, dimmed.
 export function HazardName({ type, lang }) {
@@ -227,23 +228,41 @@ export function HazardName({ type, lang }) {
   return lang === 'bi' ? <>{h.label.fr} <span className="sub-en">/ {h.label.en}</span></> : pick(lang, h.label.fr, h.label.en);
 }
 
+// A status in the shape of an ISO 3864 sign, so it reads without colour (styles.css, "Status marks").
+// kind: stop (blocked, alarm), warn (to put right), ok (ready, valid), live (in progress), idle (not
+// started), done (finished). Decorative unless it gets a label.
+export function Mark({ kind, label, large, flash }) {
+  const a11y = label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': 'true' };
+  const tick = <path className="c" d="m3.3 6.2 1.8 1.8 3.7-3.9" />;
+  return (
+    <svg className={'mk mk-' + kind + (large ? ' lg' : '') + (flash ? ' flash' : '')} viewBox="0 0 12 12" focusable="false" {...a11y}>
+      {kind === 'stop' && <><circle className="f" cx="6" cy="6" r="5.6" /><rect className="c" x="2.5" y="4.95" width="7" height="2.1" /></>}
+      {kind === 'warn' && <><path className="f" d="M6 .9 11.3 10.8H.7Z" /><path className="c" d="M6 4.4v3.1M6 9.2v.05" /></>}
+      {kind === 'ok' && <><rect className="f" x=".4" y=".4" width="11.2" height="11.2" />{tick}</>}
+      {kind === 'live' && <circle className="f" cx="6" cy="6" r="4.6" />}
+      {kind === 'idle' && <circle className="o" cx="6" cy="6" r="4.3" />}
+      {kind === 'done' && <><rect className="o" x="1.1" y="1.1" width="9.8" height="9.8" />{tick}</>}
+    </svg>);
+}
+
 export function Chip({ tone, icon, children, title }) {
   return <span className={'chip' + (tone ? ' ' + tone : '')} title={title}>{icon}{children}</span>;
 }
+// Where a work stands: planned, in progress, finished. A mark and a word, no box.
 export function StatusChip({ status, lang }) {
   const s = STATUS[status];
-  const tone = status === 'done' ? 'ok' : status === 'progress' ? 'info' : '';
-  const Ico = status === 'done' ? Check : status === 'progress' ? CircleDot : CircleDashed;
-  return <Chip tone={tone} icon={<Ico size={12} strokeWidth={2.6} aria-hidden="true" />}>{pick(lang, s.fr, s.en)}</Chip>;
+  const kind = status === 'done' ? 'done' : status === 'progress' ? 'live' : 'idle';
+  return <span className="status"><Mark kind={kind} />{pick(lang, s.fr, s.en)}</span>;
 }
-// How ready a zone is: ready, to prepare (before a start), or the first open issue.
+// How ready a zone is: ready, to prepare (before a start), or the first open issue. Issues are tags in
+// the colours of the signs: red when the work is blocked, yellow when it has to be put right.
 export function StateChip({ zi, lang }) {
   if (zi.state === 'done') return null;
-  if (zi.state === 'ready') return <Chip tone="ok" icon={<Check size={12} strokeWidth={2.8} aria-hidden="true" />}>{pick(lang, 'Prêt', 'Ready')}</Chip>;
+  if (zi.state === 'ready') return <span className="status ok"><Mark kind="ok" />{pick(lang, 'Prêt', 'Ready')}</span>;
   const list = zi.issues.length ? zi.issues : zi.prep;
   const first = ISSUES[list[0].code];
   const more = list.length > 1 ? ' +' + (list.length - 1) : '';
-  if (zi.state === 'prepare') return <Chip>{pick(lang, 'À préparer', 'To prepare')}</Chip>;
+  if (zi.state === 'prepare') return <span className="status"><Mark kind="idle" />{pick(lang, 'À préparer', 'To prepare')}</span>;
   return <Chip tone={zi.state === 'blocked' ? 'danger' : 'warn'}>{pick(lang, first.sfr, first.sen)}{more}</Chip>;
 }
 
@@ -256,10 +275,12 @@ export function Section({ title, count, action, children, note, className }) {
     </section>);
 }
 
+// The mark: a ship's midship section on its keel block, in the stepped walls of a graving dock.
 export function BrandMark({ size = 22 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M3 7.5h18l-2 7.4a3 3 0 0 1-2.9 2.2H7.9A3 3 0 0 1 5 14.9L3 7.5Z" />
-      <path d="M6.5 20.5h2.2M10.9 20.5h2.2M15.3 20.5h2.2" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="miter" strokeLinecap="square" aria-hidden="true">
+      <path d="M1.5 4v4.5H3V12h1.5v8h15v-8H21V8.5h1.5V4" />
+      <path d="M7 8.5h10v4.2c0 1.9-1.3 3.1-3.2 3.1h-3.6C8.3 15.8 7 14.6 7 12.7Z" />
+      <path d="M10.5 16.5h3V20h-3Z" />
     </svg>);
 }

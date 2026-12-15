@@ -1,0 +1,24 @@
+/* Before the app with a site server: connect, set up, sign in. */
+
+/* ---------- With a site server: before the app, accounts, journal, who is connected ---------- */
+.gate { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: calc(24px + var(--safe-t)) calc(16px + var(--safe-r)) calc(24px + var(--safe-b)) calc(16px + var(--safe-l)); background: var(--bg); }
+.gate-card { width: 100%; max-width: 460px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); }
+.gate-head { display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--line); background: var(--panel-2); }
+.gate-head svg { color: var(--ink); flex: none; }
+.gate-brand { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gate-head .seg button { height: 28px; padding: 0 9px; font-size: 13px; }
+.gate-body { padding: 18px 16px 20px; }
+.gate-title { margin: 0 0 4px; font-family: var(--font-c); font-size: 22px; line-height: 28px; font-weight: 600; overflow-wrap: anywhere; }
+.gate-text { margin: 0 0 16px; font-size: 14px; line-height: 20px; color: var(--ink-2); max-width: 60ch; }
+.gate-note { margin-bottom: 14px; }
+.gate-submit { margin-top: 18px; }
+.gate-hint { margin-top: 12px; }
+.gate-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.gate-addr { color: var(--ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.gate-alt { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--grid); font-size: 13px; }
+.gate-link { flex: none; min-height: 32px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.gate-wait { display: flex; align-items: center; gap: 10px; color: var(--ink-2); font-size: 14px; }
+.check-row { display: flex; align-items: flex-start; gap: 10px; margin-top: 14px; font-size: var(--fs-body); line-height: 20px; cursor: pointer; }
+.check-row input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--accent); }
+.check-row small { display: block; margin-top: 1px; font-size: 13px; line-height: 17px; color: var(--ink-3); }
+.input.ro { display: flex; align-items: center; color: var(--ink-2); background: transparent; }
