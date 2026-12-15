@@ -11,20 +11,20 @@ export const COORD_CODE = 'DRYDOCK2026';
 
 export function uid() { return Math.random().toString(36).slice(2, 9); }
 
-// Hazard colours: iOS system red, purple, yellow and cyan. Checked with the dataviz palette
-// validator on the plan surface, all pairs: worst colour-blind ΔE 17.7, worst normal-vision ΔE 27.7.
-// Every hazard also carries an icon and a label, so colour is never the only cue.
+// Hazard colours: the day values of the --hz-* tokens (styles.css), kept as fallbacks; the drawings and
+// the 3D view read the tokens, so both palettes apply. Every hazard also carries its hatching and a label,
+// so colour is never the only cue.
 export const HAZARDS = {
-  hot: { color: '#f0603c', label: { fr: 'Travaux à chaud', en: 'Hot work' },
+  hot: { color: '#c8461e', label: { fr: 'Travaux à chaud', en: 'Hot work' },
     epi: [{ fr: 'Masque de soudure', en: 'Welding mask' }, { fr: 'Tablier ignifuge', en: 'Fire-retardant apron' }, { fr: 'Gants de soudeur', en: 'Welding gloves' }, { fr: 'Surveillant incendie', en: 'Fire watch' }],
     permit: { fr: 'Permis de feu obligatoire', en: 'Hot work permit required' } },
-  confined: { color: '#a97ee8', label: { fr: 'Espace confiné', en: 'Confined space' },
+  confined: { color: '#6a4c9c', label: { fr: 'Espace confiné', en: 'Confined space' },
     epi: [{ fr: 'Détecteur 4 gaz', en: '4-gas detector' }, { fr: 'Harnais + ligne de vie', en: 'Harness + lifeline' }, { fr: 'Ventilation forcée', en: 'Forced ventilation' }, { fr: 'Surveillant à l’entrée', en: 'Standby attendant' }],
     permit: { fr: 'Permis d’entrée + test gaz', en: 'Entry permit + gas test' } },
-  height: { color: '#f2c230', label: { fr: 'Travail en hauteur', en: 'Working at height' },
+  height: { color: '#e3a600', label: { fr: 'Travail en hauteur', en: 'Working at height' },
     epi: [{ fr: 'Harnais antichute', en: 'Fall-arrest harness' }, { fr: 'Double longe', en: 'Double lanyard' }, { fr: 'Casque à jugulaire', en: 'Chin-strap helmet' }],
     permit: { fr: 'Échafaudage validé (étiquette verte)', en: 'Scaffold validated (green tag)' } },
-  blast: { color: '#4aa3f0', label: { fr: 'Sablage / Peinture', en: 'Blasting / Painting' },
+  blast: { color: '#23787a', label: { fr: 'Sablage / Peinture', en: 'Blasting / Painting' },
     epi: [{ fr: 'Masque à adduction d’air', en: 'Air-fed respirator' }, { fr: 'Combinaison étanche', en: 'Sealed coverall' }, { fr: 'Gants nitrile', en: 'Nitrile gloves' }, { fr: 'Protection auditive', en: 'Hearing protection' }],
     permit: { fr: 'Zone balisée et ventilée', en: 'Cordoned & ventilated area' } },
 };
@@ -37,12 +37,14 @@ export const STATUS = {
 };
 export const STATUS_KEYS = ['planned', 'progress', 'done'];
 
-// Company colours on the plan: the dataviz reference categorical palette, dark steps, fixed order.
-// Validated on #1c1c1e (worst adjacent colour-blind ΔE 8.4). Past eight, a company reads as "other".
-export const COMPANY_PALETTE = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#e66767'];
-export const COMPANY_OTHER = '#8e8e93';
+// Company colours on the plan and the works list: eight hues told apart on both drawing sheets (day and
+// night), none of them a safety colour. The values are tokens (--co-1 … --co-8, --co-other in
+// styles/plan.css) so they follow the palette; these day values are the fallbacks. Past eight, a company
+// reads as "other". companyColor() returns a CSS colour value.
+export const COMPANY_PALETTE = ['#b65500', '#008e82', '#4d49b1', '#b53c7f', '#5a6d00', '#8a3aa0', '#794400', '#006f9d'];
+export const COMPANY_OTHER = '#6f7774';
 export function companyList(zones) { const set = []; zones.forEach((z) => { if (z.company && !set.includes(z.company)) set.push(z.company); }); return set; }
-export function companyColor(name, companies) { const i = companies.indexOf(name); return i < 0 || i >= COMPANY_PALETTE.length ? COMPANY_OTHER : COMPANY_PALETTE[i]; }
+export function companyColor(name, companies) { const i = companies.indexOf(name); return i < 0 || i >= COMPANY_PALETTE.length ? 'var(--co-other, ' + COMPANY_OTHER + ')' : 'var(--co-' + (i + 1) + ', ' + COMPANY_PALETTE[i] + ')'; }
 
 export const DEFAULT_COSTS = { currency: 'EUR', labour: 45, fireWatch: 32, dockDay: 15000, shift: 8, cooldown: 60 };
 

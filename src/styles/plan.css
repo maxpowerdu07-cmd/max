@@ -1,117 +1,196 @@
-/* Plan: ship profile, deck drawings, 3D, zone panel. */
+/* Plan: the ship drawings (profile, deck plans, key profile), the plan view, the 3D scene. */
 
-/* ---------- plan ---------- */
+/* Company colours: eight hues told apart on both drawing sheets, none of them a safety colour (red,
+   yellow, the hazard hues) and the blue of selection kept last. Area tokens, used through companyColor()
+   in lib/model.js by the plan and the works list. */
+:root, :root[data-palette="day"] {
+  --co-1: #b65500; --co-2: #008e82; --co-3: #4d49b1; --co-4: #b53c7f;
+  --co-5: #5a6d00; --co-6: #8a3aa0; --co-7: #794400; --co-8: #006f9d; --co-other: #6f7774;
+}
+:root[data-palette="night"] {
+  --co-1: #e27d36; --co-2: #17b6a8; --co-3: #7c7fe5; --co-4: #db5fa1;
+  --co-5: #879f18; --co-6: #ba6fd1; --co-7: #ab7235; --co-8: #00a0d0; --co-other: #8a9399;
+}
+
+/* ---------- drawings (SVG, laid out in screen pixels) ---------- */
+.dwg-box { width: 100%; min-width: 0; }
+.dwg { display: block; overflow: visible; font-family: var(--font-draw); letter-spacing: .02em; -webkit-user-select: none; user-select: none; }
+.dwg text { fill: var(--draw-line); font-weight: 400; }
+
+/* general arrangement line-work: shell heavy, decks and houses medium, frames and furniture thin */
+.ga-fill { fill: var(--draw-fill); stroke: none; }
+.ga-hull { fill: none; stroke: var(--draw-line); stroke-width: 1.8; stroke-linejoin: round; }
+.ga-deck { fill: none; stroke: var(--draw-line); stroke-width: 1; }
+.ga-sup { fill: none; stroke: var(--draw-line); stroke-width: 1.2; stroke-linejoin: round; }
+.ga-thin { fill: none; stroke: var(--draw-thin); stroke-width: .75; }
+.ga-win { stroke: var(--draw-line); stroke-width: .6; }
+
+/* dock floor in section, keel blocks with their timber caps */
+.dock-floor { fill: none; stroke: var(--draw-line); stroke-width: 1.4; }
+.dock-hatch { fill: none; stroke: var(--draw-thin); stroke-width: .6; }
+.kb rect { fill: var(--draw-fill); stroke: var(--draw-line); stroke-width: .75; }
+.kb path { fill: none; stroke: var(--draw-line); stroke-width: .6; }
+
+/* frame scale, base line and perpendiculars */
+.fs-line { fill: none; stroke: var(--draw-thin); stroke-width: .75; }
+.fs-n text { fill: var(--ink-2); font-size: 10px; }
+.ref-line { fill: none; stroke: var(--draw-thin); stroke-width: .75; }
+.ref-perp { fill: none; stroke: var(--draw-thin); stroke-width: .75; stroke-dasharray: 12 3 2 3; }
+.dwg .ref-t { fill: var(--ink-2); font-size: 10px; }
+.dwg .lane-t { fill: var(--ink-3); font-size: 10px; }
+
+/* hazard hatching: the .hz-sw recipe of styles.css as SVG patterns (kit.jsx, HatchDefs) */
+.hp-hot .hp-i { fill: var(--hz-hot); }
+.hp-confined .hp-i { fill: var(--hz-confined); }
+.hp-height .hp-i { fill: var(--hz-height); }
+.hp-height .hp-k { fill: var(--ink); }
+.hp-blast .hp-i { fill: var(--hz-blast); }
+
+/* zones on the profile: paper under the hatching so the line-work does not fight it */
+.dz { cursor: pointer; outline: none; }
+.dz-bg { fill: var(--draw-bg); fill-opacity: .72; }
+.dz-line { fill: none; stroke: var(--hz); stroke-width: 1.5; }
+.dz.planned .dz-line { stroke-dasharray: 4 2.5; }
+.dz.planned .dz-fill { opacity: .45; }
+.dz.done { opacity: .4; }
+.dz.blocked .dz-line { stroke: var(--red); stroke-width: 2; }
+.dz-hit { fill: transparent; }
+.dz:hover .dz-line, .dz:focus-visible .dz-line { stroke: var(--sel-ink); stroke-width: 2.5; }
+.sign .sign-ring { fill: var(--draw-bg); }
+
+/* callouts: a small paper box with a leader, so hatching never runs through lettering */
+.callout { cursor: pointer; }
+.callout-box { fill: var(--draw-bg); stroke: var(--draw-line); stroke-width: .75; }
+.callout.hot .callout-box { stroke: var(--sel-ink); stroke-width: 1.5; }
+.dwg .callout-t { fill: var(--ink); font-size: 10.5px; }
+.leader { fill: none; stroke: var(--draw-line); stroke-width: .75; }
+.leader-dot { fill: var(--draw-line); }
+
+/* title block */
+.tb-box { fill: var(--draw-bg); stroke: var(--draw-line); stroke-width: 1; }
+.tb-rule { fill: none; stroke: var(--draw-line); stroke-width: .75; }
+.tb-top { fill: none; stroke: var(--draw-line); stroke-width: 2; }
+.dwg .tb-t { fill: var(--ink); font-size: 10.5px; }
+.dwg .tb-t.big { font-size: 12.5px; }
+
+/* deck plans */
+.dk-fill { fill: var(--draw-fill); stroke: none; }
+.dk-ghost { fill: none; stroke: var(--draw-thin); stroke-width: .75; stroke-dasharray: 6 3; }
+.dk-room { fill: none; stroke: var(--draw-line); stroke-width: .9; stroke-linejoin: round; }
+.dk-equip { fill: none; stroke: var(--draw-thin); stroke-width: .75; stroke-dasharray: 3 2; }
+.dk-mark { fill: none; stroke: var(--draw-thin); stroke-width: .6; }
+.dk-hull { fill: none; stroke: var(--draw-line); stroke-width: 1.8; stroke-linejoin: round; }
+.cl-line { fill: none; stroke: var(--draw-thin); stroke-width: .75; stroke-dasharray: 12 3 2 3; }
+.dwg .cl-mark text { fill: var(--ink-2); font-size: 11px; }
+/* room names: GA capitals with a halo of the deck colour, so tank crosses never cut through them */
+.dwg .rl { fill: var(--ink-2); paint-order: stroke; stroke: var(--draw-fill); stroke-width: 3px; stroke-linejoin: round; }
+.dwg .rl.open, .dwg .rl.void, .dwg .rl.equip { fill: var(--ink-3); }
+.dwg .sides text { fill: var(--ink-2); font-size: 12px; }
+/* key profile: the deck shown is marked by its level line, view arrows and name */
+.key-band { fill: var(--sel-soft); }
+.km-line { fill: none; stroke: var(--draw-line); stroke-width: 2; stroke-dasharray: 12 3 2 3; }
+.km-arrow { fill: none; stroke: var(--draw-line); stroke-width: 1.2; stroke-linejoin: round; }
+.dwg .km-t { fill: var(--ink); font-size: 11px; }
+
+/* The opening: the overview profile is plotted once per session (lib/plot.js), hull line first, then the
+   decks, then the zones' hatching, in 1.2 s at most. Nothing moves under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .dwg.plotting path.pl-pen, .dwg.plotting .pl-pen > path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: dw-pen 460ms cubic-bezier(.45, .05, .35, 1) var(--t, 0ms) forwards; }
+  .dwg.plotting .pl-fade { opacity: 0; animation: dw-fade 280ms linear var(--t, 0ms) forwards; }
+  .dwg.plotting .pl-fill { fill-opacity: 0; animation: dw-fill 360ms linear var(--t, 0ms) forwards; }
+  .dwg.plotting .pl-zones { opacity: 0; animation: dw-fade 300ms linear 820ms forwards; }
+}
+@keyframes dw-pen { to { stroke-dashoffset: 0; } }
+@keyframes dw-fade { to { opacity: 1; } }
+@keyframes dw-fill { to { fill-opacity: 1; } }
+
+/* ---------- plan view ---------- */
 .plan-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .plan-bar .grow { flex: 1; min-width: 0; }
-.deck-btn { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; height: var(--ctl-h); padding: 0 10px 0 12px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--panel-2); color: var(--ink); cursor: pointer; font-size: 14px; font-weight: 600; transition: background-color 120ms ease; }
-.deck-btn:active { background: var(--panel-3); }
+.deck-btn { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; height: var(--ctl-h); padding: 0 10px 0 12px; border: 1px solid var(--rule-2); border-radius: var(--r); background: var(--paper); color: var(--ink); cursor: pointer; font: inherit; font-size: 15px; font-weight: 600; transition: background-color 100ms ease; }
+.deck-btn:active { background: var(--paper-3); }
 .deck-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.deck-btn svg { color: var(--ink-3); }
-@media (hover: hover) and (pointer: fine) { .deck-btn:hover { background: var(--panel-3); } }
-.tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
-.tool { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 11px 0 9px; border: 1px solid var(--line-2); border-radius: var(--r); background: var(--panel-2); color: var(--ink); font-family: var(--font-c); font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 120ms ease; }
-.tool svg { color: var(--hz); }
-.tool[aria-pressed="true"] { background: var(--hz); border-color: var(--hz); color: #15181b; }
-.tool[aria-pressed="true"] svg { color: #15181b; }
-.tool:active { background: var(--panel-3); }
-@media (pointer: coarse) { .tool { height: 40px; } }
+.deck-btn svg { flex: none; color: var(--ink-3); }
+@media (hover: hover) and (pointer: fine) { .deck-btn:hover { background: var(--paper-2); } }
+.tools { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+.tool { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 11px 0 9px; border: 1px solid var(--rule-2); border-radius: var(--r); background: var(--paper); color: var(--ink); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; transition: background-color 100ms ease; }
+.tool[aria-pressed="true"] { border-color: var(--sel-ink); background: var(--sel-soft); box-shadow: inset 0 0 0 1px var(--sel-ink); }
+.tool:active { background: var(--paper-3); }
+@media (hover: hover) and (pointer: fine) { .tool:hover { background: var(--paper-2); } .tool[aria-pressed="true"]:hover { background: var(--sel-soft); } }
+@media (pointer: coarse) { .tool { height: 44px; } }
 .plan-hint { font-size: 13px; line-height: 18px; color: var(--ink-2); margin: 0 2px 10px; }
-.banner { display: flex; gap: 10px; padding: 10px 12px; border-radius: var(--r); background: var(--danger-soft); border: 1px solid rgba(216, 58, 52, .45); box-shadow: inset 3px 0 0 var(--danger); margin-bottom: 10px; font-size: 13px; line-height: 18px; }
-.banner svg { color: var(--danger-ink); margin-top: 1px; }
-.banner strong { display: block; font-size: 14px; line-height: 20px; font-weight: 600; }
-.banner p + p { margin-top: 4px; }
-.banner.warn { background: var(--warn-soft); border-color: rgba(232, 177, 58, .4); box-shadow: inset 3px 0 0 var(--warn); }
-.banner.warn svg { color: var(--warn-ink); }
-.banner.ok { background: var(--ok-soft); border-color: rgba(79, 191, 114, .4); box-shadow: inset 3px 0 0 var(--ok); }
-.banner.ok svg { color: var(--ok-ink); }
-.banner.plain { background: var(--panel-2); border-color: var(--line); box-shadow: none; }
-.banner.plain svg { color: var(--ink-2); }
+/* conflicts: a ruled box with the red bar and the stop mark, not a tinted alert */
+.banner { display: flex; gap: 10px; padding: 9px 12px; border: 1px solid var(--rule-2); border-left: 4px solid var(--red); border-radius: var(--r); background: var(--paper); margin-bottom: 10px; font-size: 13.5px; line-height: 19px; color: var(--ink-2); }
+.banner .mk { margin-top: 3px; }
+.banner strong { display: block; font-size: 14.5px; line-height: 20px; font-weight: 600; color: var(--ink); }
+.banner p + p { margin-top: 3px; }
 
 .plan-wrap { display: grid; gap: 16px; }
 .plan-col { min-width: 0; }
-/* drawing surfaces: the border sits on top so zones and canvases keep the full box */
-.plan-stage { position: relative; width: 100%; max-width: 640px; margin: 0 auto; aspect-ratio: 5 / 7; border-radius: var(--r); background: var(--plan); overflow: hidden; }
-.plan-stage::after, .scene::after { content: ""; position: absolute; inset: 0; z-index: 4; border: 1px solid var(--line); border-radius: inherit; pointer-events: none; }
+/* The drawing sheet: the key profile and the deck plan on --draw-bg in a 1 px frame. Wide screens get the
+   GA layout (bow to the right); phones and imported plan images keep the plan upright. */
+.plan-sheet { position: relative; margin: 0 auto; border: 1px solid var(--rule-2); border-radius: var(--r); background: var(--draw-bg); overflow: hidden; }
+.plan-sheet.h { padding: 8px 0 0; max-width: max(600px, calc((100dvh - 300px) * 1.5)); }
+.plan-sheet.v, .plan-sheet.img { max-width: 640px; }
+.plan-sheet > .key { margin-bottom: 2px; }
+.plan-sheet > .sheet-title { margin: 0 auto; }
+.plan-stage { position: relative; width: 100%; touch-action: manipulation; }
+.plan-stage.h { aspect-ratio: 2.65 / 1; }
+.plan-stage.v, .plan-stage.img { aspect-ratio: 5 / 7; }
 .plan-stage.placing { cursor: crosshair; }
 .plan-stage > svg, .plan-stage > img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .plan-stage > img { object-fit: contain; }
-.schem .hull { fill: var(--hull-fill); stroke: rgba(230, 233, 235, .36); stroke-width: 1.1; }
-.schem .room { fill: rgba(230, 233, 235, .035); stroke: rgba(230, 233, 235, .18); stroke-width: .6; }
-.schem text { fill: var(--ink-3); font-family: var(--font-c); font-size: 4.8px; font-weight: 500; }
-.schem .end { fill: var(--ink-2); font-size: 5px; font-weight: 600; }
-/* Decks drawn from the general arrangement: to scale along the ship, breadth doubled to stay legible.
-   Tanks are tinted like liquid, machinery a shade lighter, as on a loading computer's tank plan. */
-.schem.geo .hull { fill: var(--hull-fill); stroke: rgba(230, 233, 235, .42); stroke-width: .7; stroke-linejoin: round; }
-.schem.geo .ghost { fill: none; stroke: rgba(230, 233, 235, .15); stroke-width: .5; stroke-dasharray: 2 1.6; }
-.schem.geo .room { fill: rgba(230, 233, 235, .03); stroke: rgba(230, 233, 235, .22); stroke-width: .35; }
-.schem.geo .room.cabin { fill: rgba(230, 233, 235, .055); }
-.schem.geo .room.tank { fill: rgba(74, 163, 196, .13); stroke: rgba(110, 185, 212, .4); }
-.schem.geo .room.hatch, .schem.geo .room.stair { fill: rgba(230, 233, 235, .02); }
-.schem.geo .room.void { fill: rgba(230, 233, 235, .012); stroke-dasharray: 1 .8; }
-.schem.geo .room.trunk { fill: rgba(0, 0, 0, .35); stroke: rgba(230, 233, 235, .28); }
-.schem.geo .room.mach { fill: rgba(230, 233, 235, .07); }
-.schem.geo .room.equip { fill: rgba(230, 233, 235, .045); stroke-dasharray: 1.2 .9; }
-.schem.geo .room.open { fill: none; stroke: rgba(230, 233, 235, .14); stroke-dasharray: 2 1.5; }
-.schem.geo .tx { fill: none; stroke: rgba(230, 233, 235, .1); stroke-width: .3; }
-.schem.geo .flat { fill: none; stroke: rgba(230, 233, 235, .26); stroke-width: .45; stroke-dasharray: 3 2; }
-.schem.geo .lbl { fill: rgba(230, 233, 235, .58); font-weight: 500; }
-.schem.geo .lbl.open { fill: rgba(230, 233, 235, .38); }
-.schem.geo .lbl.tank { fill: rgba(150, 205, 225, .62); }
-.schem.geo .lbl.void, .schem.geo .lbl.equip { fill: rgba(230, 233, 235, .45); }
-.schem.geo .tick { stroke: rgba(230, 233, 235, .24); stroke-width: .4; }
-.schem.geo .frame { fill: var(--ink-3); font-size: 3px; }
-.schem.geo .cap { fill: var(--ink-2); font-size: 3.4px; font-weight: 600; }
-.schem.geo .end { font-size: 3.6px; }
-.profile .sup { fill: #24292e; stroke: rgba(230, 233, 235, .45); stroke-width: 1; stroke-linejoin: round; }
-.profile .frame { fill: none; stroke: rgba(230, 233, 235, .3); stroke-width: .9; }
-.profile .win { fill: rgba(110, 185, 212, .3); }
-.profile .dl { fill: none; stroke: rgba(230, 233, 235, .12); stroke-width: .8; stroke-dasharray: 4 3; }
-.profile .thr { fill: #1a1d21; stroke: rgba(230, 233, 235, .42); stroke-width: 1; }
-.profile .boom { fill: none; stroke: rgba(230, 233, 235, .5); stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 900px) {
+  .plan-sheet.v, .plan-sheet.img { max-width: min(640px, calc((100dvh - 250px) * 5 / 7)); min-width: 320px; }
+}
 
-.zone { --hz: #8b949c; position: absolute; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 3px; padding: 3px 4px; border: 1.5px solid var(--hz); border-radius: 2px; background: color-mix(in srgb, var(--hz) 22%, transparent); color: #fff; overflow: hidden; cursor: pointer; outline: none; transition: background-color 120ms ease, box-shadow 120ms ease; }
-.zone.planned { border-style: dashed; background: color-mix(in srgb, var(--hz) 9%, transparent); }
-.zone.done { border-color: color-mix(in srgb, var(--hz) 45%, transparent); background: color-mix(in srgb, var(--hz) 7%, transparent); }
+/* zones on the deck plan: hatching and a 1.5 px outline in the hazard colour (or the company colour) */
+.zone { --hz: var(--ink-3); position: absolute; box-sizing: border-box; border: 1.5px solid var(--hz); background-color: color-mix(in srgb, var(--draw-bg) 55%, transparent); cursor: pointer; }
+.zone::before { content: ""; position: absolute; inset: 0; pointer-events: none; opacity: .85; }
+.zone.hz-hot::before { background-image: repeating-linear-gradient(-45deg, var(--hz) 0 1.6px, transparent 1.6px 4px); }
+.zone.hz-confined::before { background-image: repeating-linear-gradient(-45deg, var(--hz) 0 1.2px, transparent 1.2px 4px), repeating-linear-gradient(45deg, var(--hz) 0 1.2px, transparent 1.2px 4px); }
+.zone.hz-height::before { background-image: repeating-linear-gradient(-45deg, var(--hz) 0 3px, var(--ink) 3px 6px); opacity: .55; }
+.zone.hz-blast::before { background-image: radial-gradient(circle, var(--hz) 0 1.05px, transparent 1.35px); background-size: 4px 4px; }
+.zone.planned { border-style: dashed; }
+.zone.planned::before { opacity: .4; }
+.zone.done { border-color: color-mix(in srgb, var(--hz) 45%, transparent); }
+.zone.done::before { opacity: .2; }
+.zone.blocked { border: 2px solid var(--red); }
 .zone.editable { cursor: move; touch-action: none; }
-.zone.sel { background: color-mix(in srgb, var(--hz) 40%, transparent); box-shadow: 0 0 0 2px #fff, 0 8px 22px rgba(0, 0, 0, .55); z-index: 3; }
-.zone:focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--accent); }
-.zone.alert:not(.sel) { animation: zone-alert 1.8s ease-in-out infinite; }
-@keyframes zone-alert { 0%, 100% { box-shadow: 0 0 0 0 rgba(216, 58, 52, 0); } 50% { box-shadow: 0 0 0 4px rgba(216, 58, 52, .55); } }
-.zone-name { display: flex; align-items: center; gap: 4px; max-width: 100%; font-family: var(--font-c); font-size: 11.5px; line-height: 13px; font-weight: 600; text-shadow: 0 1px 2px rgba(0, 0, 0, .75); }
-.zone-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.zone-name svg { color: var(--hz); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .6)); }
-.zone-meta { display: flex; align-items: center; gap: 3px; flex-wrap: wrap; }
-.zone-tag { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-flex; align-items: center; gap: 2px; height: 15px; padding: 0 4px; border-radius: 2px; background: rgba(15, 17, 19, .75); font-family: var(--font-c); font-size: 10.5px; line-height: 15px; font-weight: 600; color: #fff; }
-.zone-tag.bad { background: var(--danger); }
-.zone-tag.warn { background: var(--warn); color: #15181b; }
-.zone-tag.ok { background: rgba(15, 17, 19, .75); color: var(--ok-ink); }
-.zone-tag svg { flex: none; }
-.zone-grip { position: absolute; right: -1px; bottom: -1px; width: 18px; height: 18px; border-radius: 0; background: #fff; cursor: nwse-resize; touch-action: none; }
-.zone-grip::after { content: ""; position: absolute; right: 4px; bottom: 4px; width: 6px; height: 6px; border-right: 1.5px solid #15181b; border-bottom: 1.5px solid #15181b; }
-.plan-foot { max-width: 640px; margin: 10px auto 0; padding: 0 2px; }
+.zone.sel { box-shadow: 0 0 0 2.5px var(--sel-ink); z-index: 3; }
+.zone:focus-visible { outline: 2px solid var(--sel-ink); outline-offset: 3px; z-index: 3; }
+/* zone label: a paper box in ISO lettering, inside the zone when it fits, else above or below it on a
+   short leader (shown for the selected zone, zones that need attention, and under the pointer) */
+.zl { position: absolute; left: 3px; top: 3px; z-index: 1; display: flex; flex-direction: column; gap: 1px; max-width: calc(100% - 6px); padding: 2px 5px 3px; border: 1px solid var(--draw-line); background: var(--draw-bg); color: var(--ink); font-family: var(--font-draw); font-size: 11px; line-height: 13px; letter-spacing: .02em; }
+.zl-t { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.zl-t > span, .zl-m { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.zl-t .mk { width: 11px; height: 11px; }
+.zl-m { color: var(--ink-2); }
+.zl-m .bad { color: var(--red-ink); }
+.zl.out { display: none; top: auto; bottom: calc(100% + 8px); left: -1px; max-width: 220px; width: max-content; }
+.zl.out.r { left: auto; right: -1px; }
+.zl.out.below { bottom: auto; top: calc(100% + 8px); }
+.zl.out::after { content: ""; position: absolute; left: 7px; top: 100%; height: 8px; border-left: 1px solid var(--draw-line); }
+.zl.out.r::after { left: auto; right: 7px; }
+.zl.out.below::after { top: auto; bottom: 100%; }
+.zone.sel .zl.out, .zone.flag .zl.out, .zone:focus-visible .zl.out { display: flex; }
+@media (hover: hover) and (pointer: fine) { .zone:hover .zl.out { display: flex; } .zone:hover { z-index: 4; } }
+.zone-grip { position: absolute; right: -7px; bottom: -7px; z-index: 2; width: 13px; height: 13px; border: 1.5px solid var(--sel-ink); background: var(--draw-bg); cursor: nwse-resize; touch-action: none; }
+@media (pointer: coarse) { .zone-grip::after { content: ""; position: absolute; inset: -16px; } }
 
-.sheet-body > .insp > .insp-body { padding: 0; }
-ul.ppe { list-style: none; margin: 0; padding: 0; }
+.plan-foot { margin: 10px 0 0; padding: 0 2px; }
+.plan-foot .legend { align-items: center; }
+.legend .ln { display: inline-block; width: 18px; height: 0; border-top: 1.5px solid var(--ink-2); }
+.legend .ln.dash { border-top-style: dashed; }
+.legend .ln.faint { border-top-color: var(--ink-4); }
 
-.scene { position: relative; width: 100%; height: clamp(340px, 58dvh, 620px); border-radius: var(--r); overflow: hidden; background: var(--plan); }
+/* ---------- 3D (also the piping view) ---------- */
+.scene { position: relative; width: 100%; height: clamp(340px, 58dvh, 620px); border: 1px solid var(--rule-2); border-radius: var(--r); overflow: hidden; background: var(--draw-bg); }
 .scene canvas { display: block; touch-action: none; }
 .scene-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
 .scene-fail { display: grid; place-items: center; height: 100%; padding: 24px; text-align: center; color: var(--ink-2); font-size: 14px; }
 
 @media (min-width: 900px) {
   .plan-wrap { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; }
-  .plan-stage, .plan-foot { max-width: min(640px, calc((100dvh - 230px) * 5 / 7)); min-width: 320px; }
   .insp-col { position: sticky; top: calc(var(--top-h) + 16px); max-height: calc(100dvh - var(--top-h) - 32px); overflow: auto; overscroll-behavior: contain; }
-  .zone-name { font-size: 12.5px; line-height: 15px; }
 }
-
-/* ship profile (moved from the overview stylesheet) */
-.profile { display: block; width: 100%; height: auto; overflow: visible; }
-.profile .hull { fill: var(--hull-fill); stroke: rgba(230, 233, 235, .5); stroke-width: 1.2; stroke-linejoin: round; }
-.profile .mark-bg { fill: var(--hull-fill); }
-.profile .line { fill: none; stroke: rgba(230, 233, 235, .3); stroke-width: 1; stroke-linejoin: round; stroke-linecap: round; }
-.profile .deck { stroke: rgba(230, 233, 235, .11); stroke-width: 1; }
-.profile .floor { stroke: rgba(230, 233, 235, .2); stroke-width: 1; }
-.profile .block { fill: rgba(230, 233, 235, .16); }
-.profile .lane-name { fill: var(--ink-3); font-family: var(--font-c); font-size: 9.5px; font-weight: 500; }
-.profile .ends { fill: var(--ink-3); font-family: var(--font-c); font-size: 10px; font-weight: 500; }

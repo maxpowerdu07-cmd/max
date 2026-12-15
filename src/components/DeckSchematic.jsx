@@ -98,7 +98,7 @@ export function deckSheetRows(ship, a, deck, lang) {
   const day = S.started ? caps(tx('jour ', 'day ').trim(), lang) + ' ' + S.dayNo + '/' + S.calDays : caps(tx('entrée en cale le ', 'docking on ').trim(), lang) + ' ' + fmtDate(S.dockIn, lang, { day: '2-digit', month: '2-digit' });
   return [
     [{ t: caps(ship.name, lang), big: true }, { t: caps(deck.name, lang), big: true }],
-    [...(g ? [{ t: g.d.exterior ? caps(tx('Fond et bordé', 'Bottom and sides'), lang) : deckZ(g.d.z0, lang) }] : []), { t: fmtDate(a.now, lang, { day: '2-digit', month: '2-digit', year: 'numeric' }) }, { t: day }, { t: n + ' ' + caps(tx(n > 1 ? 'zones' : 'zone', n > 1 ? 'zones' : 'zone'), lang) }],
+    [...(g && !g.d.exterior ? [{ t: deckZ(g.d.z0, lang) }] : []), { t: fmtDate(a.now, lang, { day: '2-digit', month: '2-digit', year: 'numeric' }) }, { t: day }, { t: n + ' ' + caps(tx(n > 1 ? 'zones' : 'zone', n > 1 ? 'zones' : 'zone'), lang) }],
   ];
 }
 // The title block on its own strip, under a plan that stands upright (phone) or an imported plan.
