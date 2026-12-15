@@ -1,0 +1,8 @@
+node_modules
+dist
+.taste-skill/
+.playwright-cli/
+dist-artifact/
+.codegraph/
+# Site server database (npm run server)
+data/

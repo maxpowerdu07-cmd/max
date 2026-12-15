@@ -1,0 +1,238 @@
+/* DryDock Safety — interface.
+   The yard's own documents rather than a dashboard: the safety plan on drawing paper, the permit board,
+   the signs on the dock. Panels are ruled cells that share their borders, like a title block: no cards,
+   no shadows, no rounded panels. Colour is the safety colours of ISO 3864, used only for what they mean:
+   red for stop and alarm, yellow for warning, green for safe, blue for what you selected. Each keeps the
+   contrast colour of its sign (white on red, green and blue, black on yellow), and each status also has
+   the sign's shape (circle, triangle, square), so it reads without colour. The ship drawings use ISO 3098
+   lettering (osifont), hatching for the hazards and drafting line weights. Two palettes, as on a bridge:
+   day, on drawing paper (the default), and night. Motion: the drawing plotted once at launch, the flashing
+   evacuation alarm, the alarm strip that rolls when it does not fit, and what answers a gesture.
+   The full system is written down in docs/design.md. */
+
+/* ---------- palettes ---------- */
+:root, :root[data-palette="day"] {
+  color-scheme: light;
+  --desk: #d9ddd9; --paper: #f7f8f5; --paper-2: #edefeb; --paper-3: #e1e4df; --field: #ffffff;
+  --rule: #c5cac6; --rule-2: #7f8784;
+  --ink: #1d2225; --ink-2: #464e53; --ink-3: #61696e; --ink-4: #a0a6a3;
+  --sel: #1d5b98; --sel-ink: #1d5b98; --sel-soft: #dfe8f2; --on-sel: #ffffff;
+  --red: #b3261e; --red-ink: #a3211a; --red-soft: #f6e0dd; --red-flash: #de4a40; --on-red: #ffffff;
+  --yellow: #f2b100; --yellow-ink: #6b4e00; --yellow-soft: #fbf0cd; --on-yellow: #1d2225;
+  --green: #1f7a4d; --green-ink: #1b6a43; --green-soft: #ddeee3; --on-green: #ffffff;
+  --hz-hot: #c8461e; --hz-confined: #6a4c9c; --hz-height: #e3a600; --hz-blast: #23787a;
+  --draw-bg: #fbfbf8; --draw-line: #1d2225; --draw-thin: #8a928f; --draw-fill: #e8ebe6;
+}
+:root[data-palette="night"] {
+  color-scheme: dark;
+  --desk: #111416; --paper: #1a1e21; --paper-2: #22272b; --paper-3: #2c3236; --field: #14181a;
+  --rule: #343b40; --rule-2: #5f686f;
+  --ink: #dde2e4; --ink-2: #a9b1b6; --ink-3: #869096; --ink-4: #545d63;
+  --sel: #2f6db0; --sel-ink: #82b5ec; --sel-soft: rgba(79, 140, 210, .2); --on-sel: #ffffff;
+  --red: #c42f2a; --red-ink: #ff7b70; --red-soft: rgba(196, 47, 42, .24); --red-flash: #e5463f; --on-red: #ffffff;
+  --yellow: #e8b13a; --yellow-ink: #f0c25c; --yellow-soft: rgba(232, 177, 58, .17); --on-yellow: #15181b;
+  --green: #2e8a5a; --green-ink: #6fd28f; --green-soft: rgba(79, 191, 114, .17); --on-green: #ffffff;
+  --hz-hot: #f0703f; --hz-confined: #a98be0; --hz-height: #f2c230; --hz-blast: #4fb3b0;
+  --draw-bg: #15191b; --draw-line: #d5dadc; --draw-thin: #6b747a; --draw-fill: #20262a;
+}
+
+:root {
+  --font: "Sofia Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-c: "Sofia Sans Condensed", "Sofia Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-draw: "osifont", "Sofia Sans Condensed", system-ui, sans-serif;
+  --ease-out: cubic-bezier(.23, 1, .32, 1); --ease-in-out: cubic-bezier(.77, 0, .175, 1); --ease-drawer: cubic-bezier(.32, .72, 0, 1);
+  --r: 2px; --r-card: 0; --r-group: 0; --r-ctl: 2px;
+  --row-h: 48px; --fs-body: 16px; --fs-sub: 14px; --ctl-h: 44px; --gutter: 12px; --top-h: 52px; --head-h: var(--top-h);
+  --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
+}
+@media (min-width: 900px) {
+  :root { --row-h: 38px; --fs-body: 15px; --fs-sub: 13.5px; --ctl-h: 32px; --gutter: 20px; --top-h: 48px; }
+}
+/* Tablets get the wide layout but keep finger-sized controls. */
+@media (min-width: 900px) and (pointer: coarse) {
+  :root { --row-h: 44px; --ctl-h: 40px; }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; background: var(--desk); }
+body { margin: 0; background: var(--desk); color: var(--ink); font-family: var(--font); font-size: var(--fs-body); line-height: 1.35; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { text-wrap: balance; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+svg { flex: none; }
+::selection { background: var(--sel-soft); }
+:focus-visible { outline: 2px solid var(--sel-ink); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+.skip { position: fixed; left: 12px; top: -80px; z-index: 300; background: var(--ink); color: var(--paper); font-weight: 600; padding: 10px 14px; border-radius: var(--r); text-decoration: none; }
+.skip:focus-visible { top: 12px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- type ----------
+   Sofia Sans for reading, its condensed width for headings, tabs and table heads. Sentence case
+   everywhere in the interface; capitals only in the drawings, where ISO 3098 lettering uses them. */
+.t-large { font-family: var(--font-c); font-size: 26px; line-height: 30px; font-weight: 700; letter-spacing: -.005em; }
+.t-title1 { font-family: var(--font-c); font-size: 26px; line-height: 30px; font-weight: 700; }
+.t-title2 { font-family: var(--font-c); font-size: 21px; line-height: 26px; font-weight: 700; }
+.t-title3 { font-size: 18px; line-height: 23px; font-weight: 600; }
+.t-headline { font-size: 16px; line-height: 21px; font-weight: 600; }
+.t-sub { font-size: 14px; line-height: 19px; }
+.t-foot { font-size: 13px; line-height: 17px; }
+.dim { color: var(--ink-2); }
+.dim3 { color: var(--ink-3); }
+.num { font-variant-numeric: tabular-nums; }
+.nowrap { white-space: nowrap; }
+.sub-en { color: var(--ink-3); font-weight: 400; }
+.draw-type { font-family: var(--font-draw); font-weight: 400; letter-spacing: .02em; }
+
+/* ---------- surfaces ----------
+   A panel is a ruled box on the desk; its heading is the first ruled cell of the box. */
+.card { background: var(--paper); border: 1px solid var(--rule-2); border-radius: 0; }
+.group { background: var(--paper); border: 1px solid var(--rule-2); border-radius: 0; overflow: hidden; }
+.sect { margin-top: 20px; }
+.sect:first-child { margin-top: 0; }
+.sect-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; padding: 4px 6px 4px 12px; background: var(--paper-2); border: 1px solid var(--rule-2); border-bottom-color: var(--rule); }
+.sect-head + .group, .sect-head + .card { border-top: 0; }
+.sect-head:last-child { border-bottom-color: var(--rule-2); }
+.sect-title { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-family: var(--font-c); font-size: 16px; line-height: 20px; font-weight: 700; }
+.sect-title .n { color: var(--ink-3); font-family: var(--font); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sect-note { margin: 6px 2px 0; font-size: 13px; line-height: 18px; color: var(--ink-3); max-width: 80ch; }
+.cols { display: grid; gap: 20px 16px; margin-top: 20px; }
+.col { min-width: 0; }
+@media (min-width: 900px) { .cols { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start; } .cols.even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+
+/* rows: table lines */
+.row { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--row-h); padding: 7px 12px; border: 0; border-radius: 0; background: transparent; color: var(--ink); font-size: var(--fs-body); line-height: 1.3; text-align: left; }
+button.row { cursor: pointer; }
+button.row:active { background: var(--paper-3); }
+.row + .row::before { content: ""; position: absolute; top: 0; right: 0; left: 0; height: 1px; background: var(--rule); }
+.group.ic .row + .row::before { left: 0; }
+.row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.row-title { overflow-wrap: anywhere; }
+.row-sub { font-size: var(--fs-sub); line-height: 1.35; color: var(--ink-2); overflow-wrap: anywhere; }
+.row-trail { display: flex; align-items: center; gap: 8px; flex: none; color: var(--ink-2); font-size: var(--fs-body); }
+.row-val { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.row-val small { font-size: .8em; font-weight: 500; color: var(--ink-2); margin-left: 1px; }
+.row-chev { color: var(--ink-4); flex: none; }
+.row.crit { background: var(--red-soft); box-shadow: inset 4px 0 0 var(--red); }
+.row-empty { padding: 14px 12px; font-size: var(--fs-sub); line-height: 1.45; color: var(--ink-2); }
+.row-time { width: 48px; flex: none; font-size: 13px; color: var(--ink-3); font-variant-numeric: tabular-nums; align-self: flex-start; padding-top: 2px; }
+
+/* Status marks: the shapes of ISO 3864 signs (ui.jsx Mark). Red circle with a bar: stop. Yellow triangle
+   with a black edge: warning. Green square: safe or ready. Blue disc: in hand. Hollow circle: not started.
+   Hollow square with a tick: finished. */
+.mk { width: 12px; height: 12px; flex: none; overflow: visible; }
+.mk.lg { width: 16px; height: 16px; }
+.mk-stop .f { fill: var(--red); } .mk-stop .c { fill: var(--on-red); }
+.mk-warn .f { fill: var(--yellow); stroke: var(--on-yellow); stroke-width: .9; stroke-linejoin: round; }
+.mk-warn .c { fill: none; stroke: var(--on-yellow); stroke-width: 1.5; stroke-linecap: round; }
+.mk-ok .f { fill: var(--green); } .mk-ok .c { fill: none; stroke: var(--on-green); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.mk-live .f { fill: var(--sel); }
+.mk-idle .o { fill: none; stroke: var(--ink-3); stroke-width: 1.5; }
+.mk-done .o { fill: none; stroke: var(--ink-3); stroke-width: 1.2; } .mk-done .c { fill: none; stroke: var(--ink-2); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.mk-stop.flash .f { animation: mk-flash 1.1s steps(1, end) infinite; }
+@keyframes mk-flash { 0%, 55% { fill: var(--red); } 56%, 100% { fill: var(--red-flash); } }
+.status { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: var(--fs-sub); color: var(--ink-2); }
+
+/* Hazard swatches: the hatching the drawings use for each hazard, as a legend key (ui.jsx HazardTile).
+   Hot work hatched, confined space cross-hatched, height in barrier stripes, blasting stippled like grit. */
+.hz-hot { --hz: var(--hz-hot); }
+.hz-confined { --hz: var(--hz-confined); }
+.hz-height { --hz: var(--hz-height); }
+.hz-blast { --hz: var(--hz-blast); }
+.hz-sw { display: inline-block; flex: none; width: 14px; height: 14px; border: 1px solid var(--ink); background-color: var(--paper); }
+.hz-sw.lg { width: 20px; height: 20px; }
+.hz-sw.hz-hot { background-image: repeating-linear-gradient(-45deg, var(--hz-hot) 0 1.6px, transparent 1.6px 4px); }
+.hz-sw.hz-confined { background-image: repeating-linear-gradient(-45deg, var(--hz-confined) 0 1.2px, transparent 1.2px 4px), repeating-linear-gradient(45deg, var(--hz-confined) 0 1.2px, transparent 1.2px 4px); }
+.hz-sw.hz-height { background-image: repeating-linear-gradient(-45deg, var(--hz-height) 0 3px, var(--ink) 3px 6px); }
+.hz-sw.hz-blast { background-image: radial-gradient(circle, var(--hz-blast) 0 1.05px, transparent 1.35px); background-size: 4px 4px; }
+.swatch { width: 12px; height: 12px; border-radius: 0; flex: none; background: var(--hz, var(--c, var(--ink-3))); }
+
+/* Tags: a word on a sign. Red and yellow tags are filled like the signs they stand for; the others
+   are outlined. One tag per row at most; facts that are not a state are plain text. */
+.chip { display: inline-flex; align-items: center; gap: 5px; height: 21px; padding: 0 7px; border-radius: 1px; background: transparent; color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--rule-2); font-family: var(--font-c); font-size: 13.5px; font-weight: 600; white-space: nowrap; flex: none; }
+.chip.danger { background: var(--red); color: var(--on-red); box-shadow: none; }
+.chip.warn { background: var(--yellow); color: var(--on-yellow); box-shadow: none; }
+.chip.ok { color: var(--green-ink); box-shadow: inset 0 0 0 1px currentColor; }
+.chip.info { color: var(--sel-ink); box-shadow: inset 0 0 0 1px currentColor; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ---------- controls ----------
+   Buttons are ruled boxes; the main action of a place is filled with ink, a destructive one with red. */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: var(--ctl-h); padding: 0 14px; border: 1px solid var(--rule-2); border-radius: var(--r); background: var(--paper); color: var(--ink); font-size: 14.5px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: background-color 100ms ease, border-color 100ms ease; }
+.btn.primary { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.btn.danger { background: var(--red); border-color: var(--red); color: var(--on-red); }
+.btn.sm { height: 28px; padding: 0 10px; font-size: 13.5px; }
+.btn.block { display: flex; width: 100%; }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn:active:not(:disabled), .icon-btn:active, .status-pill:active, .vessel-btn:active, .rail-item:active, .tabbar button:active { background: var(--paper-3); }
+.btn.primary:active:not(:disabled) { background: var(--ink-2); border-color: var(--ink-2); }
+.btn.danger:active:not(:disabled) { background: var(--red-ink); }
+@media (max-width: 899px) { .btn { font-size: 15.5px; } .btn.sm { height: 36px; font-size: 14.5px; } }
+@media (min-width: 900px) and (pointer: coarse) { .btn.sm { height: 36px; } }
+/* On a touch screen a small button keeps its look but answers a 44 px tall finger. */
+@media (pointer: coarse) { .btn.sm { position: relative; } .btn.sm::after { content: ""; position: absolute; inset: -5px -1px; } }
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled) { background: var(--paper-2); border-color: var(--ink-3); }
+  .btn.primary:hover:not(:disabled) { background: var(--ink-2); border-color: var(--ink-2); }
+  .btn.danger:hover:not(:disabled) { background: var(--red-ink); border-color: var(--red-ink); }
+  .icon-btn:hover { background: var(--paper-2); }
+  .icon-btn.plain:hover { background: var(--paper-2); color: var(--ink); }
+  .status-pill:hover, .vessel-btn:hover { background: var(--paper-2); }
+  button.row:hover { background: var(--paper-2); }
+  .rail-item:hover:not([aria-current="page"]) { background: var(--paper-2); color: var(--ink); }
+  .menu-item:hover { background: var(--paper-2); }
+}
+
+/* Segmented control: ruled cells, the chosen one filled with ink. */
+.seg { position: relative; display: inline-flex; padding: 0; border: 1px solid var(--rule-2); border-radius: var(--r); background: var(--paper); max-width: 100%; overflow: hidden; }
+.seg.block { display: flex; }
+.seg-thumb { position: absolute; top: 0; bottom: 0; left: 0; background: var(--ink); transition: transform 180ms var(--ease-out), width 180ms var(--ease-out); }
+.seg button { position: relative; z-index: 1; flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: calc(var(--ctl-h) - 2px); padding: 0 12px; border: 0; border-radius: 0; background: transparent; color: var(--ink-2); font-family: var(--font-c); font-size: 15px; font-weight: 600; white-space: nowrap; cursor: pointer; transition: color 120ms ease; }
+.seg button + button { box-shadow: -1px 0 0 var(--rule); }
+.seg button[aria-pressed="true"] { color: var(--paper); }
+.seg button .n { color: var(--ink-3); font-weight: 500; }
+.seg button[aria-pressed="true"] .n { color: inherit; opacity: .75; }
+@media (hover: hover) and (pointer: fine) { .seg button[aria-pressed="false"]:hover { color: var(--ink); background: var(--paper-2); } }
+@media (prefers-reduced-motion: reduce) { .seg-thumb { transition: none; } }
+
+.field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.field > .lbl { font-size: 13.5px; line-height: 18px; font-weight: 600; color: var(--ink-2); }
+.field + .field { margin-top: 14px; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.field-row > .field + .field { margin-top: 0; }
+.input { width: 100%; min-width: 0; height: var(--ctl-h); padding: 0 10px; border: 1px solid var(--rule-2); border-radius: var(--r); background: var(--field); color: var(--ink); font-size: 16px; outline: none; -webkit-appearance: none; appearance: none; }
+@media (min-width: 900px) and (pointer: fine) { .input { font-size: 15px; } }
+.input::placeholder { color: var(--ink-3); }
+.input:focus-visible { border-color: var(--sel-ink); box-shadow: 0 0 0 1px var(--sel-ink); }
+.input.err { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
+select.input { padding-right: 32px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23464e53' stroke-width='2.6' stroke-linecap='square'%3E%3Cpath d='m7 15 5 5 5-5M7 9l5-5 5 5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 10px center; }
+:root[data-palette="night"] select.input { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23a9b1b6' stroke-width='2.6' stroke-linecap='square'%3E%3Cpath d='m7 15 5 5 5-5M7 9l5-5 5 5'/%3E%3C/svg%3E"); }
+input[type="range"], input[type="checkbox"], input[type="radio"] { accent-color: var(--sel); }
+.err-text { font-size: 13.5px; line-height: 18px; color: var(--red-ink); }
+.hint { font-size: 13px; line-height: 17px; color: var(--ink-3); }
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--rule-2); border-radius: var(--r); background: var(--field); overflow: hidden; }
+.stepper button { width: 36px; height: 32px; display: grid; place-items: center; border: 0; background: transparent; cursor: pointer; }
+.stepper button:active { background: var(--paper-3); }
+.stepper button:disabled { opacity: .35; cursor: default; }
+.stepper output { min-width: 30px; text-align: center; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.switch { position: relative; width: 42px; height: 24px; flex: none; border-radius: var(--r); background: var(--paper-3); box-shadow: inset 0 0 0 1px var(--rule-2); transition: background-color 160ms ease; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 1px; background: var(--paper); box-shadow: inset 0 0 0 1px var(--rule-2); transition: transform 200ms var(--ease-out); }
+.switch.on { background: var(--green); box-shadow: none; }
+.switch.on::after { transform: translateX(18px); background: #ffffff; box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .switch, .switch::after { transition: none; } }
+
+/* ---------- shared bits ---------- */
+.input.sm { width: auto; height: 30px; padding: 0 28px 0 8px; font-size: 13.5px; font-weight: 600; background-position: right 8px center; }
+@media (pointer: coarse) { .input.sm { height: 44px; font-size: 16px; } }
+.sel-line { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.sel-line .input { flex: 1; }
+.btn.toggle { color: var(--ink-2); }
+.btn.toggle[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.row-btn { border: 0; background: none; padding: 0; margin: 0; text-align: left; cursor: pointer; color: inherit; font: inherit; border-radius: 0; }
+.seg.block button { flex: 1 1 0; min-width: 0; }
+.row-val.stack { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; line-height: 1.2; }
+.row-val.stack small { margin: 0; font-size: 13px; font-weight: 500; }

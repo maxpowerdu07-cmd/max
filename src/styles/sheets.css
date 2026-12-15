@@ -1,0 +1,160 @@
+/* Sheets and dialogs (ui.jsx Sheet, ConfirmSheet) and what they hold: forms, the document viewer, the
+   AI plan reading and the daily report. A sheet is a sheet of paper laid over the page: a 1 px frame and
+   one soft shadow, the 2 px ink rule of a title block on top, a ruled head cell (title, subtitle, close),
+   the body, and a footer with the actions. A dialog on a wide screen; on a phone, a bottom sheet with a
+   grabber. It opens in 180 to 220 ms with --ease-out, closes faster, and does not move at all under
+   reduced motion. */
+
+/* Area token: the dimming behind a modal layer. The palettes have none; it is made from the ink by day
+   and from the desk at night, so it stays dark in both. The shadow is the shell's floating-layer shadow
+   (--sh-float, shell.css). */
+:root { --scrim: color-mix(in srgb, var(--ink) 40%, transparent); }
+:root[data-palette="night"] { --scrim: color-mix(in srgb, var(--desk) 72%, transparent); }
+
+/* ---------- sheet ---------- */
+.sheet-layer { position: fixed; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 24px; }
+.sheet-scrim { position: absolute; inset: 0; background: var(--scrim); touch-action: none; animation: scrim-in 180ms var(--ease-out) both; }
+.sheet-layer.closing .sheet-scrim { animation: scrim-out 120ms ease-in both; }
+.sheet { position: relative; display: flex; flex-direction: column; width: min(100%, var(--sheet-w, 440px)); max-height: min(88dvh, 900px); background: var(--paper); color: var(--ink); border: 1px solid var(--rule-2); border-top: 2px solid var(--ink); border-radius: 0; box-shadow: var(--sh-float); overflow: hidden; outline: none; animation: dialog-in 180ms var(--ease-out) both; }
+.sheet-layer.closing .sheet { animation: dialog-out 120ms ease-in both; }
+.sheet-grab { display: none; }
+
+/* the head cell: the legend key of what the sheet is about (if any), the title, the close button */
+.sheet-head { display: flex; align-items: center; gap: 12px; flex: none; min-height: 52px; padding: 8px 10px 8px 16px; background: var(--paper-2); border-bottom: 1px solid var(--rule-2); }
+.sheet-key { display: flex; align-items: center; flex: none; }
+.sheet-title { flex: 1; min-width: 0; font-family: var(--font-c); font-size: 18px; line-height: 22px; font-weight: 700; overflow-wrap: anywhere; }
+.sheet-title small { display: block; margin-top: 1px; font-family: var(--font); font-size: 14px; line-height: 18px; font-weight: 400; color: var(--ink-2); }
+
+.sheet-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 16px 16px 20px; }
+/* the actions: Cancel first, the action of the sheet last, filled with ink (or red when it destroys) */
+.sheet-foot { display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex: none; padding: 12px 16px; background: var(--paper); border-top: 1px solid var(--rule-2); }
+.sheet-foot .btn { min-width: 104px; }
+.sheet-text { max-width: 62ch; margin-bottom: 16px; font-size: 14.5px; line-height: 20px; color: var(--ink-2); }
+/* a note set apart in its own ruled cell, for what qualifies the content (a sample, a limit) */
+.sheet-note { margin-bottom: 16px; padding: 10px 12px; border: 1px solid var(--rule); background: var(--paper-2); font-size: 14px; line-height: 19px; color: var(--ink-2); }
+
+/* forms: one field under the other on the 4 px grid; hints sit under what they explain */
+.form { display: grid; gap: 16px; }
+.form .field + .field { margin-top: 0; }
+.form .field-row { gap: 12px; }
+.form > .hint, .form > .err-text { margin-top: -10px; }
+.form > .sheet-text { margin-bottom: 0; }
+.form .field > .hint { margin-top: 1px; }
+
+/* ---------- confirmation ---------- */
+.sheet.confirm { width: min(100%, 400px); }
+.confirm .sheet-body { padding: 18px 16px 18px; }
+.confirm-msg { font-family: var(--font-c); font-size: 19px; line-height: 23px; font-weight: 700; overflow-wrap: anywhere; }
+.confirm-detail { margin-top: 6px; font-size: 14.5px; line-height: 20px; color: var(--ink-2); }
+
+/* ---------- phone: bottom sheets ---------- */
+@media (max-width: 899px) {
+  .sheet-layer { align-items: flex-end; padding: 0; }
+  /* no fill mode on the way in: a finished animation would otherwise override the drag transform */
+  .sheet { width: 100%; max-height: 92dvh; border-width: 2px 0 0; padding-bottom: var(--safe-b); animation: sheet-rise 220ms var(--ease-out); }
+  .sheet-layer.closing .sheet { animation: sheet-drop 160ms ease-in both; }
+  .sheet-grab { display: block; flex: none; height: 20px; background: var(--paper-2); touch-action: none; cursor: grab; }
+  .sheet-grab::before { content: ""; display: block; width: 36px; height: 4px; margin: 8px auto 0; border-radius: 2px; background: var(--rule-2); }
+  .sheet-head { min-height: 48px; padding-top: 2px; touch-action: none; }
+  .sheet-title { font-size: 19px; line-height: 23px; }
+  .sheet-foot { padding: 10px 16px 12px; }
+  .sheet-foot .btn { flex: 1 1 0; min-width: 0; }
+  .sheet.confirm { width: 100%; }
+  .sheet-layer.nonmodal { pointer-events: none; }
+  .sheet-layer.nonmodal .sheet { pointer-events: auto; }
+  .sheet.detent { height: var(--detent-h, 54dvh); max-height: none; transition: height 220ms var(--ease-out); }
+  .sheet.detent.large { height: 92dvh; }
+
+  /* the shell's menus become sheets from the bottom edge too (their look is in shell.css) */
+  .menu-scrim { background: var(--scrim); animation: scrim-in 180ms var(--ease-out) both; }
+  .menu-layer.closing .menu-scrim { animation: scrim-out 120ms ease-in both; }
+  .menu { left: 0 !important; right: 0 !important; top: auto !important; bottom: 0; max-width: none; max-height: 80dvh; animation: sheet-up 220ms var(--ease-out) both; }
+  .menu-layer.closing .menu { animation: sheet-down 160ms ease-in both; }
+}
+
+/* Nothing moves under reduced motion: sheets appear and go at once (shell.css fades them otherwise). */
+@media (prefers-reduced-motion: reduce) {
+  .sheet, .sheet-scrim, .sheet-layer.closing .sheet, .sheet-layer.closing .sheet-scrim { animation: none !important; }
+  .sheet { transition: none !important; }
+  .sheet-layer.closing { visibility: hidden; }
+}
+
+@keyframes dialog-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes dialog-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes scrim-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes scrim-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes sheet-rise { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes sheet-drop { from { transform: translateY(0); } to { transform: translateY(100%); } }
+/* Shared with the shell's menus and toast (shell.css): keep their names and steps. */
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes menu-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes sheet-down { from { transform: translateY(0); } to { transform: translateY(100%); } }
+
+/* ---------- daily report ----------
+   The official form: the title, a title block of ruled cells (vessel, date, day in dock, coordination),
+   the day's figures as a row of fields, then the sections as ruled tables. It is laid on the desk as a
+   page; the exported file (Sheets.jsx, PAPER_CSS) draws the same form. */
+.sheet.report .sheet-body, .sheet.doc .sheet-body { background: var(--desk); }
+.paper { max-width: 760px; margin: 0 auto; padding: 22px 24px 18px; background: var(--paper); color: var(--ink); border: 1px solid var(--rule-2); font-size: 14.5px; line-height: 1.45; }
+.paper h2 { padding-bottom: 8px; font-family: var(--font-c); font-size: 26px; line-height: 30px; font-weight: 700; border-bottom: 2px solid var(--ink); }
+.paper h3 { margin: 22px 0 0; padding: 6px 10px; background: var(--paper-2); border: 1px solid var(--rule-2); font-family: var(--font-c); font-size: 15px; line-height: 20px; font-weight: 700; }
+.paper .rp-block { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0; border-left: 1px solid var(--rule-2); }
+.paper .rp-block > div, .paper .rp-figs > div { min-width: 0; padding: 6px 10px 7px; border-right: 1px solid var(--rule-2); border-bottom: 1px solid var(--rule-2); }
+.paper .rp-block .w3 { grid-column: span 3; }
+.paper .rp-block .w2 { grid-column: span 2; }
+.paper dt { font-size: 12.5px; line-height: 16px; color: var(--ink-3); }
+.paper dd { margin: 1px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+.paper .rp-figs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: 0; border-left: 1px solid var(--rule-2); }
+.paper .rp-figs dd { font-variant-numeric: tabular-nums; }
+.paper .rp-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--rule-2); border-top: 0; }
+.paper .rp-list li { display: flex; align-items: baseline; gap: 10px; padding: 6px 10px; }
+.paper .rp-list li + li { border-top: 1px solid var(--rule); }
+.paper .rp-list .mk { position: relative; top: 1px; }
+.paper .rp-list .crit { font-weight: 600; }
+.paper .rp-none { display: flex; align-items: baseline; gap: 10px; margin: 0; padding: 6px 10px; border: 1px solid var(--rule-2); border-top: 0; color: var(--ink-2); }
+.paper .rp-none .mk { position: relative; top: 1px; }
+.paper .rp-kv { margin: 0; border: 1px solid var(--rule-2); border-top: 0; }
+.paper .rp-kv > div { display: grid; grid-template-columns: minmax(0, 15em) minmax(0, 1fr); }
+.paper .rp-kv > div + div { border-top: 1px solid var(--rule); }
+.paper .rp-kv dt { padding: 6px 10px; background: var(--paper-2); border-right: 1px solid var(--rule); font-size: 13.5px; line-height: 19px; color: var(--ink-2); }
+.paper .rp-kv dd { margin: 0; padding: 6px 10px; font-weight: 400; }
+.paper .rp-log { display: grid; grid-template-columns: auto 1fr; border: 1px solid var(--rule-2); border-top: 0; }
+.paper .rp-log > * { padding: 5px 10px; border-top: 1px solid var(--rule); }
+.paper .rp-log > :nth-child(-n+2) { border-top: 0; }
+.paper .rp-log time { border-right: 1px solid var(--rule); color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.paper .note { margin-top: 18px; padding-top: 8px; border-top: 1px solid var(--rule); font-size: 12.5px; line-height: 17px; color: var(--ink-3); }
+@media (max-width: 899px) {
+  .sheet.report .sheet-body { padding: 12px 8px 16px; }
+  .paper { padding: 16px 12px 14px; }
+  .paper h2 { font-size: 22px; line-height: 26px; }
+  .paper .rp-block { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* two cells a row: the vessel across, then date and dock day, coordinator and assistant */
+  .paper .rp-block .w3, .paper .rp-block .w2 { grid-column: span 1; }
+  .paper .rp-block > div:first-child, .paper .rp-figs > div:last-child { grid-column: span 2; }
+  .paper .rp-figs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .paper .rp-kv > div { grid-template-columns: 1fr; }
+  .paper .rp-kv dt { border-right: 0; border-bottom: 1px solid var(--rule); }
+}
+
+/* ---------- document viewer ---------- */
+.doc-frame { background: var(--field); border: 1px solid var(--rule-2); overflow: hidden; }
+.doc-frame img { display: block; width: 100%; }
+.doc-empty { padding: 48px 20px; text-align: center; font-size: 14.5px; color: var(--ink-2); }
+
+/* ---------- AI plan reading ---------- */
+.ai-step { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 15px; color: var(--ink); }
+.ai-step svg { color: var(--ink-3); }
+.ai-wait .hint { margin-top: 8px; }
+.ai-decks { border: 1px solid var(--rule-2); }
+.ai-deck + .ai-deck { border-top: 1px solid var(--rule-2); }
+.ai-deck-head { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; padding: 7px 12px; background: var(--paper-2); }
+.ai-deck-head h3 { font-family: var(--font-c); font-size: 15.5px; line-height: 20px; font-weight: 700; }
+.ai-deck-head p { font-size: 13.5px; line-height: 18px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.ai-deck ul { margin: 0; padding: 0; list-style: none; }
+.ai-deck li { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 6px 12px; border-top: 1px solid var(--rule); font-size: 14.5px; line-height: 19px; }
+
+.spin { animation: spin 900ms linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
