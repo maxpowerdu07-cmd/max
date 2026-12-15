@@ -1,87 +1,159 @@
-/* Piping and plating 3D. */
+/* Piping and plating 3D (Piping.jsx, pipe3d.js). The model is drawn on the drawing ground; around it
+   the module reads like a line list: ruled tables, each system keyed by its pipe marking (ISO 14726,
+   lib/piping/systems.js), facts in form cells. Layout from plan.css: .plan-wrap, .plan-col, .scene,
+   .insp-col. */
 
-/* ---------- piping & plating 3D ---------- */
+/* ---------- model bar and search ---------- */
 .pp-bar { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-.pp-bar .grow { flex: 1; min-width: 0; }
-.pp-src { display: inline-flex; align-items: center; gap: 6px; min-width: 0; font-size: 13px; line-height: 18px; color: var(--ink-2); }
-.pp-src span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pp-src svg { color: var(--ink-3); }
+.pp-src { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 8px; font-size: 14.5px; line-height: 20px; }
+.pp-src .lbl { flex: none; font-size: 13px; font-weight: 600; color: var(--ink-3); }
+.pp-src .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .pp-search { position: relative; margin-bottom: 10px; }
 .pp-search > svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--ink-3); pointer-events: none; }
 .pp-search .input { padding-left: 36px; }
 .pp-search .input::-webkit-search-cancel-button { cursor: pointer; }
-.pp-list { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); max-height: min(360px, 50dvh); overflow: auto; overscroll-behavior: contain; margin: 0; padding: 4px; list-style: none; border-radius: 4px; background: var(--panel-2); border: 1px solid var(--line-2); box-shadow: 0 14px 36px rgba(0, 0, 0, .5); }
+/* Suggestions float over the drawing: a ruled list with the floating layers' edge and shadow. */
+.pp-list { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 4px); max-height: min(360px, 50dvh); overflow: auto; overscroll-behavior: contain; margin: 0; padding: 0; list-style: none; border: 1px solid var(--rule-2); background: var(--paper); box-shadow: var(--sh-float); }
 .pp-list.pp-none { padding: 12px 14px; font-size: 14px; color: var(--ink-2); }
-.pp-opt { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 5px 10px; border-radius: 2px; font-size: 14px; line-height: 1.25; cursor: pointer; }
-.pp-opt[aria-selected="true"] { background: var(--panel-3); box-shadow: inset 3px 0 0 var(--accent); }
-.pp-opt > svg { color: var(--ink-2); }
-.pp-opt .tx { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
-.pp-opt .tx small { display: block; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--ink-2); }
-.pp-dot { display: inline-block; width: 10px; height: 10px; flex: none; border-radius: 1px; background: var(--c, var(--ink-3)); }
-.pp-dot.inline { margin-right: 7px; vertical-align: 0; }
+.pp-opt { display: grid; grid-template-columns: 24px minmax(5.5em, max-content) minmax(0, 1fr); align-items: center; gap: 4px 10px; min-height: 44px; padding: 6px 12px; font-size: 15px; line-height: 1.25; cursor: pointer; }
+.pp-opt + .pp-opt { border-top: 1px solid var(--rule); }
+.pp-opt[aria-selected="true"] { background: var(--sel-soft); box-shadow: inset 3px 0 0 var(--sel); }
+.pp-opt .id { font-weight: 700; overflow-wrap: anywhere; }
+.pp-opt .det { font-size: 13.5px; color: var(--ink-2); overflow-wrap: anywhere; }
+
+/* ---------- keys ----------
+   A system: its pipe marking, the main colour with the additional colour band in the middle where it
+   has one (ballast green, violet, green). A plate: a plate in section (a thick line) on the drawing
+   fill; a stiffener stands on it. */
+.pp-key { width: 24px; flex: none; display: grid; place-items: center; }
+.pp-band { display: inline-block; flex: none; width: 22px; height: 12px; border: 1px solid var(--ink); background: linear-gradient(90deg, var(--c) 0 36%, var(--c2, var(--c)) 36% 64%, var(--c) 64%); }
+.pp-plate { display: inline-block; flex: none; width: 22px; height: 12px; border: 1px solid var(--rule-2); background: linear-gradient(var(--ink), var(--ink)) bottom / 100% 3px no-repeat, var(--draw-fill); }
+.pp-plate.stf { background: linear-gradient(var(--ink), var(--ink)) bottom / 100% 3px no-repeat, linear-gradient(var(--ink), var(--ink)) 50% 100% / 3px 100% no-repeat, var(--draw-fill); }
+.pp-band.lg, .pp-plate.lg { width: 28px; height: 16px; }
+
+/* ---------- the 3D view ---------- */
 .pp-stage { position: relative; }
 .pp-tools { position: absolute; top: 8px; right: 8px; z-index: 5; display: flex; align-items: center; gap: 6px; }
-.btn.glass { background: var(--glass); border-color: var(--glass-edge); }
 .pp-marks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.pp-mark { position: absolute; left: 0; top: 0; padding: 2px 6px; border-radius: 2px; background: #f2c230; color: #15181b; font-family: var(--font-c); font-size: 12.5px; line-height: 16px; font-weight: 600; white-space: nowrap; box-shadow: 0 2px 8px rgba(0, 0, 0, .45); will-change: transform; }
-.pp-mark.a { background: #4fbf72; }
-.pp-mark.z { background: var(--danger); color: #fff; }
-.pp-busy { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; border-radius: var(--r); background: rgba(22, 25, 28, .7); color: var(--ink); font-size: 14px; font-weight: 600; }
-.pp-tour { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 5; display: flex; align-items: center; gap: 6px; padding: 5px 6px; border-radius: var(--r); background: var(--glass); border: 1px solid var(--glass-edge); }
-.pp-tour .tx { flex: 1; min-width: 0; padding: 0 6px; font-size: 14px; line-height: 18px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.pp-tour .tx small { display: block; font-size: 12px; line-height: 16px; font-weight: 400; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; }
+/* Labels on the model are lettered like the drawings: a ruled box in osifont; the ends of a line are
+   balloons, A and Z. */
+.pp-mark { position: absolute; left: 0; top: 0; padding: 1px 5px; border: 1px solid var(--draw-line); background: var(--draw-bg); color: var(--draw-line); font-family: var(--font-draw); font-size: 13px; line-height: 16px; white-space: nowrap; will-change: transform; }
+.pp-mark.a, .pp-mark.z { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border-width: 1.5px; border-radius: 50%; font-size: 14px; }
+.pp-busy { position: absolute; inset: 0; z-index: 6; display: grid; place-items: center; background: color-mix(in srgb, var(--draw-bg) 84%, transparent); color: var(--ink); font-size: 15px; font-weight: 600; }
+.pp-tour { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 5; display: flex; align-items: center; gap: 6px; padding: 5px 6px; border: 1px solid var(--rule-2); border-top: 2px solid var(--ink); background: var(--paper); }
+.pp-tour .tx { flex: 1; min-width: 0; padding: 0 6px; font-size: 15px; line-height: 19px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-tour .tx small { display: block; font-size: 13px; line-height: 17px; font-weight: 400; color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; }
 .pp-tour .icon-btn:disabled { opacity: .35; cursor: default; }
+.pp-hint { margin-top: 8px; }
+/* Plan.jsx shows this while the module loads. */
 .pp-wait { display: grid; place-items: center; color: var(--ink-2); font-size: 14px; }
-.pp-empty .pp-chips { justify-content: center; max-width: 340px; }
-.pp-chip { height: 30px; padding: 0 10px; cursor: pointer; color: var(--ink); font-size: 13px; }
-.pp-chip .pp-dot { width: 8px; height: 8px; }
-.pp-empty-card { margin-top: 12px; }
-.pp-empty-card .insp-empty { padding: 22px 16px; }
-.tile-ic.pp-sys { background: color-mix(in srgb, var(--c) 22%, transparent); color: var(--c); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 40%, transparent); }
-.pp-alert { margin-bottom: 8px; }
+
+/* Import error and empty model: a note in the colour of the sign it stands for. */
+.pp-note { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; padding: 10px 14px 11px 16px; border: 1px solid var(--rule-2); font-size: 14px; line-height: 19px; }
+.pp-note .mk { margin-top: 4px; }
+.pp-note strong { display: block; font-size: 15px; line-height: 20px; }
+.pp-note p { color: var(--ink-2); }
+.pp-note.stop { background: var(--red-soft); box-shadow: inset 4px 0 0 var(--red); }
+.pp-note.warn { background: var(--yellow-soft); box-shadow: inset 4px 0 0 var(--yellow); }
+
+/* ---------- the inspector: a title block, then ruled sections ---------- */
+.pp-col { border-top: 2px solid var(--ink); }
+.pp-card { margin-top: 12px; border-top: 2px solid var(--ink); }
+.pp-insp-head { display: flex; align-items: flex-start; gap: 12px; padding: 12px 10px 12px 12px; border-bottom: 1px solid var(--rule-2); }
+.pp-insp-head > .pp-band, .pp-insp-head > .pp-plate { margin-top: 5px; }
+.pp-insp-head .tx { flex: 1; min-width: 0; }
+.pp-insp-head h2 { font-family: var(--font-c); font-size: 21px; line-height: 26px; font-weight: 700; overflow-wrap: anywhere; }
+.pp-insp-head p { font-size: 14px; line-height: 18px; color: var(--ink-2); }
+.pp-intro { padding: 12px; font-size: 14.5px; line-height: 20px; color: var(--ink-2); }
+
+.pp-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; padding: 4px 12px; background: var(--paper-2); border-top: 1px solid var(--rule-2); border-bottom: 1px solid var(--rule); }
+.pp-insp > .pp-sec:first-child > .pp-sec-head, .pp-insp-head + .pp-sec > .pp-sec-head { border-top: 0; }
+.pp-sec-head h3 { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-family: var(--font-c); font-size: 16px; line-height: 20px; font-weight: 700; }
+.pp-sec-head .n { color: var(--ink-3); font-family: var(--font); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pp-aside { min-width: 0; font-size: 13px; line-height: 17px; color: var(--ink-3); text-align: right; }
+/* Rows are ruled from each other; the first one sits on the section's head. */
+.pp-sec > * + * { border-top: 1px solid var(--rule); }
+.pp-sec > .pp-sec-head + * { border-top: 0; }
+.pp-rows { margin: 0; padding: 0; list-style: none; }
+.pp-rows > li + li { border-top: 1px solid var(--rule); }
+
+.pp-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--row-h); padding: 6px 12px; border: 0; border-radius: 0; background: transparent; color: var(--ink); font-size: var(--fs-body); line-height: 1.3; text-align: left; }
+button.pp-row { cursor: pointer; }
+.pp-row .tx, .pp-hit .tx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.pp-row .tx small, .pp-hit .tx small { display: block; font-size: var(--fs-sub); line-height: 1.35; color: var(--ink-2); }
+.pp-row .t.id, .pp-hit .t.id { font-weight: 600; }
+/* The piece shown on the model, as the 3D view draws it: in ink. */
+.pp-row.cur { background: var(--paper-3); box-shadow: inset 3px 0 0 var(--ink); }
+.pp-c { flex: none; width: 3.4em; text-align: right; font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pp-stop .pp-c { width: auto; }
+.pp-insp .u { font-size: .86em; color: var(--ink-2); }
+.pp-th { display: flex; align-items: center; gap: 10px; min-height: 28px; padding: 3px 12px; font-size: 13px; line-height: 17px; font-weight: 600; color: var(--ink-3); }
+.pp-th > span:nth-child(2) { flex: 1; min-width: 0; }
+.pp-th .pp-c { color: inherit; font-size: inherit; }
+.pp-n { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border: 1px solid var(--rule-2); background: var(--paper-2); color: var(--ink-2); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pp-empty { padding: 10px 12px; font-size: 14px; line-height: 19px; color: var(--ink-2); }
+.pp-foot { padding: 10px 12px; border-top: 1px solid var(--rule-2); font-size: 13px; line-height: 17px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.pp-act { padding: 12px; }
+.pp-alert-text { padding: 8px 12px; font-size: 13.5px; line-height: 18px; color: var(--red-ink); }
+
+/* Facts of a line or a plate: the label in a ruled cell on the left, as on a form. */
+.pp-kv { display: grid; grid-template-columns: minmax(6.5em, max-content) minmax(0, 1fr); margin: 0; }
+.pp-kv > div { display: contents; }
+.pp-kv dt, .pp-kv dd { min-height: 36px; padding: 8px 12px; line-height: 20px; }
+.pp-kv dt { background: var(--paper-2); border-right: 1px solid var(--rule); font-size: 14px; color: var(--ink-2); }
+.pp-kv dd { margin: 0; font-size: var(--fs-body); overflow-wrap: anywhere; }
+.pp-kv > div + div > * { border-top: 1px solid var(--rule); }
+.pp-sys { display: inline-flex; align-items: center; gap: 8px; }
+
+/* Alerts: the sign's mark, what is wrong, what to do. */
+.pp-alert { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px 12px; font-size: 14.5px; line-height: 19px; }
+.pp-alert.stop { background: var(--red-soft); box-shadow: inset 4px 0 0 var(--red); }
+.pp-alert.warn { background: var(--yellow-soft); box-shadow: inset 4px 0 0 var(--yellow); }
+.pp-alert .pp-key { padding-top: 4px; }
+.pp-alert .tx { flex: 1; min-width: 0; }
+.pp-alert strong { display: block; font-size: 15px; line-height: 20px; }
+.pp-alert p { margin-top: 2px; color: var(--ink-2); }
 .pp-alert .btn { margin-top: 8px; }
-.pp-row { display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 3px 8px; margin: 0 -8px; width: calc(100% + 16px); border: 0; border-radius: 2px; background: transparent; color: var(--ink); font-size: var(--fs-body); line-height: 1.35; text-align: left; cursor: pointer; }
-.pp-row .tx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.pp-row .tx small { display: block; font-size: 13px; line-height: 17px; color: var(--ink-2); }
-.pp-row.cur, .pp-valve.cur { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
-.insp-line + .pp-row, .pp-row + .pp-row, .pp-row + .insp-line { margin-top: 4px; }
-.pp-stops { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.pp-n { width: 24px; height: 24px; flex: none; display: grid; place-items: center; border-radius: 2px; background: var(--fill); color: var(--ink-2); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.pp-comp + .pp-comp { margin-top: 8px; }
-.pp-zone { display: flex; align-items: center; gap: 10px; width: 100%; margin: 4px 0 0; padding: 5px 8px 5px 40px; border: 0; border-radius: 2px; background: transparent; color: var(--ink); font-size: 14px; line-height: 18px; text-align: left; cursor: pointer; }
-.pp-zone .tx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.pp-zone .tx small { display: block; font-size: 12px; line-height: 16px; color: var(--ink-2); }
-.pp-zone .tile-ic { width: 24px; height: 24px; }
-.pp-valve { gap: 8px; margin-left: -8px; margin-right: -8px; padding: 2px 8px; border-radius: 2px; }
-.pp-hit { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 38px; padding: 0; border: 0; background: transparent; color: var(--ink); font-size: var(--fs-body); line-height: 1.35; text-align: left; cursor: pointer; }
-.pp-hit .tx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.pp-hit .tx small { display: block; font-size: 13px; line-height: 17px; color: var(--ink-2); }
-.pp-all > summary { display: flex; align-items: center; gap: 8px; min-height: 32px; font-family: var(--font-c); font-size: 14px; line-height: 18px; font-weight: 600; color: var(--ink-2); cursor: pointer; list-style: none; }
+
+/* A compartment, then the work zones in it, set in under its name. */
+.pp-comp > .pp-zone { min-height: 40px; padding-left: 46px; padding-top: 4px; }
+.pp-zone .tx { font-size: 15px; }
+
+/* A valve: the row shows it on the model; the lockout button sits at its end. */
+.pp-valve { gap: 8px; padding: 0 12px 0 0; }
+.pp-hit { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: var(--row-h); padding: 6px 0 6px 12px; border: 0; background: transparent; color: var(--ink); font-size: var(--fs-body); line-height: 1.3; text-align: left; cursor: pointer; }
+
+/* Every piece of a line, folded away under its head. */
+.pp-all > summary { cursor: pointer; list-style: none; }
 .pp-all > summary::-webkit-details-marker { display: none; }
-.pp-all > summary::before { content: ""; width: 7px; height: 7px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); transition: transform 160ms var(--ease-out); }
-.pp-all[open] > summary::before { transform: rotate(45deg); }
-.pp-all[open] > summary { margin-bottom: 8px; }
-.pp-set { display: grid; gap: 16px; }
-.pp-set .field + .field { margin-top: 0; }
-.pp-set input[type="range"] { width: 100%; accent-color: var(--accent); }
+.pp-all > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: -3px 4px 0 0; border-right: 2px solid var(--ink-2); border-bottom: 2px solid var(--ink-2); transform: rotate(45deg); transition: transform 160ms var(--ease-out); }
+.pp-all[open] > summary::after { margin-top: 3px; transform: rotate(-135deg); }
+.pp-all:not([open]) > summary { border-bottom: 0; }
+
+/* In the phone's sheet the sections run from edge to edge. */
+.pp-sheet .sheet-body { padding: 0; }
+
+/* ---------- settings ---------- */
+.pp-set input[type="range"] { width: 100%; }
 .pp-set > .btn { justify-self: start; }
-.pp-model { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: var(--fs-body); }
+.pp-model { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 10px; border: 1px solid var(--rule); background: var(--paper-2); font-size: var(--fs-body); }
 .pp-model .tx { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.input.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: 0; }
+
 @media (hover: hover) and (pointer: fine) {
-  .pp-row:hover, .pp-zone:hover, .pp-valve:hover { background: var(--fill-2); }
-  .pp-row.cur:hover { background: rgba(62, 193, 211, .2); }
-  .pp-opt:hover { background: var(--panel-3); }
+  button.pp-row:hover, .pp-valve:hover, .pp-opt[aria-selected="false"]:hover { background: var(--paper-2); }
+  button.pp-row.cur:hover, .pp-all > summary:hover { background: var(--paper-3); }
 }
+button.pp-row:active, .pp-hit:active { background: var(--paper-3); }
+
 @media (max-width: 899px) {
-  .pp-src span { max-width: 46vw; }
   .pp .scene { height: clamp(300px, 52dvh, 560px); }
+  .pp-opt { grid-template-columns: 24px minmax(0, 1fr); }
+  .pp-opt .det { grid-column: 2; }
   /* A selection opens a sheet over the lower 40% of the screen: the search and the 3D view fit
      above it, under the sticky header, and the page gets room to scroll everything clear of the sheet. */
   .pp.with-sel { padding-bottom: 40dvh; }
   .pp.with-sel .pp-search { scroll-margin-top: calc(var(--head-h) + 10px + var(--safe-t)); }
   .pp.with-sel .scene { height: max(240px, calc(60dvh - var(--head-h) - 72px - var(--safe-t))); }
-  .pp.with-sel .plan-col > .hint { display: none; }
-  .shell.has-alarms { --head-h: calc(var(--top-h) + 41px); }
+  .pp.with-sel .pp-hint { display: none; }
 }
-@media (prefers-reduced-motion: reduce) { .pp-all > summary::before { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .pp-all > summary::after { transition: none; } }

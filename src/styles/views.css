@@ -29,7 +29,6 @@
 /* the drawing, on its own sheet colour, with the legend ruled off under it */
 .ov-art { display: flex; flex-direction: column; background: var(--draw-bg); }
 .ov-draw { flex: 1; display: flex; flex-direction: column; justify-content: center; padding: 16px 12px 10px; }
-.ov-draw > svg { max-height: 46dvh; }
 .ov-legend { padding: 8px 12px 9px; border-top: 1px solid var(--rule); background: var(--paper); }
 @media (min-width: 900px) { .ov-draw { padding: 22px 24px 14px; } .ov-legend { padding: 8px 16px 9px; } }
 
@@ -70,7 +69,7 @@
 
 /* readouts: one strip of fields, label above, value with its unit, under the heavy rule of a title block */
 .ov-read { display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: var(--rule); border-top: 2px solid var(--ink); }
-.ov-field { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; min-height: 62px; padding: 8px 14px 9px; border: 0; border-radius: 0; background: var(--paper); color: var(--ink); text-align: left; cursor: pointer; transition: background-color 100ms ease; }
+.ov-field { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 2px; min-width: 0; min-height: 62px; padding: 8px 14px 9px; border: 0; border-radius: 0; background: var(--paper); color: var(--ink); text-align: left; cursor: pointer; transition: background-color 100ms ease; }
 .ov-field .k { font-size: 13px; line-height: 17px; color: var(--ink-3); }
 .ov-field .v { font-size: 20px; line-height: 25px; font-weight: 600; white-space: nowrap; }
 .ov-field .v small { font-size: 14px; font-weight: 500; color: var(--ink-3); }
@@ -96,19 +95,6 @@
 .legend button[aria-pressed="false"] { opacity: .4; text-decoration: line-through; }
 .legend .rule { width: 14px; height: 2px; background: var(--red); }
 .legend .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--red); }
-
-/* Zone marks on the ship profile (ShipProfile.jsx). */
-.pz { cursor: pointer; outline: none; }
-.pz .mark { fill: var(--hz); stroke: var(--hz); stroke-width: 1; }
-.pz.planned .mark { fill-opacity: .14; stroke-dasharray: 3 2.5; }
-.pz.progress .mark { fill-opacity: .8; stroke-opacity: 0; }
-.pz.done .mark { fill-opacity: .16; stroke-opacity: 0; }
-.pz .hit { fill: transparent; }
-.pz.side .mark { fill-opacity: .2; stroke-opacity: .7; stroke-dasharray: none; }
-.pz.side.planned .mark { fill-opacity: .06; stroke-dasharray: 3 2.5; }
-.pz .flag { fill: var(--red); stroke: var(--draw-fill); stroke-width: 2; }
-.pz .flag.attention { fill: var(--yellow); }
-.pz:focus-visible .mark, .pz:hover .mark { stroke: var(--sel-ink); stroke-opacity: 1; stroke-width: 1.6; stroke-dasharray: none; }
 
 /* ---------- works: the permit board ----------
    Same columns in every group, so the tables line up down the page: swatch, work, status, state,
@@ -142,12 +128,13 @@
 .reg-val { font-size: var(--fs-sub); color: var(--ink-2); white-space: nowrap; }
 .reg-risk { display: flex; align-items: center; gap: 6px; margin-top: 2px; color: var(--red-ink); font-weight: 600; }
 @media (max-width: 899px) {
-  /* the trailing cells go under the name on a phone, so the name keeps the width */
-  .reg-row { flex-wrap: wrap; row-gap: 6px; }
-  .reg-row > .row-main { flex-basis: calc(100% - 22px); }
-  .reg-row > .row-trail { width: 100%; justify-content: flex-end; }
-  .reg-row > .mk + .row-main + .row-trail { padding-left: 22px; }
-  .reg-row > .row-main:first-child + .row-trail { justify-content: space-between; }
+  /* On a phone the value stands over its button at the end of the line; a picker that needs the width
+     goes under the name instead. */
+  .reg-row > .row-trail { flex-direction: column; align-items: flex-end; gap: 6px; }
+  .reg-row.wide-trail { flex-wrap: wrap; row-gap: 8px; }
+  .reg-row.wide-trail > .row-main { flex-basis: calc(100% - 22px); }
+  .reg-row.wide-trail > .row-trail { flex-direction: row; align-items: center; width: 100%; padding-left: 22px; }
+  .reg-row.wide-trail .input.sm { flex: 1; min-width: 0; }
 }
 
 .line-edit { position: relative; display: flex; align-items: center; gap: 12px; min-height: var(--row-h); padding: 5px 12px; }
@@ -158,6 +145,8 @@
 .line-edit .v-in .u { min-width: 30px; font-size: 13px; color: var(--ink-3); }
 .line-edit input.v { width: 132px; height: 32px; padding: 0 8px; border: 1px solid var(--rule-2); border-radius: var(--r); background: var(--field); color: var(--ink); font-size: 16px; outline: none; }
 .line-edit .v-in input.v { width: 104px; }
+/* a name is text, not a figure: it starts at the left of a wider box */
+.line-edit input.v.txt { width: min(220px, 55%); text-align: left; font-variant-numeric: normal; }
 @media (min-width: 900px) and (pointer: fine) { .line-edit input.v { font-size: 14.5px; } }
 @media (pointer: coarse) { .line-edit input.v { height: 40px; } }
 .line-edit input.v:focus-visible { border-color: var(--sel-ink); box-shadow: 0 0 0 1px var(--sel-ink); }
@@ -196,22 +185,22 @@
 }
 
 /* dock days: day and undocking, two bar scales, the projection */
-.dock { padding: 0; }
-.dock-top { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; padding: 12px 14px 10px; }
-.dock-day { font-family: var(--font-c); font-size: 21px; line-height: 26px; font-weight: 700; }
-.dock-day small { font-family: var(--font); font-size: 15px; font-weight: 500; color: var(--ink-3); }
-.dock-end { font-size: var(--fs-sub); color: var(--ink-2); }
+.cs-dock { padding: 0; }
+.cs-dock-top { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; padding: 12px 14px 10px; }
+.cs-dock-day { font-family: var(--font-c); font-size: 21px; line-height: 26px; font-weight: 700; }
+.cs-dock-day small { font-family: var(--font); font-size: 15px; font-weight: 500; color: var(--ink-3); }
+.cs-dock-end { font-size: var(--fs-sub); color: var(--ink-2); }
 .meters { display: grid; gap: 12px; padding: 12px 14px 16px; border-top: 1px solid var(--rule); }
 .meter-row { display: grid; gap: 6px; }
 .meter-row .hd { display: flex; justify-content: space-between; gap: 12px; font-size: 13.5px; line-height: 18px; color: var(--ink-2); }
 .meter-row .hd > span { display: inline-flex; align-items: center; gap: 6px; }
 .meter-row .hd b { color: var(--ink); font-weight: 600; }
-.dock-note { display: flex; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--rule); font-size: 14px; line-height: 20px; }
-.dock-note > .mk { margin-top: 4px; }
-.dock-note.warn { background: var(--yellow-soft); box-shadow: inset 4px 0 0 var(--yellow); }
-.dock-note b { font-weight: 600; }
-.dock-note small { display: block; margin-top: 2px; font-size: 13px; line-height: 18px; color: var(--ink-2); }
-.dock-act { padding: 10px 14px; border-top: 1px solid var(--rule); }
+.cs-dock-note { display: flex; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--rule); font-size: 14px; line-height: 20px; }
+.cs-dock-note > .mk { margin-top: 4px; }
+.cs-dock-note.warn { background: var(--yellow-soft); box-shadow: inset 4px 0 0 var(--yellow); }
+.cs-dock-note b { font-weight: 600; }
+.cs-dock-note small { display: block; margin-top: 2px; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+.cs-dock-act { padding: 10px 14px; border-top: 1px solid var(--rule); }
 
 /* A bar scale: a ruled frame, the share in ink, graduations every tenth under it, and an optional
    datum line across it. Yellow when the work is behind the dock time. */
@@ -240,6 +229,6 @@
 
 /* Small buttons in my rows keep a finger-sized hit area on touch screens without growing the row. */
 @media (pointer: coarse) {
-  .reg-row .btn.sm, .cs-row .btn.sm, .dock-act .btn.sm, .wk .sect-head .btn.sm { position: relative; }
-  .reg-row .btn.sm::after, .cs-row .btn.sm::after, .dock-act .btn.sm::after { content: ""; position: absolute; top: -5px; right: 0; bottom: -5px; left: 0; }
+  .reg-row .btn.sm, .cs-row .btn.sm, .cs-dock-act .btn.sm, .wk .sect-head .btn.sm { position: relative; }
+  .reg-row .btn.sm::after, .cs-row .btn.sm::after, .cs-dock-act .btn.sm::after { content: ""; position: absolute; top: -5px; right: 0; bottom: -5px; left: 0; }
 }

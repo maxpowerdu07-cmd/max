@@ -2,20 +2,22 @@
 // zooms with the mouse or the fingers, highlights a selection (the rest of the ship turns to grey
 // glass), flies the camera to it, and follows a line from A to Z piece by piece.
 // It draws only when something changes (camera, selection, animation), to spare tablet batteries.
+// Its colours are the palette's drawing tokens (docs/design.md), read again by setPalette().
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { cssVar, currentPalette } from '../lib/palette.js';
 
-const HI = 0xf2c230, CUR = 0x3ec1d3;
 const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 const HOME = new THREE.Vector3(0.62, 0.5, 0.6).normalize(); // three-quarter view from above
 const vec = (p) => (p && p.isVector3 ? p.clone() : new THREE.Vector3(p[0], p[1], p[2]));
 const tmp = new THREE.Vector3();
 
-// A white contour of constant width on screen: the back faces pushed out along their normals.
+// A contour of constant width on screen, in the drawing's line colour: the back faces pushed out
+// along their normals.
 function outlineMaterial() {
   return new THREE.ShaderMaterial({
-    uniforms: { color: { value: new THREE.Color(0xffffff) }, width: { value: 0.0032 } },
+    uniforms: { color: { value: new THREE.Color() }, width: { value: 0.0032 } },
     vertexShader: 'uniform float width;\nvoid main() {\n  vec4 mv = modelViewMatrix * vec4(position, 1.0);\n  vec3 n = normalize(normalMatrix * normal);\n  mv.xyz += n * width * -mv.z;\n  gl_Position = projectionMatrix * mv;\n}',
     fragmentShader: 'uniform vec3 color;\nvoid main() { gl_FragColor = vec4(color, 1.0); }',
     side: THREE.BackSide,
@@ -35,7 +37,6 @@ export class PipeViewer {
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.setClearColor(0x16191c);
     this.renderer = renderer;
     this.canvas = renderer.domElement;
     el.appendChild(this.canvas);
@@ -64,9 +65,9 @@ export class PipeViewer {
     this.controls = c;
 
     this.mat = {
-      ghost: new THREE.MeshLambertMaterial({ color: 0x9ea3a8, transparent: true, opacity: 0.075, depthWrite: false }),
-      hi: new THREE.MeshStandardMaterial({ color: HI, emissive: HI, emissiveIntensity: 0.42, roughness: 0.45, metalness: 0.05 }),
-      cur: new THREE.MeshStandardMaterial({ color: CUR, emissive: CUR, emissiveIntensity: 0.6, roughness: 0.4, metalness: 0.05 }),
+      ghost: new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false }),
+      hi: new THREE.MeshStandardMaterial({ emissiveIntensity: 0.3, roughness: 0.5, metalness: 0.05 }),
+      cur: new THREE.MeshStandardMaterial({ emissiveIntensity: 0.5, roughness: 0.45, metalness: 0.05 }),
       outline: outlineMaterial(),
     };
     this.root = null;
@@ -105,7 +106,25 @@ export class PipeViewer {
     this.ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => this.resize()) : null;
     if (this.ro) this.ro.observe(el);
     this.frame = this.frame.bind(this);
+    this.setPalette();
     this.resize();
+  }
+
+  // The scene in the palette's colours: the drawing ground, the rest of the ship as thin grey glass,
+  // the selection in the selection blue, the current piece in ink with a contour in the line colour.
+  // Called again when the palette changes; the model's own colours stay as the file gives them.
+  setPalette() {
+    const col = (name, fallback) => new THREE.Color().setStyle(cssVar(name, fallback));
+    const night = currentPalette() === 'night';
+    this.renderer.setClearColor(col('--draw-bg', '#fbfbf8'));
+    this.mat.ghost.color.copy(col('--draw-thin', '#8a928f'));
+    // Glass reads lighter on the dark ground: less of it is needed there.
+    this.mat.ghost.opacity = night ? 0.08 : 0.12;
+    const sel = col('--sel', '#1d5b98'), ink = col('--ink', '#1d2225');
+    this.mat.hi.color.copy(sel); this.mat.hi.emissive.copy(sel);
+    this.mat.cur.color.copy(ink); this.mat.cur.emissive.copy(ink);
+    this.mat.outline.uniforms.color.value.copy(col('--draw-line', '#1d2225'));
+    this.request();
   }
 
   resize() {

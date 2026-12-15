@@ -1,8 +1,39 @@
-/* Accounts and the server journal. */
+/* Site server sheets (Admin.jsx): the register of accounts with their roles, the server journal as a
+   log book, and the account form. Ruled tables on the sheet's paper, as in the rest of the app. */
 
-.role-pick .row { align-items: flex-start; cursor: pointer; }
-.role-pick input { flex: none; width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--accent); }
-.role-pick .row:has(input:checked) { background: var(--accent-soft); }
-.role-pick .row:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
-.jr-time { width: 64px; flex: none; align-self: flex-start; padding-top: 1px; font-size: 12.5px; line-height: 17px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
-.jr-time b { display: block; font-weight: 500; color: var(--ink-2); }
+/* ---------- accounts ---------- */
+.adm-list .adm-th { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 11em) 16px; gap: 12px; padding: 6px 12px; background: var(--paper-2); border-bottom: 1px solid var(--rule); font-family: var(--font-c); font-size: 13.5px; line-height: 18px; font-weight: 700; color: var(--ink-2); }
+.adm-acct { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 11em) 16px; gap: 12px; align-items: center; }
+.adm-acct .row-title { font-weight: 600; }
+.adm-acct.off .row-title { color: var(--ink-2); }
+.adm-role { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.adm-role-name { font-family: var(--font-c); font-size: 15px; line-height: 19px; font-weight: 700; color: var(--ink); }
+.adm-role .row-sub { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-role .chip { margin-top: 3px; }
+.adm-wait { display: flex; align-items: center; gap: 8px; }
+
+/* the role choice: one ruled row per role, its radio in the first column */
+.role-pick .row { align-items: flex-start; gap: 12px; padding-top: 9px; padding-bottom: 9px; cursor: pointer; }
+.role-pick input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--sel); }
+.role-pick .row-sub { font-size: 13.5px; }
+.role-pick .row:has(input:checked) { background: var(--sel-soft); box-shadow: inset 3px 0 0 var(--sel); }
+.role-pick .row:has(input:focus-visible) { outline: 2px solid var(--sel-ink); outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) { .role-pick .row:not(:has(input:checked)):hover { background: var(--paper-2); } }
+
+.adm-switch { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--rule-2); background: var(--paper); }
+.adm-switch .tx { flex: 1; min-width: 0; font-size: 15px; line-height: 20px; font-weight: 600; }
+.adm-switch .tx small { display: block; margin-top: 1px; font-size: 13.5px; line-height: 18px; font-weight: 400; color: var(--ink-2); }
+
+/* ---------- journal ---------- */
+.adm-journal .jr-day { padding: 6px 12px; background: var(--paper-2); border-top: 1px solid var(--rule-2); border-bottom: 1px solid var(--rule); font-family: var(--font-c); font-size: 14.5px; line-height: 19px; font-weight: 700; }
+.adm-journal .jr-day:first-child { border-top: 0; }
+.jr-row { align-items: flex-start; gap: 0; padding: 0; }
+.jr-time { flex: none; width: 64px; align-self: stretch; padding: 8px 12px 8px 12px; border-right: 1px solid var(--rule); font-size: 14px; line-height: 20px; font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.jr-row .row-main { padding: 8px 12px; }
+.adm-err { margin-top: 10px; }
+.adm-more { margin-top: 12px; }
+
+@media (max-width: 899px) {
+  .adm-list .adm-th, .adm-acct { grid-template-columns: minmax(0, 1fr) minmax(0, 8.5em) 16px; gap: 10px; }
+  .jr-time { width: 60px; }
+}

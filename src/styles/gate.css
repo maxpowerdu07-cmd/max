@@ -9,6 +9,11 @@
 .gate-head { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--rule); color: var(--ink); }
 .gate-brand { flex: 1; min-width: 0; font-family: var(--font-c); font-size: 18px; line-height: 22px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gate-lang button { height: 30px; padding: 0 10px; font-size: 14px; }
+@media (pointer: coarse) {
+  /* finger-sized language buttons on a touch screen */
+  .gate-head { padding-top: 4px; padding-bottom: 4px; }
+  .gate-lang button { height: 42px; min-width: 44px; }
+}
 
 /* title row: the site's name with its field name, or what the screen is for */
 .gate-title-cell { padding: 14px 20px 13px; border-bottom: 1px solid var(--rule); }

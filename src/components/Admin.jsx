@@ -1,11 +1,12 @@
 // Site server screens: the accounts (who can sign in, with which role), the journal of every change,
 // and one's own password.
 import React, { useEffect, useState } from 'react';
-import { ChevronRight, LoaderCircle, UserPlus, UserRound } from 'lucide-react';
+import { ChevronRight, LoaderCircle } from 'lucide-react';
 import { useApp } from '../lib/ctx.js';
 import { ACTION_LABELS, ROLES } from '../lib/actions.js';
 import { fmtDate, fmtTime, pick } from '../lib/i18n.js';
 import { Chip, Sheet } from './ui.jsx';
+import { capFirst } from '../views/text.js';
 
 // How an account's role reads in a list: a company account shows its company.
 export function roleName(u, tx) {
@@ -68,7 +69,7 @@ function AccountForm({ account, formId, onSaved }) {
   }
 
   return (
-    <form id={formId} onSubmit={submit}>
+    <form id={formId} className="form" onSubmit={submit}>
       <label className="field"><span className="lbl">{tx('Nom', 'Name')}</span><input className="input" value={name} onChange={(e) => { setName(e.target.value); setErr(null); }} autoComplete="off" data-autofocus /></label>
       <label className="field"><span className="lbl">{tx('Email', 'Email')}</span><input className="input" type="email" inputMode="email" autoCapitalize="off" spellCheck={false} autoComplete="off" value={email} onChange={(e) => { setEmail(e.target.value); setErr(null); }} /></label>
       <div className="field">
@@ -77,7 +78,7 @@ function AccountForm({ account, formId, onSaved }) {
           {ROLES.map((r) => (
             <label key={r} className="row">
               <input type="radio" name={formId + '-role'} value={r} checked={role === r} onChange={() => { setRole(r); setErr(null); }} />
-              <span className="row-main"><span className="row-title">{tx(ROLE_INFO[r][0], ROLE_INFO[r][1])}</span><span className="row-sub">{tx(ROLE_INFO[r][2], ROLE_INFO[r][3])}</span></span>
+              <span className="row-main"><span className="row-title adm-role-name">{tx(ROLE_INFO[r][0], ROLE_INFO[r][1])}</span><span className="row-sub">{tx(ROLE_INFO[r][2], ROLE_INFO[r][3])}</span></span>
             </label>))}
         </div>
       </div>
@@ -91,12 +92,12 @@ function AccountForm({ account, formId, onSaved }) {
         {isNew && <span className="hint">{tx('Transmettez-le à la personne, qui pourra le changer depuis son compte.', 'Pass it on to the person, who can change it from their account.')}</span>}
       </label>
       {!isNew && !self && (
-        <div className="insp-line" style={{ marginTop: 14 }}>
+        <div className="adm-switch">
           <span className="tx">{tx('Compte actif', 'Account active')}<small>{tx('Un compte désactivé ne peut plus se connecter.', 'A closed account can no longer sign in.')}</small></span>
           <button type="button" role="switch" aria-checked={active} aria-label={tx('Compte actif', 'Account active')} className={'switch' + (active ? ' on' : '')} onClick={() => setActive((v) => !v)} />
         </div>)}
-      {!isNew && <p className="hint" style={{ marginTop: 12 }}>{tx('Un changement de rôle, d’entreprise, d’email ou de mot de passe déconnecte ce compte sur tous ses appareils.', 'A new role, company, email or password signs this account out on all its devices.')}</p>}
-      {err && <p className="err-text" role="alert" style={{ marginTop: 10 }}>{err}</p>}
+      {!isNew && <p className="hint adm-note">{tx('Un changement de rôle, d’entreprise, d’email ou de mot de passe déconnecte ce compte sur tous ses appareils.', 'A new role, company, email or password signs this account out on all its devices.')}</p>}
+      {err && <p className="err-text" role="alert">{err}</p>}
     </form>
   );
 }
@@ -123,17 +124,20 @@ export function AccountsSheet({ onClose }) {
       closeLabel={tx('Fermer', 'Close')} width={520} onClose={onClose}
       footer={(close) => (edit
         ? <><button type="button" className="btn" onClick={() => setEdit(null)}>{tx('Retour', 'Back')}</button><button type="submit" form="account-form" className="btn primary">{edit.id ? tx('Enregistrer', 'Save') : tx('Créer le compte', 'Create account')}</button></>
-        : <><button type="button" className="btn" onClick={close}>{tx('Fermer', 'Close')}</button><button type="button" className="btn primary" onClick={() => setEdit({})}><UserPlus size={16} aria-hidden="true" />{tx('Nouveau compte', 'New account')}</button></>)}>
+        : <><button type="button" className="btn" onClick={close}>{tx('Fermer', 'Close')}</button><button type="button" className="btn primary" onClick={() => setEdit({})}>{tx('Nouveau compte', 'New account')}</button></>)}>
       {edit ? <AccountForm key={edit.id || 'new'} account={edit} formId="account-form" onSaved={saved} />
         : err ? <p className="err-text" role="alert">{err}</p>
-          : !list ? <p className="hint" role="status"><LoaderCircle size={15} className="spin" aria-hidden="true" /> {tx('Chargement…', 'Loading…')}</p>
+          : !list ? <p className="hint adm-wait" role="status"><LoaderCircle size={15} className="spin" aria-hidden="true" />{tx('Chargement…', 'Loading…')}</p>
             : (
-              <div className="group ic">
+              // A register of the accounts: name and email, then the role in a column of its own (a company
+              // account names its company under it), then whether it is closed.
+              <div className="group adm-list">
+                <div className="adm-th" aria-hidden="true"><span>{tx('Nom', 'Name')}</span><span>{tx('Rôle', 'Role')}</span></div>
                 {list.map((u) => (
-                  <button key={u.id} type="button" className="row" onClick={() => setEdit(u)}>
-                    <span className="tile-ic" aria-hidden="true"><UserRound size={16} /></span>
+                  <button key={u.id} type="button" className={'row adm-acct' + (u.active ? '' : ' off')} onClick={() => setEdit(u)}>
                     <span className="row-main"><span className="row-title">{u.name}{u.id === user.id ? tx(' (vous)', ' (you)') : ''}</span><span className="row-sub">{u.email}</span></span>
-                    <span className="row-trail">{!u.active && <Chip>{tx('Désactivé', 'Closed')}</Chip>}<span className="row-sub">{roleName(u, tx)}</span><ChevronRight size={16} aria-hidden="true" /></span>
+                    <span className="adm-role"><span className="adm-role-name">{u.role === 'company' ? tx('Entreprise', 'Company') : roleName(u, tx)}</span>{u.role === 'company' && <span className="row-sub">{roleName(u, tx)}</span>}{!u.active && <Chip>{tx('Désactivé', 'Closed')}</Chip>}</span>
+                    <ChevronRight size={16} className="row-chev" aria-hidden="true" />
                   </button>))}
               </div>)}
     </Sheet>);
@@ -160,23 +164,33 @@ export function JournalSheet({ onClose }) {
   }
   useEffect(() => { load(0); }, []);
   const text = (it) => (it.fr ? pick(lang, it.fr, it.en || it.fr) : ACTION_LABELS[it.type] ? pick(lang, ACTION_LABELS[it.type].fr, ACTION_LABELS[it.type].en) : it.type);
+  // A log book: one heading per day, then the time of each change in a column of its own.
+  const days = [];
+  (items || []).forEach((it) => {
+    const key = new Date(it.at).toDateString(), last = days[days.length - 1];
+    if (last && last.key === key) last.items.push(it); else days.push({ key, at: it.at, items: [it] });
+  });
 
   return (
     <Sheet title={tx('Journal du serveur', 'Server journal')} sub={ship ? ship.name : null} closeLabel={tx('Fermer', 'Close')} width={640} onClose={onClose}
       footer={(close) => <button type="button" className="btn" onClick={close}>{tx('Fermer', 'Close')}</button>}>
       <p className="sheet-text">{tx('Chaque modification acceptée par le serveur, avec son auteur et son heure. Ce journal ne s’efface pas.', 'Every change the server accepted, with its author and time. This journal is never erased.')}</p>
-      {items === null && !err && <p className="hint" role="status"><LoaderCircle size={15} className="spin" aria-hidden="true" /> {tx('Chargement…', 'Loading…')}</p>}
+      {items === null && !err && <p className="hint adm-wait" role="status"><LoaderCircle size={15} className="spin" aria-hidden="true" />{tx('Chargement…', 'Loading…')}</p>}
       {items && (
-        <div className="group">
+        <div className="group adm-journal">
           {items.length === 0 && <p className="row-empty">{tx('Aucune modification enregistrée pour ce navire.', 'No change recorded for this vessel.')}</p>}
-          {items.map((it) => (
-            <div key={it.seq} className="row">
-              <span className="jr-time"><b>{fmtTime(it.at, lang)}</b>{fmtDate(it.at, lang, { day: 'numeric', month: 'short' })}</span>
-              <span className="row-main"><span className="row-title">{text(it)}</span><span className="row-sub">{it.user}</span></span>
-            </div>))}
+          {days.map((d) => (
+            <React.Fragment key={d.key}>
+              <h3 className="jr-day">{capFirst(fmtDate(d.at, lang, { weekday: 'long', day: 'numeric', month: 'long', ...(new Date(d.at).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : null) }))}</h3>
+              {d.items.map((it) => (
+                <div key={it.seq} className="row jr-row">
+                  <time className="jr-time" dateTime={new Date(it.at).toISOString()}>{fmtTime(it.at, lang)}</time>
+                  <span className="row-main"><span className="row-title">{text(it)}</span><span className="row-sub">{it.user}</span></span>
+                </div>))}
+            </React.Fragment>))}
         </div>)}
-      {err && <p className="err-text" role="alert" style={{ marginTop: 10 }}>{err}</p>}
-      {items && more && <button type="button" className="btn block" style={{ marginTop: 12 }} disabled={busy} onClick={() => load(items[items.length - 1].seq)}>{busy ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : null}{tx('Afficher les plus anciennes', 'Show older changes')}</button>}
+      {err && <p className="err-text adm-err" role="alert">{err}</p>}
+      {items && more && <button type="button" className="btn block adm-more" disabled={busy} onClick={() => load(items[items.length - 1].seq)}>{busy ? <LoaderCircle size={16} className="spin" aria-hidden="true" /> : null}{tx('Afficher les plus anciennes', 'Show older changes')}</button>}
     </Sheet>);
 }
 
@@ -206,13 +220,13 @@ export function PasswordSheet({ onClose }) {
     <Sheet title={tx('Changer le mot de passe', 'Change password')} sub={user.email} closeLabel={tx('Fermer', 'Close')} width={420} onClose={onClose}
       footer={(close) => <><button type="button" className="btn" onClick={close}>{tx('Annuler', 'Cancel')}</button><button type="submit" form="password-form" className="btn primary" disabled={busy}>{tx('Enregistrer', 'Save')}</button></>}>
       {(close) => (
-        <form id="password-form" onSubmit={(e) => { e.preventDefault(); save(close); }}>
+        <form id="password-form" className="form" onSubmit={(e) => { e.preventDefault(); save(close); }}>
           <input type="email" name="username" autoComplete="username" value={user.email || ''} readOnly hidden />
           <label className="field"><span className="lbl">{tx('Mot de passe actuel', 'Current password')}</span><input className="input" type="password" autoComplete="current-password" value={current} onChange={edit(setCurrent)} data-autofocus /></label>
           <label className="field"><span className="lbl">{tx('Nouveau mot de passe', 'New password')}</span><input className="input" type="password" autoComplete="new-password" value={next} onChange={edit(setNext)} placeholder={tx('8 caractères minimum', 'At least 8 characters')} /></label>
           <label className="field"><span className="lbl">{tx('Nouveau mot de passe, encore', 'New password, again')}</span><input className="input" type="password" autoComplete="new-password" value={again} onChange={edit(setAgain)} /></label>
-          <p className="hint" style={{ marginTop: 10 }}>{tx('Vos autres appareils seront déconnectés.', 'Your other devices will be signed out.')}</p>
-          {err && <p className="err-text" role="alert" style={{ marginTop: 10 }}>{err}</p>}
+          <p className="hint">{tx('Vos autres appareils seront déconnectés.', 'Your other devices will be signed out.')}</p>
+          {err && <p className="err-text" role="alert">{err}</p>}
         </form>)}
     </Sheet>);
 }

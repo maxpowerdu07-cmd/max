@@ -16,7 +16,7 @@ function LineField({ label, value, canEdit, onCommit, placeholder }) {
     <label className="line-edit">
       <span className="k">{label}</span>
       {canEdit
-        ? <input className="v" value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} onBlur={() => { if (v.trim() !== (value || '')) onCommit(v.trim()); }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+        ? <input className="v txt" value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} onBlur={() => { if (v.trim() !== (value || '')) onCommit(v.trim()); }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
         : <span className="v">{value || '—'}</span>}
     </label>);
 }
@@ -46,7 +46,7 @@ export default function Crew() {
                       : x.state === 'waiting' ? tx('Affecté à ', 'Assigned to ') + zoneTitle(x.zone, lang) + tx(', pas encore démarré', ', not started yet')
                         : x.state === 'orphan' ? tx('Sa zone a été supprimée', 'Their zone was deleted') : tx('Disponible', 'Available');
                 return (
-                  <div key={f.id} className="row reg-row">
+                  <div key={f.id} className={'row reg-row' + (canEdit && x.state === 'available' && hotZones.length ? ' wide-trail' : '')}>
                     <Mark kind={FW_MARK[x.state]} />
                     {x.zone
                       ? <button type="button" className="row-main row-btn" onClick={() => openZone(x.zone.id)}><span className="row-title">{f.name}</span><span className="row-sub">{sub}</span></button>

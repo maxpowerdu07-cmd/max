@@ -53,7 +53,7 @@ export default function Costs() {
         <div className="card cx-body">
           <p className={'cx-fig num' + (cost.standbyRate > 0 ? '' : ' calm')}>
             {cost.standbyRate > 0
-              ? <><Mark kind="warn" large />{m(cost.standbyRate)}<small>{tx('/h', '/h')}</small></>
+              ? <><Mark kind="warn" large /><span>{m(cost.standbyRate)}<small>{tx('/h', '/h')}</small></span></>
               : <><Mark kind="ok" large />{tx('Aucun travail exposé', 'Nothing at risk')}</>}
           </p>
           <p className="cx-text">
@@ -107,10 +107,10 @@ export default function Costs() {
       <div className="cols even">
         <div className="col">
           <Section title={tx('Jours de cale', 'Dock days')}>
-            <div className="card dock">
-              <div className="dock-top">
-                <p className="dock-day num">{S.started ? <>{tx('Jour ', 'Day ')}{S.dayNo} <small>{tx('sur ', 'of ')}{S.calDays}</small></> : <>{tx('Entrée le ', 'Docking ')}{fmtDate(S.dockIn, lang, { day: 'numeric', month: 'short' })}</>}</p>
-                <p className="dock-end">{tx('Sortie prévue le ', 'Undocking ')}{fmtDate(S.undock, lang, { day: 'numeric', month: 'short' })}</p>
+            <div className="card cs-dock">
+              <div className="cs-dock-top">
+                <p className="cs-dock-day num">{S.started ? <>{tx('Jour ', 'Day ')}{S.dayNo} <small>{tx('sur ', 'of ')}{S.calDays}</small></> : <>{tx('Entrée le ', 'Docking ')}{fmtDate(S.dockIn, lang, { day: 'numeric', month: 'short' })}</>}</p>
+                <p className="cs-dock-end">{tx('Sortie prévue le ', 'Undocking ')}{fmtDate(S.undock, lang, { day: 'numeric', month: 'short' })}</p>
               </div>
               <div className="meters">
                 <div className="meter-row">
@@ -123,14 +123,14 @@ export default function Costs() {
                 </div>
               </div>
               {S.delayDays > 0 ? (
-                <div className="dock-note warn"><Mark kind="warn" /><div>
+                <div className="cs-dock-note warn"><Mark kind="warn" /><div>
                   {tx('Au rythme actuel, sortie le ', 'At the current pace, undocking on ')}{fmtDate(S.projectedUndock, lang, { day: 'numeric', month: 'short' })}{tx(' : ', ': ')}{fmtNum(S.delayDays, lang, 1)}{S.delayDays > 1 ? tx(' jours de retard, soit ', ' days late, or ') : tx(' jour de retard, soit ', ' day late, or ')}<b className="num">{m(S.delayCost)}</b>{tx(' de cale en plus.', ' of extra dock time.')}
                   <small>{tx('Projection : jours écoulés divisés par la part des travaux réalisée. Terminer un travail la rapproche.', 'Projection: days used divided by the share of work done. Finishing a work brings it closer.')}</small>
                 </div></div>
               ) : (
-                <div className="dock-note ok"><Mark kind="ok" /><div>{tx('Au rythme actuel, la sortie prévue est tenue.', 'At the current pace, the planned undocking holds.')}<small>{tx('Une journée de cale coûte ', 'A day in dock costs ')}{m(C.dockDay)}.</small></div></div>
+                <div className="cs-dock-note ok"><Mark kind="ok" /><div>{tx('Au rythme actuel, la sortie prévue est tenue.', 'At the current pace, the planned undocking holds.')}<small>{tx('Une journée de cale coûte ', 'A day in dock costs ')}{m(C.dockDay)}.</small></div></div>
               )}
-              {canEdit && <div className="dock-act"><button type="button" className="btn sm" onClick={() => openSheet({ kind: 'vessel' })}>{tx('Modifier les dates', 'Edit dates')}</button></div>}
+              {canEdit && <div className="cs-dock-act"><button type="button" className="btn sm" onClick={() => openSheet({ kind: 'vessel' })}>{tx('Modifier les dates', 'Edit dates')}</button></div>}
             </div>
           </Section>
 

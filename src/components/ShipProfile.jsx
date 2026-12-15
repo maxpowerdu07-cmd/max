@@ -1,9 +1,12 @@
-import React, { useId } from 'react';
+import React, { useId, useLayoutEffect, useState } from 'react';
 import { zoneSpan } from '../lib/hull.js';
 import { HAZARDS, ISSUES, STATUS, zoneTitle } from '../lib/model.js';
 import { geoDeck, geoOf, zoneMetres } from '../lib/geo.js';
-import { BLOCKS, CRANE, MAST, MOON_POOL, STEM, STERN, THRUSTERS } from '../lib/rov1679.js';
-import { pick } from '../lib/i18n.js';
+import { MAIN } from '../lib/rov1679.js';
+import { fmtDate, pick } from '../lib/i18n.js';
+import { PLOT_MS, takePlot } from '../lib/plot.js';
+import { FRAME, GaLines, bottomAt } from './drawing/ga.jsx';
+import { HatchDefs, SignMark, TB_ROW, TitleBlock, caps, hatchUrl, tbWidth, textW, useBox } from './drawing/kit.jsx';
 
 const describeZone = (z, deck, zi, lang) => {
   const h = HAZARDS[z.type], s = STATUS[z.status];
@@ -18,148 +21,222 @@ function rows(items) {
   items.sort((p, q) => p.x - q.x || q.w - p.w).forEach((it) => { let r = ends.findIndex((end) => end <= it.x - 2); if (r < 0) { r = ends.length; ends.push(0); } ends[r] = it.x + it.w; it.r = r; });
   return Math.max(1, ends.length);
 }
+const short = (t, n = 28) => (t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t);
+const flagOf = (zi) => (zi && (zi.state === 'blocked' || zi.state === 'attention') ? zi.state : null);
 
-// The ship in profile, bow to the right, standing on its keel blocks.
-// One band per deck (tank top at the bottom); each zone is drawn where it sits along the hull.
-// Zones that overlap along the length (port and starboard) share the band in rows.
+// The ship in profile on a drawing sheet, bow to the right, standing on its keel blocks in the dock.
+// Each zone is drawn where it sits along the hull, in the band of its deck, hatched for its hazard;
+// zones that overlap along the length (port and starboard) share the band in rows. The drawing is plotted
+// once per session (lib/plot.js) and laid out in screen pixels, so its lettering keeps one size.
 export default function ShipProfile(props) {
+  const [ref, box] = useBox();
+  const [plot, setPlot] = useState(false);
+  useLayoutEffect(() => {
+    if (!takePlot()) return undefined;
+    setPlot(true);
+    const t = setTimeout(() => setPlot(false), PLOT_MS + 120);
+    return () => clearTimeout(t);
+  }, []);
   const m = geoOf(props.ship);
-  return m ? <GeoProfile {...props} m={m} /> : <PlainProfile {...props} />;
+  return (
+    <div ref={ref} className="dwg-box">
+      {box.w > 0 && (m ? <GeoProfile {...props} W={box.w} plot={plot} /> : <PlainProfile {...props} W={box.w} plot={plot} />)}
+    </div>);
 }
 
-// A vessel drawn from its general arrangement: real silhouette, decks at their heights.
-function GeoProfile({ ship, a, lang, compact, onOpen, m }) {
-  const vx = compact ? 1.45 : 1, s = 7.45, top = 12, zTop = 32.6;
-  const X = (x) => 8 + (x + 11) * s, Z = (z) => top + (zTop - z) * s * vx;
-  const H = Math.ceil(Z(-2.7) + 4);
-  const pt = ([x, z]) => X(x).toFixed(1) + ' ' + Z(z).toFixed(1);
-  const path = (pts) => 'M ' + pts.map(pt).join(' L ') + ' Z';
-  const hull = [[-8.1, 10.2], [40, 10.2], [40, 15.1], ...STEM, ...STERN];
-  const house = (k, x0, x1, z0, z1, front = 0) => <path key={k} className="sup" d={path([[x0, z0], [x1, z0], [x1 - front, z1], [x0, z1]])} />;
-  const b = Object.fromEntries(BLOCKS.map((k) => [k.key, k]));
-  const span = (k) => { const xs = b[k].pts.map((p) => p[0]); return [Math.min(...xs), Math.max(...xs)]; };
-  const [w0, w1] = span('wheelhouse');
-  const windows = [];
-  [[16.6, 42.2, 66.5], [19.8, 42.2, 62.5], [13.4, 41.2, 70.5], [10.6, 41.2, 69]].forEach(([z, x0, x1], n) => {
-    for (let x = x0; x < x1; x += 2.4) windows.push(<rect key={'w' + n + x} className="win" x={X(x)} y={Z(z + 0.45)} width={0.9 * s} height={0.9 * s * vx} rx="1" />);
+// Title block rows of a sheet: vessel, view; date, day in dock, zones.
+function sheetRows(ship, a, lang, view, extra) {
+  const tx = (fr, en) => pick(lang, fr, en);
+  const S = a.schedule, n = a.rows.length;
+  const day = S.started ? caps(tx('jour ', 'day ').trim(), lang) + ' ' + S.dayNo + '/' + S.calDays : caps(tx('entrée en cale le ', 'docking on ').trim(), lang) + ' ' + fmtDate(S.dockIn, lang, { day: '2-digit', month: '2-digit' });
+  return [
+    [{ t: caps(ship.name, lang), big: true }, { t: view }],
+    [{ t: fmtDate(a.now, lang, { day: '2-digit', month: '2-digit', year: 'numeric' }) }, { t: day }, { t: n + ' ' + caps(tx(n > 1 ? 'zones' : 'zone', n > 1 ? 'zones' : 'zone'), lang) }, ...(extra || [])],
+  ];
+}
+
+// Zone marks with their hatching, outline, state mark and hit area; callout labels on a paper box with a
+// leader, for zones that need attention and for the one under the pointer or the keyboard.
+function Zones({ marks, a, lang, onOpen, hid, fine, callTop, W }) {
+  const [hot, setHot] = useState(null);
+  const calls = [];
+  marks.forEach((mk) => { const zi = a.info.get(mk.z.id); if ((fine && flagOf(zi)) || hot === mk.z.id) calls.push({ mk, zi }); });
+  // Place callouts in two lanes above the ship, in the order of the zones along it.
+  const lanes = [[], []], LH = 17, placed = [];
+  calls.sort((p, q) => (p.mk.x + p.mk.w / 2) - (q.mk.x + q.mk.w / 2)).forEach(({ mk, zi }) => {
+    const flag = flagOf(zi), text = short(zoneTitle(mk.z, lang)), bw = textW(text, 10.5) + (flag ? 26 : 12), ax = mk.x + mk.w / 2;
+    let best = null;
+    lanes.forEach((ln, li) => {
+      let x = Math.max(6, Math.min(W - 6 - bw, ax - bw / 2));
+      ln.forEach((b) => { if (x < b.x + b.w + 6 && x + bw > b.x - 6) x = b.x + b.w + 6; });
+      if (x + bw > W - 6) return;
+      const cost = Math.abs(x + bw / 2 - ax) + li * 40;
+      if (!best || cost < best.cost) best = { li, x, cost };
+    });
+    if (!best) best = { li: 0, x: Math.max(6, Math.min(W - 6 - bw, ax - bw / 2)) };
+    const b = { x: best.x, w: bw, y: callTop + best.li * (LH + 5) }; lanes[best.li].push(b);
+    placed.push({ mk, flag, text, ...b, ax, ay: mk.y + Math.min(mk.h / 2, 3) });
   });
-  const blocks = []; for (let x = 1; x <= 70; x += 5.6) blocks.push(<rect key={x} className="block" x={X(x)} y={Z(-0.2)} width={2.1 * s} height={1.6 * s * vx} rx="1.5" />);
+  const on = (id) => ({ onMouseEnter: () => setHot(id), onMouseLeave: () => setHot((h) => (h === id ? null : h)), onFocus: () => setHot(id), onBlur: () => setHot((h) => (h === id ? null : h)) });
+  const ms = fine ? 11 : 9;
+  return (
+    <>
+      <g className="pl-zones">
+        {marks.map((mk) => {
+          const zi = a.info.get(mk.z.id), flag = flagOf(zi), label = describeZone(mk.z, mk.deck, zi, lang);
+          const hw = Math.max(mk.w, fine ? 22 : 30), hh = Math.max(mk.h, fine ? 16 : 30);
+          return (
+            <g key={mk.z.id} className={'dz hz-' + mk.z.type + ' ' + mk.z.status + (mk.out ? ' side' : '') + (flag === 'blocked' ? ' blocked' : '')} role="button" tabIndex={0} aria-label={label}
+              onClick={() => onOpen(mk.z.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(mk.z.id); } }} {...on(mk.z.id)}>
+              <title>{label}</title>
+              <rect className="dz-bg" x={mk.x} y={mk.y} width={mk.w} height={mk.h} />
+              <rect className="dz-fill" x={mk.x} y={mk.y} width={mk.w} height={mk.h} fill={hatchUrl(hid, mk.z.type)} />
+              <rect className="dz-line" x={mk.x} y={mk.y} width={mk.w} height={mk.h} />
+              {flag && <SignMark kind={flag === 'blocked' ? 'stop' : 'warn'} x={mk.x + mk.w - (mk.w > ms + 4 ? ms / 2 + 2 : -ms / 2 - 2)} y={mk.y + (mk.h > ms + 4 ? ms / 2 + 2 : mk.h / 2)} s={ms} />}
+              <rect className="dz-hit" x={mk.x + mk.w / 2 - hw / 2} y={mk.y + mk.h / 2 - hh / 2} width={hw} height={hh} />
+            </g>);
+        })}
+      </g>
+      <g className="callouts pl-zones" aria-hidden="true">
+        {placed.map((c) => {
+          const lx = Math.max(c.x + 6, Math.min(c.x + c.w - 6, c.ax));
+          return (
+            <g key={c.mk.z.id} className={'callout' + (hot === c.mk.z.id ? ' hot' : '')} onClick={() => onOpen(c.mk.z.id)} {...on(c.mk.z.id)}>
+              <path className="leader" d={'M' + lx.toFixed(1) + ' ' + (c.y + LH).toFixed(1) + 'L' + c.ax.toFixed(1) + ' ' + c.ay.toFixed(1)} />
+              <circle className="leader-dot" cx={c.ax} cy={c.ay} r="1.8" />
+              <rect className="callout-box" x={c.x} y={c.y} width={c.w} height={LH} />
+              {c.flag && <SignMark kind={c.flag === 'blocked' ? 'stop' : 'warn'} x={c.x + 10} y={c.y + LH / 2} s={10} />}
+              <text className="callout-t" x={c.x + (c.flag ? 20 : 6)} y={c.y + LH / 2 + 0.5} dominantBaseline="central">{c.text}</text>
+            </g>);
+        })}
+      </g>
+    </>);
+}
+
+// Dock floor with its section hatching, and the keel blocks (concrete with a timber cap) under the keel.
+function Dock({ X, Z, x0, x1, keel, s, skip = [] }) {
+  const yF = Z(-1.9), hatch = [];
+  for (let x = X(x0) + 4; x < X(x1) - 2; x += 7) hatch.push('M' + x.toFixed(1) + ' ' + (yF + 1).toFixed(1) + 'l-5 5');
+  const blocks = [];
+  for (let x = keel[0]; x <= keel[1]; x += 3) if (!skip.some(([a, b]) => x > a && x < b)) blocks.push(x);
+  const bw = Math.max(3, 1.2 * s);
+  return (
+    <g className="dock">
+      <g className="pl-fade" style={{ '--t': '300ms' }}>
+        {blocks.map((x) => <g key={x} className="kb"><rect x={X(x) - bw / 2} y={Z(0)} width={bw} height={yF - Z(0)} /><path d={'M' + (X(x) - bw / 2).toFixed(1) + ' ' + Z(-0.35).toFixed(1) + 'h' + bw.toFixed(1)} /></g>)}
+        <path className="dock-hatch" d={hatch.join('')} />
+      </g>
+      <path className="dock-floor pl-pen" d={'M' + X(x0).toFixed(1) + ' ' + yF.toFixed(1) + 'H' + X(x1).toFixed(1)} pathLength={1} style={{ '--t': '0ms' }} />
+    </g>);
+}
+
+// Frame scale under the drawing: numbers every 10 frames, ticks every 5 (every 20 and 10 when tight).
+function FrameScale({ X, y, f0, f1, step = FRAME, unit, s }) {
+  const wide = 10 * step * s >= 30, n = wide ? 10 : 20, ticks = [], nums = [];
+  for (let f = Math.ceil(f0 / 5) * 5; f <= f1; f += 5) {
+    const x = X(f * step), major = f % n === 0;
+    ticks.push('M' + x.toFixed(1) + ' ' + y + 'v' + (f % 10 === 0 ? 6 : 3));
+    if (major) nums.push(<text key={f} x={x} y={y + 15} textAnchor="middle">{f}</text>);
+  }
+  return (
+    <g className="fscale pl-fade" style={{ '--t': '640ms' }}>
+      <path className="fs-line" d={'M' + X(f0 * step).toFixed(1) + ' ' + y + 'H' + X(f1 * step).toFixed(1) + ticks.join('')} />
+      <g className="fs-n">{nums}{unit && <text x={X(f1 * step) + 6} y={y + 15}>{unit}</text>}</g>
+    </g>);
+}
+
+// A vessel drawn from its general arrangement: real silhouette, decks at their heights, frames.
+function GeoProfile({ ship, a, lang, compact, onOpen, m, W, plot }) {
+  const hid = useId().replace(/:/g, '');
+  const xa = -13, xb = 84.5, s = (W - 16) / (xb - xa), fine = s >= 6 && !compact;
+  const X = (x) => 8 + (x - xa) * s;
+  const zTop = fine ? 33.2 : 31.6, top = 6;
+  const Z = (z) => top + (zTop - z) * s;
+  const yF = Z(-1.9), yS = yF + 12;
+  const tb = sheetRows(ship, a, lang, caps(pick(lang, 'Profil', 'Profile'), lang));
+  const tbw = Math.min(W - 12, Math.max(tbWidth(tb), 230)), yT = yS + 24, H = Math.ceil(yT + tb.length * TB_ROW + 6);
 
   const marks = [];
   ship.decks.forEach((deck) => {
     const g = geoDeck(deck); if (!g) return;
-    const items = deck.zones.map((z) => { const f = zoneMetres(m, z); return { z, deck, x: X(f.x0), w: Math.max(8, (f.x1 - f.x0) * s), out: g.d.exterior && Math.max(Math.abs(f.y0), Math.abs(f.y1)) > 8.05 }; });
+    const items = deck.zones.map((z) => { const f = zoneMetres(m, z); return { z, deck, x: X(f.x0), w: Math.max(6, (f.x1 - f.x0) * s), out: g.d.exterior && Math.max(Math.abs(f.y0), Math.abs(f.y1)) > 8.05 }; });
     const groups = g.d.exterior ? [items.filter((i) => i.out), items.filter((i) => !i.out)] : [items];
     groups.forEach((list, gi) => {
       if (!list.length) return;
-      const [z0, z1] = g.d.exterior ? (gi === 0 ? [0.4, 9.1] : [-0.7, 0.7]) : [g.d.z0, g.d.z1];
+      const [z0, z1] = g.d.exterior ? (gi === 0 ? [0.4, 9.1] : [-0.7, 0.7]) : [g.d.z0 + 0.12, g.d.z1 - 0.12];
       const n = rows(list), y0 = Z(z1), bh = Z(z0) - y0, rh = (bh - 1.5 * (n - 1)) / n;
       list.forEach((it) => marks.push({ ...it, y: y0 + it.r * (rh + 1.5), h: rh }));
     });
   });
   marks.sort((p, q) => (q.out ? 1 : 0) - (p.out ? 1 : 0)); // scaffolding on the hull side first, works inside on top
-  const dot = compact ? 7 : 4.4;
-  const deckLines = [[2.75, -7.1, 76.6], [6.1, -8.1, 77.2], [9.1, -8.1, 75], [12.1, 40, 77.6]];
+  const lpp = MAIN.lpp, dash = (x) => 'M' + X(x).toFixed(1) + ' ' + (yF - 1).toFixed(1) + 'V' + Z(7).toFixed(1);
 
   return (
-    <svg className="profile" viewBox={`0 0 720 ${H}`} role="group" aria-label={pick(lang, 'Profil du navire : zones de travaux par pont', 'Ship profile: work zones by deck')}>
-      {blocks}
-      <path className="floor" d={`M 4 ${Z(-1.9)} H 716`} />
-      <path className="hull" d={path(hull)} />
-      {deckLines.map(([z, x0, x1]) => <path key={z} className="dl" d={`M ${X(x0)} ${Z(z)} H ${X(x1)}`} />)}
-      <rect className="dl" x={X(MOON_POOL.x0)} y={Z(9.1)} width={(MOON_POOL.x1 - MOON_POOL.x0) * s} height={9.1 * s * vx} />
-      <path className="frame" d={`M ${pt([30.6, 9.1])} L ${pt([30.6, 15.1])} L ${pt([40, 15.1])} M ${pt([30.6, 9.1])} L ${pt([40, 15.1])} M ${pt([30.6, 15.1])} L ${pt([40, 9.1])}`} />
-      {house('ops', ...span('ops'), 15.1, 20.1)}
-      {house('h02', ...span('house02'), 15.1, 18.45, 3.4)}
-      {house('h03', ...span('house03'), 18.45, 21.4, 1.7)}
-      <path className="sup" d={path([[w0, 21.4], [w1, 21.4], [w1 + 0.8, 23.9], [w1 + 0.2, 24.8], [w0, 24.8]])} />
-      <rect className="win" x={X(w0 + 0.6)} y={Z(24.3)} width={(w1 - w0) * s} height={1.4 * s * vx} />
-      {windows}
-      <path className="frame" d={`M ${pt([MAST.x, MAST.z0])} L ${pt([MAST.x, MAST.z1])} M ${pt([MAST.x - 1.6, 29])} L ${pt([MAST.x + 1.6, 29])} M ${pt([MAST.x - 1.3, 27.4])} L ${pt([MAST.x + 1.3, 27.4])} M ${pt([44.6, 24.8])} L ${pt([43.2, 29.2])} M ${pt([46.4, 24.8])} L ${pt([45.2, 29.2])} M ${pt([31.4, 20.1])} L ${pt([32.6, 22.2])} L ${pt([39.4, 20.1])}`} />
-      <circle className="thr" cx={X(34.3)} cy={Z(23.2)} r={0.8 * s} />
-      <rect className="sup" x={X(CRANE.x - 1)} y={Z(CRANE.pedestalTop)} width={2 * s} height={(CRANE.pedestalTop - 9.1) * s * vx} />
-      <rect className="sup" x={X(CRANE.x - 2)} y={Z(CRANE.houseTop)} width={4.5 * s} height={(CRANE.houseTop - CRANE.pedestalTop) * s * vx} rx="2" />
-      <path className="boom" d={`M ${pt(CRANE.boom[0])} L ${pt(CRANE.boom[1])} L ${pt(CRANE.jib[1])}`} />
-      <path className="frame" d={`M ${pt(CRANE.jib[1])} L ${pt([CRANE.jib[1][0], 12.6])}`} />
-      {THRUSTERS.azimuth.slice(0, 1).map(([x, , z]) => <g key="az"><path className="frame" d={`M ${pt([x, z])} L ${pt([x, 2.4])}`} /><ellipse className="thr" cx={X(x)} cy={Z(z)} rx={1.4 * s} ry={1.0 * s * vx} /></g>)}
-      <path className="frame" d={`M ${pt([THRUSTERS.retractable[0], 0])} L ${pt([THRUSTERS.retractable[0], THRUSTERS.retractable[2]])}`} />
-      <ellipse className="thr" cx={X(THRUSTERS.retractable[0])} cy={Z(THRUSTERS.retractable[2])} rx={1.2 * s} ry={0.8 * s * vx} />
-      {THRUSTERS.tunnels.map(([x, z]) => <circle key={x} className="thr" cx={X(x)} cy={Z(z)} r={1.0 * s} />)}
-      {marks.map((mk) => {
-        const zi = a.info.get(mk.z.id), flag = zi && (zi.state === 'blocked' || zi.state === 'attention') ? zi.state : null;
-        const label = describeZone(mk.z, mk.deck, zi, lang);
-        return (
-          <g key={mk.z.id} className={'pz hz-' + mk.z.type + ' ' + mk.z.status + (mk.out ? ' side' : '')} role="button" tabIndex={0} aria-label={label}
-            onClick={() => onOpen(mk.z.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(mk.z.id); } }}>
-            <title>{label}</title>
-            <rect className="mark-bg" x={mk.x} y={mk.y} width={mk.w} height={mk.h} rx="2.5" fill="#0d0d0f" />
-            <rect className="mark" x={mk.x} y={mk.y} width={mk.w} height={mk.h} rx="2.5" />
-            {flag && <circle className={'flag ' + flag} cx={mk.x + mk.w - dot - 1} cy={mk.y + Math.min(mk.h / 2, dot + 1)} r={dot} />}
-            <rect className="hit" x={Math.min(mk.x, mk.x + mk.w / 2 - 14)} y={mk.y - 3} width={Math.max(mk.w, 28)} height={Math.max(mk.h + 6, 18)} />
-          </g>);
-      })}
-    </svg>
-  );
+    <svg className={'dwg profile' + (plot ? ' plotting' : '')} width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="group" aria-label={pick(lang, 'Profil du navire : zones de travaux par pont', 'Ship profile: work zones by deck')}>
+      <HatchDefs id={hid} />
+      <Dock X={X} Z={Z} x0={xa} x1={xb} keel={[7.5, 71.5]} s={s} skip={[[57.6, 61.8]]} />
+      <GaLines X={X} Z={Z} s={s} plot={plot} />
+      <g className="refs pl-fade" style={{ '--t': '640ms' }}>
+        <path className="ref-line" d={'M' + X(xa + 0.6).toFixed(1) + ' ' + Z(0).toFixed(1) + 'H' + X(bottomAt(-8.1) > 0 ? 5.6 : 0).toFixed(1) + 'M' + X(73.4).toFixed(1) + ' ' + Z(0).toFixed(1) + 'H' + X(xb - 0.6).toFixed(1)} />
+        <path className="ref-perp" d={dash(0) + dash(lpp)} />
+        <text className="ref-t" x={X(xa + 0.6)} y={Z(0) - 4}>BL</text>
+        <text className="ref-t" x={X(0) + 3} y={yF - 4}>AP</text>
+        <text className="ref-t" x={X(lpp) + 3} y={yF - 4}>FP</text>
+      </g>
+      <FrameScale X={X} y={yS} f0={-13} f1={135} s={s} />
+      <Zones marks={marks} a={a} lang={lang} onOpen={onOpen} hid={hid} fine={fine} callTop={Z(32.9)} W={W} />
+      <g className="pl-fade" style={{ '--t': '700ms' }}><TitleBlock x={W - 6 - tbw} y={yT} w={tbw} rows={tb} /></g>
+    </svg>);
 }
 
-function PlainProfile({ ship, a, lang, compact, onOpen }) {
-  const clip = useId();
-  const D = compact ? 230 : 100, yD = 86, yK = yD + D;
-  const hull = `M 30 ${yD} L 566 ${yD - 6} C 612 ${yD - 7} 652 ${yD - 16} 694 ${yD - 32} L 676 ${yD + 0.52 * D} C 674 ${yD + 0.64 * D} 694 ${yD + 0.7 * D} 692 ${yD + 0.84 * D} C 690 ${yD + 0.96 * D} 672 ${yK} 652 ${yK} L 126 ${yK} C 84 ${yK} 50 ${yK - 0.16 * D} 40 ${yD + 0.56 * D} Z`;
-  const top = yD + 8, bottom = yK - 8, H = bottom - top, X0 = 44, X1 = 676, LEN = X1 - X0;
+// A vessel without a general arrangement: a plain hull of its length in the dock, its decks as bands
+// (technical decks at the bottom), zones placed by where they sit along the deck plan.
+function PlainProfile({ ship, a, lang, compact, onOpen, W, plot }) {
+  const hid = useId().replace(/:/g, '');
+  const L = (ship.dock && ship.dock.shipLength) || 100, B = (ship.dock && ship.dock.shipWidth) || 20, D = Math.max(6, Math.min(0.6 * B, 0.13 * L));
+  const xa = -0.08 * L, xb = 1.1 * L, s = (W - 16) / (xb - xa), fine = s * L / 100 >= 6 && !compact;
+  const X = (x) => 8 + (x - xa) * s;
+  const zTop = D * 1.28 + (fine ? 3 : 0.5), top = 6;
+  const Z = (z) => top + (zTop - z) * s;
+  const yF = Z(-1.9), yS = yF + 12;
+  const tb = sheetRows(ship, a, lang, caps(pick(lang, 'Profil', 'Profile'), lang));
+  const tbw = Math.min(W - 12, Math.max(tbWidth(tb), 230)), yT = yS + 24, H = Math.ceil(yT + tb.length * TB_ROW + 6);
+  const P = (pts) => 'M' + pts.map(([x, z]) => X(x).toFixed(1) + ' ' + Z(z).toFixed(1)).join('L');
+  const C = (x1, z1, x, z) => 'Q' + X(x1).toFixed(1) + ' ' + Z(z1).toFixed(1) + ' ' + X(x).toFixed(1) + ' ' + Z(z).toFixed(1);
+  // Transom, flat keel, raked stem with a forecastle sheer.
+  const hull = P([[-0.03 * L, D * 1.1], [-0.03 * L, D * 0.45]]) + C(0.01 * L, 0.02 * D, 0.06 * L, 0) + 'L' + X(0.9 * L).toFixed(1) + ' ' + Z(0).toFixed(1)
+    + C(1.0 * L, 0, 1.03 * L, D * 0.5) + 'L' + X(1.05 * L).toFixed(1) + ' ' + Z(D * 1.22).toFixed(1) + 'L' + X(0.82 * L).toFixed(1) + ' ' + Z(D * 1.22).toFixed(1) + 'L' + X(0.82 * L).toFixed(1) + ' ' + Z(D * 1.1).toFixed(1) + 'Z';
   const tech = ship.decks.filter((d) => d.layout === 'technical'), inner = ship.decks.filter((d) => d.layout !== 'technical');
-  const lanes = [...inner].reverse().concat(tech);
-  const n = Math.max(1, lanes.length), gap = 4;
-  const lh = Math.min(compact ? 96 : 38, (H - gap * (n - 1)) / n), pad = (H - (lh * n + gap * (n - 1))) / 2;
-  const blocks = []; for (let x = 140; x <= 632; x += 41) blocks.push(x);
-  const dot = compact ? 8 : 4.6;
-
-  const marks = [];
+  const lanes = [...inner].reverse().concat(tech), n = Math.max(1, lanes.length), lh = D / n;
+  const marks = [], lines = [];
   lanes.forEach((deck, li) => {
-    const y0 = top + pad + li * (lh + gap);
-    const items = deck.zones.map((z) => { const [t0, t1] = zoneSpan(z); return { z, x: X1 - t1 * LEN, w: Math.max(10, (t1 - t0) * LEN) }; }).sort((p, q) => p.x - q.x || q.w - p.w);
-    const ends = [];
-    items.forEach((it) => { let r = ends.findIndex((end) => end <= it.x - 2); if (r < 0) { r = ends.length; ends.push(0); } ends[r] = it.x + it.w; it.r = r; });
-    const rc = Math.max(1, ends.length), rh = (lh - 2 * (rc - 1)) / rc;
-    items.forEach((it) => marks.push({ ...it, deck, y: y0 + it.r * (rh + 2), h: rh }));
+    const z1 = D - li * lh, z0 = z1 - lh;
+    if (li > 0) lines.push(P([[0.02 * L, z1], [0.97 * L, z1]]));
+    const items = deck.zones.map((z) => { const [t0, t1] = zoneSpan(z); return { z, deck, x: X((1 - t1) * L), w: Math.max(6, (t1 - t0) * L * s) }; });
+    const nr = rows(items), y0 = Z(z1 - 0.1 * lh), bh = Z(z0 + 0.1 * lh) - y0, rh = (bh - 1.5 * (nr - 1)) / nr;
+    items.forEach((it) => marks.push({ ...it, y: y0 + it.r * (rh + 1.5), h: rh }));
   });
-
-  const describe = (m) => {
-    const zi = a.info.get(m.z.id), h = HAZARDS[m.z.type], s = STATUS[m.z.status];
-    const parts = [zoneTitle(m.z, lang), m.deck.name, pick(lang, h.label.fr, h.label.en), pick(lang, s.fr, s.en)];
-    if (zi && zi.issues.length) parts.push(zi.issues.map((i) => pick(lang, ISSUES[i.code].fr, ISSUES[i.code].en)).join(', '));
-    return parts.join(' — ');
-  };
+  const names = fine ? lanes.map((deck, li) => {
+    const z = D - li * lh - lh / 2, t = caps(deck.name, lang);
+    return textW(t, 10) < 0.3 * L * s ? <text key={deck.id} className="lane-t" x={X(0.035 * L)} y={Z(z)} dominantBaseline="central">{t}</text> : null;
+  }) : null;
 
   return (
-    <svg className="profile" viewBox={`0 22 720 ${yK + 12}`} role="group" aria-label={pick(lang, 'Profil du navire : zones de travaux par pont', 'Ship profile: work zones by deck')}>
-      <defs><clipPath id={clip}><path d={hull} /></clipPath></defs>
-      <path className="line" d={`M 64 ${yD} V 50 H 186 V 62 H 208 V ${yD - 2}`} />
-      <path className="line" d="M 100 50 V 30 H 128 V 50" />
-      <path className="line" d={`M 250 ${yD - 3} v -6 h 72 v 6 M 350 ${yD - 4} v -6 h 72 v 6 M 450 ${yD - 5} v -6 h 72 v 6`} />
-      <path className="line" d={`M 598 ${yD - 8} V 44 M 590 54 H 606`} />
-      <path className="line" d={`M 46 ${yD + 0.68 * D} V ${yK} H 60 V ${yK - 0.14 * D}`} />
-      <path className="hull" d={hull} />
-      <g clipPath={`url(#${clip})`}>
-        {lanes.map((deck, li) => { const y = top + pad + li * (lh + gap); return <rect key={deck.id} x="0" y={y} width="720" height={lh} fill="rgba(255,255,255,0.035)" />; })}
-        {marks.map((m) => <rect key={'m' + m.z.id} className="mark-bg" x={m.x} y={m.y} width={m.w} height={m.h} rx="3" fill="#0d0d0f" />)}
+    <svg className={'dwg profile' + (plot ? ' plotting' : '')} width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="group" aria-label={pick(lang, 'Profil du navire : zones de travaux par pont', 'Ship profile: work zones by deck')}>
+      <HatchDefs id={hid} />
+      <Dock X={X} Z={Z} x0={xa} x1={xb} keel={[0.08 * L, 0.86 * L]} s={s} />
+      <g className="ga">
+        <path className="ga-fill pl-fill" d={hull} style={{ '--t': '420ms' }} />
+        <path className="ga-deck pl-pen" d={lines.join('') + P([[-0.03 * L, D], [0.82 * L, D]])} pathLength={plot ? 1 : undefined} style={{ '--t': '380ms' }} />
+        <g className="pl-fade" style={{ '--t': '600ms' }}>{names}</g>
+        <path className="ga-hull pl-pen" d={hull} pathLength={plot ? 1 : undefined} style={{ '--t': '0ms' }} />
       </g>
-      {blocks.map((x) => <rect key={x} className="block" x={x} y={yK + 2} width="16" height="18" rx="1.5" />)}
-      <path className="floor" d={`M 4 ${yK + 21} H 716`} />
-      <g clipPath={`url(#${clip})`}>
-        {marks.map((m) => {
-          const zi = a.info.get(m.z.id), flag = zi && (zi.state === 'blocked' || zi.state === 'attention') ? zi.state : null;
-          const label = describe(m);
-          return (
-            <g key={m.z.id} className={'pz hz-' + m.z.type + ' ' + m.z.status} role="button" tabIndex={0} aria-label={label}
-              onClick={() => onOpen(m.z.id)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onOpen(m.z.id); } }}>
-              <title>{label}</title>
-              <rect className="mark" x={m.x} y={m.y} width={m.w} height={m.h} rx="3" />
-              {flag && <circle className={'flag ' + flag} cx={m.x + m.w - dot - 1} cy={m.y + Math.min(m.h / 2, dot + 1)} r={dot} />}
-              <rect className="hit" x={Math.min(m.x, m.x + m.w / 2 - 14)} y={m.y - 2} width={Math.max(m.w, 28)} height={m.h + 4} />
-            </g>);
-        })}
+      <g className="refs pl-fade" style={{ '--t': '640ms' }}>
+        <path className="ref-line" d={'M' + X(xa + 0.01 * L).toFixed(1) + ' ' + Z(0).toFixed(1) + 'H' + X(0.04 * L).toFixed(1)} />
+        <text className="ref-t" x={X(xa + 0.01 * L)} y={Z(0) - 4}>BL</text>
       </g>
-    </svg>
-  );
+      <FrameScale X={X} y={yS} f0={0} f1={Math.floor(L / 10) * 10} step={1} unit="m" s={s} />
+      <Zones marks={marks} a={a} lang={lang} onOpen={onOpen} hid={hid} fine={fine} callTop={Z(zTop - 0.6)} W={W} />
+      <g className="pl-fade" style={{ '--t': '700ms' }}><TitleBlock x={W - 6 - tbw} y={yT} w={tbw} rows={tb} /></g>
+    </svg>);
 }

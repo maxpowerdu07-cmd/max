@@ -171,10 +171,12 @@ export function Menu({ anchor, onClose, children, align = 'end', label }) {
     const next = items[(i + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % items.length];
     if (next) next.focus();
   };
+  // Until it is placed, a menu on a wide screen is transparent rather than hidden: a hidden element
+  // cannot take the focus, and the focus is given before the menu is placed.
   return createPortal(
     <div className={'menu-layer' + (closing ? ' closing' : '')}>
       <div className="menu-scrim" onClick={close} />
-      <div ref={ref} className="menu" role="menu" aria-label={label} tabIndex={-1} style={pos || { visibility: compact ? 'visible' : 'hidden' }} onKeyDown={onKey}>
+      <div ref={ref} className="menu" role="menu" aria-label={label} tabIndex={-1} style={pos || (compact ? undefined : { opacity: 0 })} onKeyDown={onKey}>
         <MenuCtx.Provider value={close}>{children}</MenuCtx.Provider>
       </div>
     </div>, document.body);

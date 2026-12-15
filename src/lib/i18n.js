@@ -120,6 +120,7 @@ Object.assign(BG, {
   'Réinitialiser': 'Нулирай', 'Démo réinitialisée': 'Демото е нулирано', 'Synchronisation': 'Синхронизиране', 'Jour ': 'Ден ', ' sur ': ' от ', ' en cale': ' в дока',
   'Entrée en cale le ': 'Влизане в дока на ', 'Aller au contenu': 'Към съдържанието', 'Navigation': 'Навигация', 'Navire : ': 'Кораб: ', 'alertes': 'аларми',
   'se connecter': 'вход', 'Plus d’options': 'Още опции', 'Sections': 'Раздели',
+  'Affichage': 'Изглед', 'Jour': 'Ден', 'Nuit': 'Нощ', 'Chantier': 'Обект',
   'DryDock Safety, version bêta. Permis et tests affichés sont des exemples de démonstration.': 'DryDock Safety, бета версия. Показаните разрешителни и тестове са примерни.',
   'Plan photographié et lu par l’IA': 'Сниман план, прочетен от ИИ', 'Ajouter l’exemple L’Atalante': 'Добави примера L’Atalante', 'jour ': 'ден ', 'entrée en cale le ': 'влизане в дока на ',
   'bloqué': 'блокирана', 'bloqués': 'блокирани', 'à régulariser': 'за уреждане', 'à préparer': 'за подготовка', 'prêt': 'готова', 'prêts': 'готови', 'Point à traiter': 'За действие',
@@ -210,6 +211,7 @@ Object.assign(BG, {
   'connectés': 'онлайн', 'connecté': 'онлайн', 'personnes connectées': 'души онлайн', 'personne connectée': 'човек онлайн', 'ponts': 'палуби', 'pont': 'палуба', 'jours': 'дни', 'jour': 'ден',
   'Personne en espace confiné sans test valide': 'Човек в затворено пространство без валиден тест', 'Évacuer': 'Евакуирайте', 'Test gaz en retard': 'Просрочен газов тест',
   'Fire watch absent': 'Няма наблюдател', 'Test gaz à faire': 'Нужен газов тест', 'Par état ': 'По състояние', 'Danger': 'Опасност', 'Entreprise': 'Фирма', 'Rapport journalier': 'Дневен отчет',
+  'État': 'Състояние', 'Test gaz plus valide : faire sortir.': 'Газовият тест вече не е валиден: изведете ги.', 'Part des heures': 'Дял от часовете',
 });
 
 // Bulgarian for the piping & plating 3D module.
@@ -329,6 +331,12 @@ Object.assign(BG, {
   'Zones, permis et montants fictifs, pour essayer avant d’entrer les vraies données.': 'Измислени зони, разрешителни и суми, за да опитате, преди да въведете истинските данни.',
   'Créer le compte administrateur': 'Създай акаунта на администратора',
   'Consultation seule : les entrées et sorties sont pointées par les équipes sur place.': 'Само преглед: влизанията и излизанията се отчитат от екипите на място.',
+});
+
+// Piping module: the model bar, and the systems legend and line list of its side panel.
+Object.assign(BG, {
+  'Modèle': 'Модел', 'Systèmes': 'Системи', 'Lignes': 'Тръбопроводи',
+  'Les 30 premières lignes. Les autres se trouvent par la recherche.': 'Първите 30 тръбопровода. Останалите се намират чрез търсенето.',
 });
 
 export function pick(lang, fr, en) { if (lang === 'en') return en; if (lang === 'bg') return BG[fr] || en; return fr; }

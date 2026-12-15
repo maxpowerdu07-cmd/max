@@ -27,7 +27,8 @@
 .tb-tx { display: flex; flex-direction: column; justify-content: center; gap: 1px; min-width: 0; }
 .tb-val { font-family: var(--font-c); font-size: 16px; line-height: 19px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .tb-meta { font-size: 13px; line-height: 16px; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.tb-vessel { flex: 1 1 auto; }
+/* grows from zero, so a long vessel name is cut short instead of pushing the status to another row */
+.tb-vessel { flex: 1 1 0; }
 .tb-vessel .tb-tx { flex: 1; }
 .tb-vessel svg { color: var(--ink-3); }
 .tb-status { flex: 0 1 auto; max-width: 42vw; margin-left: auto; }
@@ -186,6 +187,10 @@
 .page-sub { font-size: 13.5px; line-height: 18px; color: var(--ink-2); }
 .page-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 button.switch { padding: 0; border: 0; cursor: pointer; }
+/* A segmented control clips what overflows it (styles.css), so its focus ring is drawn inside the cell:
+   blue on paper, paper on the chosen cell filled with ink. */
+.seg button:focus-visible { outline-offset: -3px; }
+.seg button[aria-pressed="true"]:focus-visible { outline-color: var(--paper); }
 
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {

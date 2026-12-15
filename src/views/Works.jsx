@@ -32,7 +32,7 @@ export default function Works() {
   // Column names sit in each table's heading band, over their columns (wide screens only).
   const cols = (
     <span className="wk-cols" aria-hidden="true">
-      <span>{tx('Statut', 'Status')}</span><span>{tx('État', 'State')}</span><span className="r">{tx('En zone', 'Inside')}</span><span />
+      <span>{tx('Statut', 'Status')}</span><span>{tx('État', 'State')}</span><span className="r">{tx('Personnes', 'People')}</span><span />
     </span>);
 
   return (
