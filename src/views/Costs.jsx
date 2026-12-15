@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { AlertTriangle, CheckCircle2, Clock, Download, FileWarning, Flame, HardHat, Package, Pencil, Plus, TrendingUp } from 'lucide-react';
 import { useApp } from '../lib/ctx.js';
 import { ISSUES, zoneTitle } from '../lib/model.js';
 import { fmtDate, fmtHours, fmtMoney, fmtNum, fmtSpan, pick } from '../lib/i18n.js';
-import { Chip, Section } from '../components/ui.jsx';
+import { Chip, Mark, Section } from '../components/ui.jsx';
 
 const HOUR = 3600000;
 
@@ -15,9 +14,20 @@ function NumField({ label, value, unit, canEdit, onCommit, fmt, min = 0, step = 
     <label className="line-edit">
       <span className="k">{label}</span>
       {canEdit
-        ? <input className="v" type="text" inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} aria-label={label + (unit ? ' (' + unit + ')' : '')} step={step} />
+        ? <span className="v-in"><input className="v" type="text" inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} aria-label={label + (unit ? ' (' + unit + ')' : '')} step={step} />{unit && <span className="u" aria-hidden="true">{unit}</span>}</span>
         : <span className="v">{fmt(value)}</span>}
     </label>);
+}
+
+// A thin ruled bar, read like the bar scale of a drawing: a frame with a tick every tenth, the share
+// filled in ink. `mark` draws a datum line across it (where the work should be by now).
+function Scale({ share, label, warn, mark }) {
+  const w = (v) => Math.round(Math.max(0, Math.min(1, v)) * 1000) / 10 + '%';
+  return (
+    <div className={'scale' + (warn ? ' warn' : '')} role="img" aria-label={label}>
+      <i style={{ width: w(share) }} />
+      {mark != null && <b style={{ left: w(mark) }} />}
+    </div>);
 }
 
 export default function Costs() {
@@ -31,6 +41,7 @@ export default function Costs() {
   const timeShare = Math.min(1, S.elapsedDays / S.totalDays);
   const behind = S.completion + 0.05 < timeShare;
   const idleDaily = a.rentals.filter((r) => r.idle).reduce((s, r) => s + r.rental.dayRate, 0);
+  const people = (k) => k + ' ' + tx(k > 1 ? 'personnes' : 'personne', k > 1 ? 'people' : 'person');
 
   return (
     <>
@@ -38,53 +49,56 @@ export default function Costs() {
         <div><h1 className="t-large">{tx('Coûts', 'Costs')}</h1><p className="page-sub">{tx('Ce que coûtent aujourd’hui les arrêts, la cale et le matériel, et comment le réduire.', 'What stoppages, dock time and equipment cost today, and how to cut it.')}</p></div>
       </div>
 
-      <section className="card money-hero" aria-labelledby="money-l">
-        <p className="money-lbl" id="money-l">{tx('Main-d’œuvre exposée à un arrêt', 'Labour at risk of a stoppage')}</p>
-        {cost.standbyRate > 0
-          ? <p className="money-fig">{m(cost.standbyRate)}<small>{tx('/h', '/h')}</small></p>
-          : <p className="money-fig calm">{tx('Aucun travail exposé', 'Nothing at risk')}</p>}
-        <p className="money-text">
-          {cost.standbyRate > 0
-            ? <>{cost.standbyPeople}{tx(' personnes travaillent sur ', ' people are working on ')}{cost.blockers.length}{tx(' travaux non conformes. Régularisez-les avant un contrôle : un poste d’arrêt coûterait ', ' non-compliant works. Sort them out before an inspection: one shift of stoppage would cost ')}<b>{m(cost.perShift)}</b>.</>
-            : tx('Tous les travaux en cours sont conformes : un contrôle ne les arrêterait pas.', 'All works in progress are compliant: an inspection wouldn’t stop them.')}
-        </p>
-      </section>
+      <Section className="cx" title={tx('Main-d’œuvre exposée à un arrêt', 'Labour at risk of a stoppage')}>
+        <div className="card cx-body">
+          <p className={'cx-fig num' + (cost.standbyRate > 0 ? '' : ' calm')}>
+            {cost.standbyRate > 0
+              ? <><Mark kind="warn" large />{m(cost.standbyRate)}<small>{tx('/h', '/h')}</small></>
+              : <><Mark kind="ok" large />{tx('Aucun travail exposé', 'Nothing at risk')}</>}
+          </p>
+          <p className="cx-text">
+            {cost.standbyRate > 0
+              ? <>{cost.standbyPeople}{tx(' personnes travaillent sur ', ' people are working on ')}{cost.blockers.length}{tx(' travaux non conformes. Régularisez-les avant un contrôle : un poste d’arrêt coûterait ', ' non-compliant works. Sort them out before an inspection: one shift of stoppage would cost ')}<b className="num">{m(cost.perShift)}</b>.</>
+              : tx('Tous les travaux en cours sont conformes : un contrôle ne les arrêterait pas.', 'All works in progress are compliant: an inspection wouldn’t stop them.')}
+          </p>
+        </div>
+      </Section>
 
       <Section title={tx('À faire pour économiser', 'Ways to save')} count={a.savings.length} note={tx('Montant économisé par heure (/h) ou par jour (/j), calculé avec les hypothèses en bas de page.', 'Saving per hour (/h) or per day (/day), using the assumptions at the bottom of the page.')}>
-        <div className="group ic">
+        <div className="group">
           {a.savings.length === 0 && <p className="row-empty">{tx('Rien à signaler : aucun travail exposé, aucun fire watch ni matériel inutile.', 'Nothing to flag: no work at risk, no idle fire watch or equipment.')}</p>}
           {a.savings.map((s) => {
-            const amount = <span className="row-val">{m(s.amount)}<small>{short(s.unit)}</small></span>;
+            const amount = <span className="row-val cs-amt">{m(s.amount)}<small>{short(s.unit)}</small></span>;
             if (s.kind === 'blocker') {
               const sev = s.issues.reduce((x, i) => Math.max(x, i.sev), 0);
               return (
-                <button key={s.id} type="button" className="row" onClick={() => openZone(s.zone.id)}>
-                  <span className={'tile-ic ' + (sev >= 2 ? 'tone-danger' : 'tone-warn')} aria-hidden="true">{sev >= 2 ? <AlertTriangle size={16} /> : <FileWarning size={16} />}</span>
+                <button key={s.id} type="button" className="row cs-row" onClick={() => openZone(s.zone.id)}>
+                  <Mark kind={sev >= 2 ? 'stop' : 'warn'} />
                   <span className="row-main"><span className="row-title">{tx('Régulariser : ', 'Sort out: ')}{zoneTitle(s.zone, lang)}</span><span className="row-sub">{s.issues.map((i) => pick(lang, ISSUES[i.code].sfr, ISSUES[i.code].sen)).join(', ')}, {s.people} {tx('personnes', 'people')}</span></span>
-                  <span className="row-trail">{amount}</span>
+                  <span className="cs-act" />{amount}
                 </button>);
             }
             if (s.kind === 'expiry') {
               return (
-                <button key={s.id} type="button" className="row" onClick={() => openZone(s.zone.id)}>
-                  <span className="tile-ic tone-warn" aria-hidden="true"><Clock size={16} /></span>
+                <button key={s.id} type="button" className="row cs-row" onClick={() => openZone(s.zone.id)}>
+                  <Mark kind="warn" />
                   <span className="row-main"><span className="row-title">{s.deadline.kind === 'gas' ? tx('Refaire le test gaz : ', 'Redo the gas test: ') : tx('Renouveler le permis : ', 'Renew the permit: ')}{zoneTitle(s.zone, lang)}</span><span className="row-sub">{tx('Expire dans ', 'Expires in ')}{fmtSpan(s.deadline.ts - a.now, lang)}, {s.people} {tx('personnes', 'people')}</span></span>
-                  <span className="row-trail">{amount}</span>
+                  <span className="cs-act" />{amount}
                 </button>);
             }
             if (s.kind === 'fw') {
               return (
-                <div key={s.id} className="row">
-                  <span className="tile-ic tone-info" aria-hidden="true"><Flame size={16} /></span>
+                <div key={s.id} className="row cs-row">
+                  <Mark kind="done" />
                   <span className="row-main"><span className="row-title">{tx('Libérer ', 'Release ')}{s.fw.name}</span><span className="row-sub">{s.zone ? tx('Veille terminée sur ', 'Watch complete on ') + zoneTitle(s.zone, lang) + (s.overMs > 60000 ? tx(' depuis ', ' for ') + fmtSpan(s.overMs, lang) : '') : tx('Sa zone a été supprimée', 'Their zone was deleted')}</span></span>
-                  <span className="row-trail">{amount}{canEdit && <button type="button" className="btn sm" onClick={() => actions.fwRelease(s.fw.id)}>{tx('Libérer', 'Release')}</button>}</span>
+                  <span className="cs-act">{canEdit && <button type="button" className="btn sm" onClick={() => actions.fwRelease(s.fw.id)}>{tx('Libérer', 'Release')}</button>}</span>{amount}
                 </div>);
             }
             return (
-              <div key={s.id} className="row">
-                <span className="tile-ic tone-warn" aria-hidden="true"><Package size={16} /></span>
+              <div key={s.id} className="row cs-row">
+                <Mark kind="done" />
                 <span className="row-main"><span className="row-title">{tx('Restituer : ', 'Return: ')}{s.rental.name}</span><span className="row-sub">{s.why === 'gone' ? tx('Ses travaux ont été supprimés', 'Its work was deleted') : tx('Travaux terminés : ', 'Work finished: ') + zoneTitle(s.zone, lang) + (s.idleMs > HOUR ? tx(', inactif depuis ', ', idle for ') + fmtSpan(s.idleMs, lang) : '')}</span></span>
-                <span className="row-trail">{amount}{canEdit && <button type="button" className="btn sm" onClick={() => actions.rentalReturn(s.rental.id)}>{tx('Restituer', 'Return')}</button>}</span>
+                <span className="cs-act">{canEdit && <button type="button" className="btn sm" onClick={() => actions.rentalReturn(s.rental.id)}>{tx('Restituer', 'Return')}</button>}</span>{amount}
               </div>);
           })}
         </div>
@@ -95,45 +109,45 @@ export default function Costs() {
           <Section title={tx('Jours de cale', 'Dock days')}>
             <div className="card dock">
               <div className="dock-top">
-                <p className="dock-day">{S.started ? <>{tx('Jour ', 'Day ')}{S.dayNo} <small>{tx('sur ', 'of ')}{S.calDays}</small></> : <>{tx('Entrée le ', 'Docking ')}{fmtDate(S.dockIn, lang, { day: 'numeric', month: 'short' })}</>}</p>
-                <p className="t-foot dim">{tx('Sortie prévue le ', 'Undocking ')}{fmtDate(S.undock, lang, { day: 'numeric', month: 'short' })}</p>
+                <p className="dock-day num">{S.started ? <>{tx('Jour ', 'Day ')}{S.dayNo} <small>{tx('sur ', 'of ')}{S.calDays}</small></> : <>{tx('Entrée le ', 'Docking ')}{fmtDate(S.dockIn, lang, { day: 'numeric', month: 'short' })}</>}</p>
+                <p className="dock-end">{tx('Sortie prévue le ', 'Undocking ')}{fmtDate(S.undock, lang, { day: 'numeric', month: 'short' })}</p>
               </div>
               <div className="meters">
                 <div className="meter-row">
-                  <div className="hd"><span>{tx('Temps de cale écoulé', 'Dock time used')}</span><b>{pct(timeShare)}</b></div>
-                  <div className="meter" role="img" aria-label={tx('Temps de cale écoulé : ', 'Dock time used: ') + pct(timeShare)}><i style={{ width: pct(timeShare).replace(' ', '') }} /></div>
+                  <div className="hd"><span>{tx('Temps de cale écoulé', 'Dock time used')}</span><b className="num">{pct(timeShare)}</b></div>
+                  <Scale share={timeShare} label={tx('Temps de cale écoulé : ', 'Dock time used: ') + pct(timeShare)} />
                 </div>
                 <div className="meter-row">
-                  <div className="hd"><span>{tx('Travaux réalisés', 'Work completed')}</span><b>{pct(S.completion)}</b></div>
-                  <div className={'meter' + (behind ? ' warn' : '')} role="img" aria-label={tx('Travaux réalisés : ', 'Work completed: ') + pct(S.completion)}><i style={{ width: pct(S.completion).replace(' ', '') }} /></div>
+                  <div className="hd"><span>{behind && <Mark kind="warn" />}{tx('Travaux réalisés', 'Work completed')}</span><b className="num">{pct(S.completion)}</b></div>
+                  <Scale share={S.completion} warn={behind} mark={S.started ? timeShare : null} label={tx('Travaux réalisés : ', 'Work completed: ') + pct(S.completion)} />
                 </div>
               </div>
               {S.delayDays > 0 ? (
-                <div className="dock-note warn"><TrendingUp size={18} aria-hidden="true" /><div>
-                  {tx('Au rythme actuel, sortie le ', 'At the current pace, undocking on ')}{fmtDate(S.projectedUndock, lang, { day: 'numeric', month: 'short' })}{tx(' : ', ': ')}{fmtNum(S.delayDays, lang, 1)}{S.delayDays > 1 ? tx(' jours de retard, soit ', ' days late, or ') : tx(' jour de retard, soit ', ' day late, or ')}<b>{m(S.delayCost)}</b>{tx(' de cale en plus.', ' of extra dock time.')}
+                <div className="dock-note warn"><Mark kind="warn" /><div>
+                  {tx('Au rythme actuel, sortie le ', 'At the current pace, undocking on ')}{fmtDate(S.projectedUndock, lang, { day: 'numeric', month: 'short' })}{tx(' : ', ': ')}{fmtNum(S.delayDays, lang, 1)}{S.delayDays > 1 ? tx(' jours de retard, soit ', ' days late, or ') : tx(' jour de retard, soit ', ' day late, or ')}<b className="num">{m(S.delayCost)}</b>{tx(' de cale en plus.', ' of extra dock time.')}
                   <small>{tx('Projection : jours écoulés divisés par la part des travaux réalisée. Terminer un travail la rapproche.', 'Projection: days used divided by the share of work done. Finishing a work brings it closer.')}</small>
                 </div></div>
               ) : (
-                <div className="dock-note ok"><CheckCircle2 size={18} aria-hidden="true" /><div>{tx('Au rythme actuel, la sortie prévue est tenue.', 'At the current pace, the planned undocking holds.')}<small>{tx('Une journée de cale coûte ', 'A day in dock costs ')}{m(C.dockDay)}.</small></div></div>
+                <div className="dock-note ok"><Mark kind="ok" /><div>{tx('Au rythme actuel, la sortie prévue est tenue.', 'At the current pace, the planned undocking holds.')}<small>{tx('Une journée de cale coûte ', 'A day in dock costs ')}{m(C.dockDay)}.</small></div></div>
               )}
-              {canEdit && <button type="button" className="btn sm" style={{ marginTop: 12 }} onClick={() => openSheet({ kind: 'vessel' })}><Pencil size={14} aria-hidden="true" />{tx('Modifier les dates', 'Edit dates')}</button>}
+              {canEdit && <div className="dock-act"><button type="button" className="btn sm" onClick={() => openSheet({ kind: 'vessel' })}>{tx('Modifier les dates', 'Edit dates')}</button></div>}
             </div>
           </Section>
 
           <Section title={tx('Matériel en location', 'Hired equipment')} count={a.rentals.length}
-            action={canEdit ? <button type="button" className="btn sm" onClick={() => openSheet({ kind: 'rental' })}><Plus size={15} aria-hidden="true" />{tx('Ajouter', 'Add')}</button> : null}
+            action={canEdit ? <button type="button" className="btn sm" onClick={() => openSheet({ kind: 'rental' })}>{tx('Ajouter', 'Add')}</button> : null}
             note={a.rentals.length ? m(cost.rentalDaily) + per('d') + (idleDaily ? tx(', dont ', ', of which ') + m(idleDaily) + tx(' pour du matériel inactif.', ' for idle equipment.') : '.') : null}>
-            <div className="group ic">
+            <div className="group">
               {a.rentals.length === 0 && <p className="row-empty">{tx('Aucun matériel en location suivi.', 'No hired equipment tracked.')}</p>}
               {a.rentals.map((r) => (
-                <div key={r.rental.id} className="row">
-                  <span className={'tile-ic' + (r.idle ? ' tone-warn' : '')} aria-hidden="true"><Package size={16} /></span>
+                <div key={r.rental.id} className="row cs-row rent">
                   <span className="row-main">
                     <span className="row-title">{r.rental.name}</span>
                     <span className="row-sub">{r.zone ? zoneTitle(r.zone, lang) : tx('Sans travaux associés', 'No linked work')}, {r.days} {tx(r.days > 1 ? 'jours' : 'jour', r.days > 1 ? 'days' : 'day')} × {m(r.rental.dayRate)}</span>
-                    {r.idle && <span style={{ marginTop: 4 }}><Chip tone="warn">{tx('Inactif', 'Idle')}</Chip></span>}
                   </span>
-                  <span className="row-trail"><span className="row-val">{m(r.cost)}</span>{canEdit && <button type="button" className="btn sm" onClick={() => actions.rentalReturn(r.rental.id)}>{tx('Restituer', 'Return')}</button>}</span>
+                  <span className="cs-tag">{r.idle && <Chip tone="warn">{tx('Inactif', 'Idle')}</Chip>}</span>
+                  <span className="cs-act">{canEdit && <button type="button" className="btn sm" onClick={() => actions.rentalReturn(r.rental.id)}>{tx('Restituer', 'Return')}</button>}</span>
+                  <span className="row-val cs-amt">{m(r.cost)}</span>
                 </div>))}
             </div>
           </Section>
@@ -141,30 +155,46 @@ export default function Costs() {
 
         <div className="col">
           <Section title={tx('Heures pointées aujourd’hui', 'Hours booked today')}
-            action={<button type="button" className="btn sm" onClick={actions.exportTimesheet}><Download size={15} aria-hidden="true" />{tx('Exporter', 'Export')}</button>}
+            action={<button type="button" className="btn sm" onClick={actions.exportTimesheet}>{tx('Exporter', 'Export')}</button>}
             note={tx('Calculées à partir des entrées et sorties de zone et des postes de fire watch. L’export CSV s’ouvre dans un tableur pour la facturation.', 'Built from zone check-ins and fire watch posts. The CSV export opens in a spreadsheet for invoicing.')}>
             <div className="group">
-              <div className="bars">
-                {T.companies.length === 0 && T.fwMs === 0 && <p className="hint">{tx('Aucune heure pointée aujourd’hui.', 'No hours booked today.')}</p>}
-                {T.companies.map((c) => (
-                  <div key={c.company || '_'} className="bar-row">
-                    <span className="tile-ic" aria-hidden="true"><HardHat size={16} /></span>
-                    <span className="row-main"><span className="row-title">{c.company || tx('Sans entreprise', 'No company')}</span><span className="row-sub">{c.people} {tx(c.people > 1 ? 'personnes' : 'personne', c.people > 1 ? 'people' : 'person')}, {m(c.cost)}</span></span>
-                    <span className="amt">{fmtHours(c.ms, lang)}</span>
-                    <span className="bar-track" aria-hidden="true"><span className="bar-fill" style={{ display: 'block', width: (c.ms / maxMs * 100) + '%' }} /></span>
-                  </div>))}
-                {T.fwMs > 0 && (
-                  <div className="bar-row">
-                    <span className="tile-ic" aria-hidden="true"><Flame size={16} /></span>
-                    <span className="row-main"><span className="row-title">Fire watch</span><span className="row-sub">{T.fwPeople} {tx(T.fwPeople > 1 ? 'personnes' : 'personne', T.fwPeople > 1 ? 'people' : 'person')}, {m(T.fwCost)}</span></span>
-                    <span className="amt">{fmtHours(T.fwMs, lang)}</span>
-                    <span className="bar-track" aria-hidden="true"><span className="bar-fill" style={{ display: 'block', width: (T.fwMs / maxMs * 100) + '%' }} /></span>
-                  </div>)}
-              </div>
-              <div className="row" style={{ borderTop: '.5px solid var(--sep)' }}>
-                <span className="row-main"><span className="row-title" style={{ fontWeight: 600 }}>{tx('Total', 'Total')}</span></span>
-                <span className="row-trail"><span className="row-val">{fmtHours(T.totalMs, lang)}</span><span className="row-val">{m(T.totalCost)}</span></span>
-              </div>
+              {T.companies.length === 0 && T.fwMs === 0
+                ? <p className="row-empty">{tx('Aucune heure pointée aujourd’hui.', 'No hours booked today.')}</p>
+                : (
+                  <table className="tbl hours">
+                    <thead><tr>
+                      <th scope="col">{tx('Entreprise', 'Company')}</th>
+                      <th scope="col" className="r wide">{tx('Personnes', 'People')}</th>
+                      <th scope="col" className="r wide">{tx('Coût', 'Cost')}</th>
+                      <th scope="col" className="r">{tx('Heures', 'Hours')}</th>
+                      <th scope="col" className="bar-c"><span className="sr">{tx('Part des heures', 'Share of hours')}</span></th>
+                    </tr></thead>
+                    <tbody>
+                      {T.companies.map((c) => (
+                        <tr key={c.company || '_'}>
+                          <th scope="row">{c.company || tx('Sans entreprise', 'No company')}<small className="narrow">{people(c.people)}, {m(c.cost)}</small></th>
+                          <td className="r wide num">{c.people}</td>
+                          <td className="r wide num">{m(c.cost)}</td>
+                          <td className="r num strong">{fmtHours(c.ms, lang)}</td>
+                          <td className="bar-c"><span className="hbar" aria-hidden="true"><i style={{ width: (c.ms / maxMs * 100) + '%' }} /></span></td>
+                        </tr>))}
+                      {T.fwMs > 0 && (
+                        <tr>
+                          <th scope="row">Fire watch<small className="narrow">{people(T.fwPeople)}, {m(T.fwCost)}</small></th>
+                          <td className="r wide num">{T.fwPeople}</td>
+                          <td className="r wide num">{m(T.fwCost)}</td>
+                          <td className="r num strong">{fmtHours(T.fwMs, lang)}</td>
+                          <td className="bar-c"><span className="hbar" aria-hidden="true"><i style={{ width: (T.fwMs / maxMs * 100) + '%' }} /></span></td>
+                        </tr>)}
+                    </tbody>
+                    <tfoot><tr>
+                      <th scope="row">{tx('Total', 'Total')}<small className="narrow">{m(T.totalCost)}</small></th>
+                      <td className="r wide" />
+                      <td className="r wide num">{m(T.totalCost)}</td>
+                      <td className="r num strong">{fmtHours(T.totalMs, lang)}</td>
+                      <td className="bar-c" />
+                    </tr></tfoot>
+                  </table>)}
             </div>
           </Section>
 

@@ -1,24 +1,63 @@
-/* Before the app with a site server: connect, set up, sign in. */
+/* Before the app with a site server: connect, set up, sign in, server unreachable, loading.
+   One sign-in sheet on the desk, ruled like a title block: a heavy ink rule on top, then the mark and
+   the language, the title, the server's address, the form, and the actions, each in its own ruled row. */
 
-/* ---------- With a site server: before the app, accounts, journal, who is connected ---------- */
-.gate { min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: calc(24px + var(--safe-t)) calc(16px + var(--safe-r)) calc(24px + var(--safe-b)) calc(16px + var(--safe-l)); background: var(--bg); }
-.gate-card { width: 100%; max-width: 460px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); }
-.gate-head { display: flex; align-items: center; gap: 9px; min-height: 48px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--line); background: var(--panel-2); }
-.gate-head svg { color: var(--ink); flex: none; }
-.gate-brand { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.gate-head .seg button { height: 28px; padding: 0 9px; font-size: 13px; }
-.gate-body { padding: 18px 16px 20px; }
-.gate-title { margin: 0 0 4px; font-family: var(--font-c); font-size: 22px; line-height: 28px; font-weight: 600; overflow-wrap: anywhere; }
-.gate-text { margin: 0 0 16px; font-size: 14px; line-height: 20px; color: var(--ink-2); max-width: 60ch; }
-.gate-note { margin-bottom: 14px; }
-.gate-submit { margin-top: 18px; }
-.gate-hint { margin-top: 12px; }
-.gate-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.gate-addr { color: var(--ink); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.gate-alt { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--grid); font-size: 13px; }
-.gate-link { flex: none; min-height: 32px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.gate-wait { display: flex; align-items: center; gap: 10px; color: var(--ink-2); font-size: 14px; }
-.check-row { display: flex; align-items: flex-start; gap: 10px; margin-top: 14px; font-size: var(--fs-body); line-height: 20px; cursor: pointer; }
-.check-row input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--accent); }
-.check-row small { display: block; margin-top: 1px; font-size: 13px; line-height: 17px; color: var(--ink-3); }
+.gate { min-height: 100vh; min-height: 100dvh; display: grid; justify-items: center; align-content: start; padding: calc(clamp(16px, 9vh, 88px) + var(--safe-t)) calc(12px + var(--safe-r)) calc(32px + var(--safe-b)) calc(12px + var(--safe-l)); background: var(--desk); }
+.gate-sheet { width: 100%; max-width: 480px; background: var(--paper); border: 1px solid var(--rule-2); border-top: 2px solid var(--ink); }
+
+/* head row: the mark and the name, the language on the right */
+.gate-head { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--rule); color: var(--ink); }
+.gate-brand { flex: 1; min-width: 0; font-family: var(--font-c); font-size: 18px; line-height: 22px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gate-lang button { height: 30px; padding: 0 10px; font-size: 14px; }
+
+/* title row: the site's name with its field name, or what the screen is for */
+.gate-title-cell { padding: 14px 20px 13px; border-bottom: 1px solid var(--rule); }
+.gate-title { font-family: var(--font-c); font-size: 26px; line-height: 30px; font-weight: 700; overflow-wrap: anywhere; }
+.gate-key { display: block; font-size: 13px; line-height: 17px; font-weight: 600; color: var(--ink-3); }
+.gate-title-cell .gate-key { margin-bottom: 2px; }
+
+/* address row: a fact cell, and on the installed app the way to change it */
+.gate-cell { display: flex; align-items: center; justify-content: space-between; gap: 4px 16px; flex-wrap: wrap; min-height: 52px; padding: 8px 20px; border-bottom: 1px solid var(--rule); background: var(--paper-2); }
+.gate-fact { display: flex; flex-direction: column; min-width: 0; }
+.gate-addr { color: var(--ink); font-size: 15px; line-height: 20px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.gate-text .gate-addr { font-size: inherit; line-height: inherit; font-weight: 600; }
+.gate-link { flex: none; min-height: 32px; padding: 0; border: 0; background: none; color: var(--sel-ink); font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* a notice before the form: a yellow row with the warning triangle */
+.gate-note { display: flex; align-items: center; gap: 10px; padding: 10px 20px; border-bottom: 1px solid var(--rule); background: var(--yellow-soft); color: var(--ink); font-size: 14.5px; line-height: 20px; font-weight: 600; }
+.gate-note .mk { width: 16px; height: 16px; }
+
+/* the form, then the actions in the last row */
+.gate-body { padding: 16px 20px 20px; }
+.gate-text { margin: 0 0 16px; font-size: 15px; line-height: 21px; color: var(--ink-2); max-width: 60ch; }
+.gate-body > .gate-text:last-child { margin-bottom: 0; }
+.gate-body .field-row { margin-top: 14px; }
+.gate-body .field-row + .field { margin-top: 14px; }
+.gate-err { margin-top: 10px; }
+.gate-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 14px 20px 16px; border-top: 1px solid var(--rule); }
+.gate-actions .hint { flex: 1 0 100%; margin-top: 2px; }
+.gate-actions .btn.block { flex: 1 0 100%; }
+
+/* a check box with its explanation; the whole row is the target */
+.check-row { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; margin-top: 14px; font-size: var(--fs-body); line-height: 20px; cursor: pointer; }
+.check-row input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--sel); }
+.check-row small { display: block; margin-top: 2px; font-size: 13.5px; line-height: 18px; color: var(--ink-3); }
+
+/* Nothing to show yet: one quiet line, which appears only if the wait lasts. */
+.gate-quiet { min-height: 100vh; min-height: 100dvh; padding: calc(16px + var(--safe-t)) calc(16px + var(--safe-r)) 16px calc(16px + var(--safe-l)); background: var(--desk); }
+.gate-quiet p { font-size: 14px; line-height: 20px; color: var(--ink-3); animation: gate-show 0s linear 400ms both; }
+@keyframes gate-show { from { visibility: hidden; } to { visibility: visible; } }
+
+@media (min-width: 900px) {
+  /* a sign-in form gets comfortable fields on a wide screen too */
+  .gate { --ctl-h: 40px; }
+  .gate .btn { font-size: 15px; }
+}
+@media (max-width: 519px) {
+  .gate-body .field-row { grid-template-columns: 1fr; gap: 14px; }
+  .gate-title-cell, .gate-body, .gate-actions, .gate-cell, .gate-note { padding-left: 16px; padding-right: 16px; }
+  .gate-link { min-height: 44px; }
+}
+
+/* A read-only value shown in place of a field (zone sheet). */
 .input.ro { display: flex; align-items: center; color: var(--ink-2); background: transparent; }

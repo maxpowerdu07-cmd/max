@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BookText, ChevronsUpDown, ClipboardList, Coins, DatabaseBackup, Ellipsis, HardHat, KeyRound, LayoutDashboard, Lock, LockOpen, LogIn, LogOut, Map as MapIcon, Pencil, Plus, RotateCcw, Ship as ShipIcon, Trash2, UserCog, UserRound, Users } from 'lucide-react';
+import { ChevronsUpDown, Coins, Ellipsis, HardHat, LayoutDashboard, Map as MapIcon, Users } from 'lucide-react';
 import { AppCtx } from './lib/ctx.js';
 import { fmtDate, fmtTime, mkTx, toLocalInput } from './lib/i18n.js';
 import { AI_FALLBACK, COORD_CODE, HAZARDS, PENDING_KEY, PRESENCE_KEY, SHARED_KEY, analyze, makeAtalante, makeBlankShip, makeExampleShip, normalize, timesheetLines, uid } from './lib/model.js';
@@ -7,9 +7,9 @@ import { ActionError, applyAction, findZone, may, newActionId } from './lib/acti
 import { ApiError, fetchBackup, fetchImage, health, isDesktop, loadServer, loadSession, request, saveServer, saveSession, uploadImage } from './lib/api.js';
 import { createLink } from './lib/sync.js';
 import { kvGet, kvSet } from './lib/idb.js';
-import { analysePlan, prefersReducedMotion, readImage, saveFile, warmCapabilities } from './lib/platform.js';
-import { BrandMark, ConfirmSheet, Menu, MenuItem, MenuLabel, MenuSep, Segmented } from './components/ui.jsx';
-import Intro from './components/Intro.jsx';
+import { analysePlan, readImage, saveFile, warmCapabilities } from './lib/platform.js';
+import { applyPalette, usePalette } from './lib/palette.js';
+import { BrandMark, ConfirmSheet, Mark, Menu, MenuItem, MenuLabel, MenuSep, Segmented } from './components/ui.jsx';
 import AlarmBar from './components/AlarmBar.jsx';
 import Gate from './components/Gate.jsx';
 import { AccountsSheet, JournalSheet, PasswordSheet, roleName } from './components/Admin.jsx';
@@ -21,6 +21,8 @@ import Crew from './views/Crew.jsx';
 import Costs from './views/Costs.jsx';
 
 const HOUR = 3600000;
+// The sections. The rail of a wide screen lists them as words, like the index of a document; the tab
+// bar of a phone keeps a pictogram over each word, as that is where a thumb looks for them.
 const TABS = [
   { key: 'overview', fr: 'Aperçu', en: 'Summary', Icon: LayoutDashboard },
   { key: 'plan', fr: 'Plan', en: 'Plan', Icon: MapIcon },
@@ -34,6 +36,8 @@ const STALE_DEMO = 6 * HOUR;
 // The single-file build published on claude.ai has no server behind it: it is always the demo.
 const ARTIFACT = import.meta.env.MODE === 'artifact';
 const LANGS = [{ value: 'bi', label: 'FR', title: 'Français, consignes de sécurité aussi en anglais' }, { value: 'en', label: 'EN', title: 'English' }, { value: 'bg', label: 'БГ', title: 'Български' }];
+// The language of the page for screen readers, hyphenation and the Bulgarian letterforms of Sofia Sans.
+const HTML_LANG = { bi: 'fr', en: 'en', bg: 'bg' };
 
 const readHash = () => { try { const h = window.location.hash.slice(1); return TAB_KEYS.includes(h) ? h : 'overview'; } catch (e) { return 'overview'; } };
 const readLang = () => { try { const v = localStorage.getItem(LANG_KEY); if (v === 'bi' || v === 'en' || v === 'bg') return v; } catch (e) {} return 'bi'; };
@@ -76,14 +80,13 @@ export default function App() {
   const [netOnline, setNetOnline] = useState(true);
   const [pending, setPending] = useState([]);
   const [tick, setTick] = useState(0);
-  const [intro, setIntro] = useState(true);
-  const [introOut, setIntroOut] = useState(false);
   const [sheet, setSheet] = useState(null);
   const [menu, setMenu] = useState(null);
   const [confirm, setConfirm] = useState(null);
   const [toast, setToast] = useState(null);
 
   const tx = useMemo(() => mkTx(lang), [lang]);
+  const palette = usePalette();
   const server = mode === 'server';
   // Who makes the changes: the signed-in account, or in the demo the coordination code (or nobody).
   const user = server && session ? session.me : { id: 'demo', name: '', role: role === 'coordinator' ? 'coordinator' : 'guest', company: '' };
@@ -113,7 +116,6 @@ export default function App() {
   const upload = useRef(null);
   const planInput = useRef(null), aiInput = useRef(null), docInput = useRef(null);
   const flushing = useRef(false);
-  const introStart = useRef(Date.now());
   const toastTimer = useRef(null);
   const aiAbort = useRef(null);
   const booted = useRef(false);
@@ -137,6 +139,7 @@ export default function App() {
     return () => window.removeEventListener('hashchange', f);
   }, []);
   function setLang(v) { setLangState(v); try { localStorage.setItem(LANG_KEY, v); } catch (e) {} }
+  useEffect(() => { document.documentElement.lang = HTML_LANG[lang] || 'fr'; }, [lang]);
   function setDeckId(id) { setDeckIdState(id); setZoneId(null); }
   function selectShip(id) { setActiveId(id); setDeckIdState(null); setZoneId(null); }
   function openZone(zid) {
@@ -377,23 +380,6 @@ export default function App() {
       }
     } finally { flushing.current = false; }
   }
-
-  // Launch animation: hold for the wordmark (and up to 4 s for the data), then let the app fade in.
-  // Any tap or key skips it.
-  const settled = loaded || !!(gate && gate.kind !== 'wait');
-  useEffect(() => {
-    if (introOut) return undefined;
-    if (prefersReducedMotion()) { setIntroOut(true); return undefined; }
-    const t = setTimeout(() => setIntroOut(true), Math.max(0, (settled ? 1550 : 4000) - (Date.now() - introStart.current)));
-    const skip = () => setIntroOut(true);
-    window.addEventListener('pointerdown', skip, { once: true }); window.addEventListener('keydown', skip, { once: true });
-    return () => { clearTimeout(t); window.removeEventListener('pointerdown', skip); window.removeEventListener('keydown', skip); };
-  }, [settled, introOut]);
-  useEffect(() => {
-    if (!introOut) return undefined;
-    const t = setTimeout(() => setIntro(false), prefersReducedMotion() ? 0 : 440);
-    return () => clearTimeout(t);
-  }, [introOut]);
 
   // ---------- changes ----------
   function markEdit() { lastEditTs.current = Date.now(); meta.current.edited = true; }
@@ -656,10 +642,11 @@ export default function App() {
   const ctx = { ships, ship, a, lang, tx, canEdit, can, mode, user, session, presence, connected, synced, online, pending, deck, zoneId, setZoneId, setDeckId, focusZone, planMode, setPlanMode, tab, go, openZone,
     notify, askConfirm, actions, openSheet: setSheet, openLogin, loadDoc, findZone: (zid) => findZone(shipRef.current, zid), call, refreshMe };
 
-  const introHold = intro && !introOut;
   const syncing = server ? waiting > 0 : !synced;
   const statusText = connected ? (syncing ? tx('Synchronisation', 'Syncing') : tx('En direct', 'Live')) : tx('Hors-ligne', 'Offline');
-  const dotClass = 'live-dot' + (!connected ? ' off' : syncing ? ' sync' : '');
+  // The link in the shape of a sign: a disc while live, the warning triangle while changes are on their
+  // way, a hollow circle when offline.
+  const statusMark = !connected ? 'idle' : syncing ? 'warn' : 'live';
   const roleText = server ? roleName(user, tx) : canEdit ? tx('Coordination', 'Coordination') : tx('Lecture seule', 'View only');
   const isAdmin = server && user.role === 'admin', isCoord = server && (user.role === 'admin' || user.role === 'coordinator');
   const S = a ? a.schedule : null;
@@ -672,42 +659,41 @@ export default function App() {
 
   return (
     <AppCtx.Provider value={ctx}>
-      {intro && <Intro out={introOut} />}
       {gate && !loaded ? (
         <Gate kind={gate.kind} base={gate.base} site={gate.site} note={gate.note} lang={lang} setLang={setLang} langs={LANGS} tx={tx}
           offline={server && linkStatus === 'offline'} onSession={onSession} onConnect={connectTo}
           onChangeServer={() => setGate({ kind: 'connect', base: gate.base })} onRetry={() => boot(gate.base)} onSignOut={server ? signOut : null} />
       ) : (
-        <div className="app" data-hold={introHold ? 'true' : 'false'}>
+        <div className="app">
           <a className="skip" href="#main">{tx('Aller au contenu', 'Skip to content')}</a>
           <input ref={planInput} type="file" accept="image/*" onChange={onPlanFile} hidden />
           <input ref={aiInput} type="file" accept="image/*" onChange={onAiFile} hidden />
           <input ref={docInput} type="file" accept="image/*" onChange={onDocFile} hidden />
           <div className={'shell' + (a && a.alerts.length ? ' has-alarms' : '')}>
+            {/* The top bar is a strip of ruled cells, like the title block of a drawing: the mark, the
+                vessel, the alarm strip, the link and the role, and the other options. */}
             <header className="topbar">
-              <div className="brand"><BrandMark size={22} /><span className="brand-name">DryDock Safety</span></div>
+              <div className="tb-brand"><BrandMark size={22} /><span className="tb-name">DryDock Safety</span></div>
               {ship && (
-                <button type="button" className="vessel-btn" aria-haspopup="menu" aria-label={tx('Navire : ', 'Vessel: ') + ship.name + ', ' + dayText} onClick={(e) => openMenu('vessel', e)}>
-                  <span className="tx"><span className="nm">{ship.name}</span><span className="mt">{dayText}</span></span>
-                  <ChevronsUpDown size={15} aria-hidden="true" />
+                <button type="button" className="tb-cell tb-vessel" aria-haspopup="menu" aria-label={tx('Navire : ', 'Vessel: ') + ship.name + ', ' + dayText} onClick={(e) => openMenu('vessel', e)}>
+                  <span className="tb-tx"><span className="tb-val">{ship.name}</span><span className="tb-meta">{dayText}</span></span>
+                  <ChevronsUpDown size={14} aria-hidden="true" />
                 </button>)}
               {ship && a && <AlarmBar alerts={a.alerts} lang={lang} tx={tx} onOpen={openZone} onAll={() => go('overview')} />}
-              <div className="topbar-end">
-                <button type="button" className="status-pill" onClick={(e) => (server || canEdit ? openMenu('more', e) : openLogin())}
-                  aria-label={statusText + ', ' + roleText + (server ? ', ' + user.name : canEdit ? '' : ', ' + tx('se connecter', 'sign in'))}>
-                  <span className={dotClass} aria-hidden="true" />{statusText}
-                  {pending.length > 0 && <span className="cnt">{pending.length}</span>}
-                  <span className="sep" aria-hidden="true" />
-                  <span className="role">{server ? <UserRound size={14} aria-hidden="true" /> : canEdit ? <LockOpen size={14} aria-hidden="true" /> : <Lock size={14} aria-hidden="true" />}<span className="role-t">{roleText}</span></span>
-                </button>
-                <button type="button" className="icon-btn" aria-label={tx('Plus d’options', 'More options')} aria-haspopup="menu" onClick={(e) => openMenu('more', e)}><Ellipsis size={18} strokeWidth={2.2} aria-hidden="true" /></button>
-              </div>
+              <button type="button" className="tb-cell tb-status" onClick={(e) => (server || canEdit ? openMenu('more', e) : openLogin())}
+                aria-label={statusText + ', ' + roleText + (server ? ', ' + user.name : canEdit ? '' : ', ' + tx('se connecter', 'sign in'))}>
+                <span className="tb-tx">
+                  <span className="tb-val"><Mark kind={statusMark} /><span className="tb-word">{statusText}</span>{pending.length > 0 && <span className="tb-cnt">{pending.length}</span>}</span>
+                  <span className="tb-meta">{roleText}</span>
+                </span>
+              </button>
+              <button type="button" className="tb-cell tb-more" aria-label={tx('Plus d’options', 'More options')} aria-haspopup="menu" onClick={(e) => openMenu('more', e)}><Ellipsis size={18} strokeWidth={2.2} aria-hidden="true" /></button>
             </header>
             <nav className="rail" aria-label={tx('Navigation', 'Navigation')}>
-              {TABS.map(({ key, Icon, ...t }) => (
-                <button key={key} type="button" className="rail-item" aria-current={tab === key ? 'page' : undefined} onClick={() => go(key)}>
-                  <Icon size={20} strokeWidth={tab === key ? 2.2 : 1.9} aria-hidden="true" /><span>{tabLabel(t)}</span>
-                  {key === 'overview' && a && a.alertCount > 0 && <span className="badge" aria-label={a.alertCount + ' ' + tx('alertes', 'alerts')}>{a.alertCount}</span>}
+              {TABS.map((t) => (
+                <button key={t.key} type="button" className="rail-item" aria-current={tab === t.key ? 'page' : undefined} onClick={() => go(t.key)}>
+                  <span className="rail-t">{tabLabel(t)}</span>
+                  {t.key === 'overview' && a && a.alertCount > 0 && <span className="badge" aria-label={a.alertCount + ' ' + tx('alertes', 'alerts')}>{a.alertCount}</span>}
                 </button>))}
             </nav>
             <main id="main" className="page" tabIndex={-1}>{view}</main>
@@ -719,7 +705,7 @@ export default function App() {
             <nav className="tabbar" aria-label={tx('Sections', 'Sections')}>
               {TABS.map(({ key, Icon, ...t }) => { const on = tab === key; return (
                 <button key={key} type="button" aria-current={on ? 'page' : undefined} onClick={() => go(key)}>
-                  <span className="ico"><Icon size={23} strokeWidth={on ? 2.3 : 1.9} aria-hidden="true" />{key === 'overview' && a && a.alertCount > 0 && <span className="badge" aria-label={a.alertCount + ' ' + tx('alertes', 'alerts')}>{a.alertCount}</span>}</span>
+                  <span className="ico"><Icon size={22} strokeWidth={on ? 2.2 : 1.8} aria-hidden="true" />{key === 'overview' && a && a.alertCount > 0 && <span className="badge" aria-label={a.alertCount + ' ' + tx('alertes', 'alerts')}>{a.alertCount}</span>}</span>
                   <span className="lbl">{tabLabel(t)}</span>
                 </button>); })}
             </nav>)}
@@ -732,39 +718,49 @@ export default function App() {
           {ships.map((s) => <MenuItem key={s.id} role="menuitemradio" checked={s.id === activeId} onSelect={() => selectShip(s.id)}>{s.name}</MenuItem>)}
           {canEdit && <>
             <MenuSep />
-            <MenuItem icon={<Pencil size={17} />} onSelect={() => setSheet({ kind: 'vessel' })}>{tx('Modifier le navire', 'Edit vessel')}</MenuItem>
-            <MenuItem icon={<Plus size={17} />} onSelect={addShip}>{tx('Nouveau navire', 'New vessel')}</MenuItem>
-            {!server && !ships.some((s) => s.name === "L'Atalante") && <MenuItem icon={<ShipIcon size={17} />} onSelect={addExample} sub={tx('Plan photographié et lu par l’IA', 'Photographed plan read by AI')}>{tx('Ajouter l’exemple L’Atalante', 'Add the L’Atalante sample')}</MenuItem>}
-            {ships.length > 1 && <MenuItem danger icon={<Trash2 size={17} />} onSelect={() => removeShip(activeId)}>{tx('Supprimer ce navire', 'Delete this vessel')}</MenuItem>}
+            <MenuItem onSelect={() => setSheet({ kind: 'vessel' })}>{tx('Modifier le navire', 'Edit vessel')}</MenuItem>
+            <MenuItem onSelect={addShip}>{tx('Nouveau navire', 'New vessel')}</MenuItem>
+            {!server && !ships.some((s) => s.name === "L'Atalante") && <MenuItem onSelect={addExample} sub={tx('Plan photographié et lu par l’IA', 'Photographed plan read by AI')}>{tx('Ajouter l’exemple L’Atalante', 'Add the L’Atalante sample')}</MenuItem>}
+            {ships.length > 1 && <MenuItem danger onSelect={() => removeShip(activeId)}>{tx('Supprimer ce navire', 'Delete this vessel')}</MenuItem>}
           </>}
         </Menu>)}
       {menu && menu.kind === 'more' && (
         <Menu anchor={menu.anchor} label={tx('Options', 'Options')} onClose={() => setMenu(null)}>
-          <MenuItem icon={<ClipboardList size={17} />} onSelect={() => setSheet({ kind: 'report' })}>{tx('Rapport journalier', 'Daily report')}</MenuItem>
+          <MenuItem onSelect={() => setSheet({ kind: 'report' })}>{tx('Rapport journalier', 'Daily report')}</MenuItem>
           <MenuSep />
-          <MenuLabel>{tx('Langue', 'Language')}</MenuLabel>
-          <Segmented block value={lang} onChange={setLang} label={tx('Langue', 'Language')} options={LANGS} />
+          {/* Two settings of this device side by side, as two cells of one ruled row. */}
+          <div className="menu-cells">
+            <div className="menu-cell">
+              <MenuLabel>{tx('Langue', 'Language')}</MenuLabel>
+              <Segmented block value={lang} onChange={setLang} label={tx('Langue', 'Language')} options={LANGS} />
+            </div>
+            <div className="menu-cell">
+              <MenuLabel>{tx('Affichage', 'Display')}</MenuLabel>
+              <Segmented block value={palette} onChange={(v) => applyPalette(v)} label={tx('Affichage', 'Display')} options={[{ value: 'day', label: tx('Jour', 'Day') }, { value: 'night', label: tx('Nuit', 'Night') }]} />
+            </div>
+          </div>
           {server ? <>
             <MenuSep />
             <MenuLabel>{connected ? presence.length + ' ' + tx(presence.length > 1 ? 'personnes connectées' : 'personne connectée', presence.length > 1 ? 'people online' : 'person online') : tx('Hors ligne : présence inconnue', 'Offline: presence unknown')}</MenuLabel>
             {connected && presence.slice(0, 8).map((p) => (
-              <div key={p.id} className="menu-item static presence"><span className="live-dot" aria-hidden="true" /><span className="nm">{p.name}</span><span className="rl">{roleName(p, tx)}</span></div>))}
+              <div key={p.id} className="menu-item static presence"><Mark kind="live" /><span className="nm">{p.name}</span><span className="rl">{roleName(p, tx)}</span></div>))}
             {connected && others > 0 && <div className="menu-item static">{tx('et ', 'and ') + others + tx(others > 1 ? ' autres' : ' autre', ' more')}</div>}
             <MenuSep />
             <MenuLabel>{user.name}</MenuLabel>
-            {isAdmin && <MenuItem icon={<UserCog size={17} />} onSelect={() => setSheet({ kind: 'accounts' })}>{tx('Comptes', 'Accounts')}</MenuItem>}
-            {isCoord && <MenuItem icon={<BookText size={17} />} onSelect={() => setSheet({ kind: 'journal' })}>{tx('Journal du serveur', 'Server journal')}</MenuItem>}
-            {isAdmin && <MenuItem icon={<DatabaseBackup size={17} />} onSelect={downloadBackup} sub={tx('Copie complète de la base du chantier', 'Full copy of the site database')}>{tx('Télécharger une sauvegarde', 'Download a backup')}</MenuItem>}
-            <MenuItem icon={<KeyRound size={17} />} onSelect={() => setSheet({ kind: 'password' })}>{tx('Changer le mot de passe', 'Change password')}</MenuItem>
-            <MenuItem icon={<LogOut size={17} />} onSelect={signOut}>{tx('Se déconnecter', 'Sign out')}</MenuItem>
+            {isAdmin && <MenuItem onSelect={() => setSheet({ kind: 'accounts' })}>{tx('Comptes', 'Accounts')}</MenuItem>}
+            {isCoord && <MenuItem onSelect={() => setSheet({ kind: 'journal' })}>{tx('Journal du serveur', 'Server journal')}</MenuItem>}
+            {isAdmin && <MenuItem onSelect={downloadBackup} sub={tx('Copie complète de la base du chantier', 'Full copy of the site database')}>{tx('Télécharger une sauvegarde', 'Download a backup')}</MenuItem>}
+            <MenuItem onSelect={() => setSheet({ kind: 'password' })}>{tx('Changer le mot de passe', 'Change password')}</MenuItem>
+            <MenuItem onSelect={signOut}>{tx('Se déconnecter', 'Sign out')}</MenuItem>
           </> : <>
+            <MenuSep />
             <MenuItem role="menuitemcheckbox" checked={simOffline} keepOpen onSelect={() => setSimOffline((v) => !v)} trail={<span className={'switch' + (simOffline ? ' on' : '')} aria-hidden="true" />}>{tx('Simuler hors-ligne', 'Simulate offline')}</MenuItem>
-            <div className="menu-item static"><span className={dotClass} aria-hidden="true" />{online} {tx(online > 1 ? 'personnes connectées' : 'personne connectée', online > 1 ? 'people online' : 'person online')}</div>
-            <MenuItem icon={<RotateCcw size={17} />} onSelect={resetDemo}>{tx('Réinitialiser la démo', 'Reset the demo')}</MenuItem>
+            <div className="menu-item static"><Mark kind={statusMark} />{online} {tx(online > 1 ? 'personnes connectées' : 'personne connectée', online > 1 ? 'people online' : 'person online')}</div>
+            <MenuItem onSelect={resetDemo}>{tx('Réinitialiser la démo', 'Reset the demo')}</MenuItem>
             <MenuSep />
             {canEdit
-              ? <MenuItem icon={<LogOut size={17} />} onSelect={logout}>{tx('Quitter la coordination', 'Leave coordination')}</MenuItem>
-              : <MenuItem icon={<LogIn size={17} />} onSelect={openLogin}>{tx('Accès coordination', 'Coordination access')}</MenuItem>}
+              ? <MenuItem onSelect={logout}>{tx('Quitter la coordination', 'Leave coordination')}</MenuItem>
+              : <MenuItem onSelect={openLogin}>{tx('Accès coordination', 'Coordination access')}</MenuItem>}
           </>}
         </Menu>)}
 

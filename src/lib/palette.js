@@ -20,6 +20,10 @@ export function applyPalette(p, remember = true) {
   const v = PALETTES.includes(p) ? p : 'day';
   document.documentElement.dataset.palette = v;
   if (remember) { try { localStorage.setItem(KEY, v); } catch (e) { /* storage blocked */ } }
+  // The browser's own bars (theme-color) take the colour of the desk, so the window reads as one piece.
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const desk = cssVar('--desk');
+  if (meta && desk) meta.setAttribute('content', desk);
   window.dispatchEvent(new CustomEvent('palettechange', { detail: v }));
 }
 

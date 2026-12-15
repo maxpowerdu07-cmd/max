@@ -5,6 +5,7 @@
 // Every object carries the attributes a CAD export would put in the glTF extras.
 // Ship coordinates: x metres forward of frame 0, y metres to starboard, z metres above base.
 import * as THREE from 'three';
+import { systemInfo } from './systems.js';
 
 const F = 0.6, X_AFT = 36, X_BHD = 48, X_FWD = 60, HALF_B = 8;
 const Z_TT = 1.5, Z_TD = 5.5, Z_MD = 9.0;
@@ -196,7 +197,8 @@ function piping(k) {
   LINES.forEach((spec) => {
     const lg = new THREE.Group(); lg.name = spec.line;
     Object.assign(lg.userData, { line: spec.line, system: spec.system });
-    const color = { BW: '#34a853', FO: '#9c6b3c', FW: '#0a84ff', SW: '#1fae8f', HY: '#e8b923', FF: '#ff453a' }[spec.system];
+    // Painted in the system's ISO 14726 colour, as the legend keys of the module show it.
+    const color = systemInfo(spec.system).color;
     if (!k.mat.sys.has(spec.system)) k.mat.sys.set(spec.system, new THREE.MeshStandardMaterial({ color, roughness: 0.5, metalness: 0.3 }));
     const mat = k.mat.sys.get(spec.system);
     const dn = DN[spec.system], r = dn / 2000, R = 1.5 * dn / 1000;

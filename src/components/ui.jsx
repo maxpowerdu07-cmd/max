@@ -63,12 +63,14 @@ function trapTab(e, el) {
   else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
 }
 
-// A sheet: a centred dialog on wide screens, a bottom sheet with a grabber on a phone.
+// A sheet is a sheet of paper: a ruled head cell (title, optional subtitle, close button), a body, and a
+// footer with the actions. A centred dialog on wide screens, a bottom sheet with a grabber on a phone.
 // `nonmodal` keeps the page usable behind it (phone only); `detent` rests at half height first,
-// or at `detentHeight` (a CSS length) when given.
-export function Sheet({ title, sub, icon, children, footer, onClose, width, nonmodal = false, detent = false, detentHeight, label, closeLabel = 'Fermer', tone }) {
+// or at `detentHeight` (a CSS length) when given. `className` names one kind of sheet for sheets.css.
+export function Sheet({ title, sub, icon, children, footer, onClose, width, nonmodal = false, detent = false, detentHeight, label, closeLabel = 'Fermer', tone, className }) {
   const compact = useIsCompact();
-  const [closing, close, st] = useLayer(onClose, compact ? 230 : 150);
+  // Unmount just after the exit animation of sheets.css (160 ms on a phone, 120 ms for a dialog).
+  const [closing, close, st] = useLayer(onClose, compact ? 170 : 130);
   const [large, setLarge] = useState(false);
   const ref = useRef(null), drag = useRef(null);
   useFocusReturn(ref, !(nonmodal && compact));
@@ -88,26 +90,27 @@ export function Sheet({ title, sub, icon, children, footer, onClose, width, nonm
     const d = drag.current, el = ref.current; if (!d || !el) return;
     drag.current = null;
     const v = d.dy / Math.max(1, Date.now() - d.t0);
-    el.style.transition = 'transform 260ms cubic-bezier(.2, .8, .2, 1)';
+    // The release carries the finger's motion on, so it decelerates: --ease-out, as fast as a close.
+    el.style.transition = 'transform 180ms var(--ease-out)';
     const down = d.dy > 110 || (d.dy > 24 && v > 0.11), up = d.dy < -36;
     if (Math.abs(d.dy) < 4 && detent) { el.style.transform = ''; setLarge((x) => !x); }
     else if (up && detent && !large) { el.style.transform = ''; setLarge(true); }
     else if (down && detent && large) { el.style.transform = ''; setLarge(false); }
-    else if (down) { st.current.closing = true; el.style.transform = 'translateY(100%)'; setTimeout(() => st.current.onClose(), 220); return; }
+    else if (down) { st.current.closing = true; el.style.transform = 'translateY(100%)'; setTimeout(() => st.current.onClose(), 180); return; }
     else el.style.transform = '';
-    setTimeout(() => { if (ref.current) ref.current.style.transition = ''; }, 280);
+    setTimeout(() => { if (ref.current) ref.current.style.transition = ''; }, 200);
   };
   const dragProps = { onPointerDown: onDown, onPointerMove: onMove, onPointerUp: onUp, onPointerCancel: onUp };
 
   return createPortal(
     <div className={'sheet-layer' + (closing ? ' closing' : '') + (nonmodal ? ' nonmodal' : '')}>
       {!(nonmodal && compact) && <div className="sheet-scrim" onClick={close} />}
-      <div ref={ref} className={'sheet' + (detent ? ' detent' : '') + (large ? ' large' : '')} role="dialog" aria-modal={!(nonmodal && compact)} aria-label={label || (typeof title === 'string' ? title : undefined)}
+      <div ref={ref} className={'sheet' + (detent ? ' detent' : '') + (large ? ' large' : '') + (className ? ' ' + className : '')} role="dialog" aria-modal={!(nonmodal && compact)} aria-label={label || (typeof title === 'string' ? title : undefined)}
         tabIndex={-1} style={width || detentHeight ? { ...(width ? { '--sheet-w': width + 'px' } : null), ...(detentHeight ? { '--detent-h': detentHeight } : null) } : undefined} onKeyDown={(e) => { if (!(nonmodal && compact)) trapTab(e, ref.current); }}>
         <div className="sheet-grab" {...dragProps} aria-hidden="true" />
         {(title || icon) && (
           <div className="sheet-head" {...dragProps}>
-            {icon}
+            {icon && <span className="sheet-key">{icon}</span>}
             <h2 className="sheet-title">{title}{sub && <small>{sub}</small>}</h2>
             <button type="button" className="icon-btn sm" onClick={close} aria-label={closeLabel}><X size={16} strokeWidth={2.4} aria-hidden="true" /></button>
           </div>
@@ -118,21 +121,25 @@ export function Sheet({ title, sub, icon, children, footer, onClose, width, nonm
     </div>, document.body);
 }
 
-// Confirmation for something that cannot be undone.
+// Confirmation for something that cannot be undone: the question, what it does, then Cancel on the left
+// and the action, in red, on the right. The action keeps the focus, as before.
 export function ConfirmSheet({ message, detail, confirmLabel, cancelLabel, onConfirm, onClose }) {
   const compact = useIsCompact();
-  const [closing, close, st] = useLayer(onClose, compact ? 230 : 150);
-  const ref = useRef(null);
+  const [closing, close, st] = useLayer(onClose, compact ? 170 : 130);
+  const ref = useRef(null), detailId = React.useId();
   useFocusReturn(ref, true);
   return createPortal(
-    <div className={'sheet-layer action-layer' + (closing ? ' closing' : '')}>
+    <div className={'sheet-layer confirm-layer' + (closing ? ' closing' : '')}>
       <div className="sheet-scrim" onClick={close} />
-      <div ref={ref} className="action-sheet" role="alertdialog" aria-modal="true" aria-label={message} tabIndex={-1} onKeyDown={(e) => trapTab(e, ref.current)}>
-        <div className="grp">
-          <div className="msg">{message}{detail && <small>{detail}</small>}</div>
-          <button type="button" className="destructive" data-autofocus onClick={() => { st.current.closing = true; st.current.onClose(); onConfirm(); }}>{confirmLabel}</button>
+      <div ref={ref} className="sheet confirm" role="alertdialog" aria-modal="true" aria-label={message} aria-describedby={detail ? detailId : undefined} tabIndex={-1} onKeyDown={(e) => trapTab(e, ref.current)}>
+        <div className="sheet-body">
+          <p className="confirm-msg">{message}</p>
+          {detail && <p className="confirm-detail" id={detailId}>{detail}</p>}
         </div>
-        <div className="grp"><button type="button" className="cancel" onClick={close}>{cancelLabel}</button></div>
+        <div className="sheet-foot">
+          <button type="button" className="btn" onClick={close}>{cancelLabel}</button>
+          <button type="button" className="btn danger" data-autofocus onClick={() => { st.current.closing = true; st.current.onClose(); onConfirm(); }}>{confirmLabel}</button>
+        </div>
       </div>
     </div>, document.body);
 }
@@ -172,16 +179,21 @@ export function Menu({ anchor, onClose, children, align = 'end', label }) {
       </div>
     </div>, document.body);
 }
+// A checkable item keeps its tick in a column at the end of the row, so every label in the menu starts
+// on the same line, as in a register. The tick is drawn, so it reads in any palette.
 export function MenuItem({ icon, checked, danger, onSelect, children, sub, keepOpen, role = 'menuitem', trail }) {
   const close = useContext(MenuCtx);
+  const tick = checked != null && !trail;
   return (
     <button type="button" role={role} aria-checked={role === 'menuitem' ? undefined : !!checked} className={'menu-item' + (danger ? ' danger' : '')}
       onClick={() => { if (!keepOpen) close(); onSelect && onSelect(); }}>
-      {(icon || (checked != null && !trail)) && <span className="ck" aria-hidden="true">{checked && !trail ? <Check size={17} strokeWidth={2.6} /> : icon}</span>}
+      {icon && !tick && <span className="ic" aria-hidden="true">{icon}</span>}
       <span className="tx">{children}{sub && <small>{sub}</small>}</span>
+      {tick && <span className="ck" aria-hidden="true">{checked && <svg viewBox="0 0 16 16" focusable="false"><path d="M2.8 8.6 6.3 12 13.2 4.4" /></svg>}</span>}
       {trail}
     </button>);
 }
+// The name of a group of items, in sentence case, like the field names of a title block.
 export const MenuLabel = ({ children }) => <div className="menu-label">{children}</div>;
 export const MenuSep = () => <div className="menu-sep" role="separator" />;
 

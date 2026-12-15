@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { ChevronRight, Users } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useApp } from '../lib/ctx.js';
 import { companyColor, companyList, zoneTitle } from '../lib/model.js';
 import { fmtHours } from '../lib/i18n.js';
-import { Chip, HazardTile, Section, Segmented, StateChip, StatusChip } from '../components/ui.jsx';
+import { HazardTile, Section, Segmented, StateChip, StatusChip } from '../components/ui.jsx';
 
 const STATE_ORDER = ['blocked', 'attention', 'prepare', 'ready', 'done'];
 
+// The permit board: one ruled table per group, the same columns down the whole page so the boards line
+// up. Each row stays one button that opens the zone sheet; on a phone its columns fold under the title.
 export default function Works() {
   const { ship, a, lang, tx, openZone } = useApp();
   const [by, setBy] = useState('state');
@@ -27,6 +29,12 @@ export default function Works() {
       return { key: c || '_none', company: c, title: c || tx('Sans entreprise', 'No company'), note: t ? fmtHours(t.ms, lang) + tx(' pointées aujourd’hui par ', ' booked today by ') + t.people + tx(t.people > 1 ? ' personnes' : ' personne', t.people > 1 ? ' people' : ' person') + '.' : null, items };
     }).filter((g) => g.items.length);
 
+  // Column names sit in each table's heading band, over their columns (wide screens only).
+  const cols = (
+    <span className="wk-cols" aria-hidden="true">
+      <span>{tx('Statut', 'Status')}</span><span>{tx('État', 'State')}</span><span className="r">{tx('En zone', 'Inside')}</span><span />
+    </span>);
+
   return (
     <>
       <div className="page-head">
@@ -35,19 +43,19 @@ export default function Works() {
       </div>
       {groups.length === 0 && <div className="group"><p className="row-empty">{tx('Aucun travail pour l’instant. Ajoutez des zones depuis le plan.', 'No work yet. Add zones from the plan.')}</p></div>}
       {groups.map((g) => (
-        <Section key={g.key} count={g.items.length} note={g.note}
-          title={by === 'company' && g.company ? <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}><span className="swatch" style={{ '--c': companyColor(g.company, companies) }} aria-hidden="true" />{g.title}</span> : g.title}>
-          <div className="group ic">
+        <Section key={g.key} className="wk" count={g.items.length} note={g.note} action={cols}
+          title={by === 'company' && g.company ? <span className="wk-co"><span className="swatch" style={{ '--c': companyColor(g.company, companies) }} aria-hidden="true" />{g.title}</span> : g.title}>
+          <div className="group">
             {g.items.map(({ zone, deck }) => {
-              const zi = a.info.get(zone.id);
+              const zi = a.info.get(zone.id), n = zi.occupants.length;
               return (
-                <button key={zone.id} type="button" className="row work" onClick={() => openZone(zone.id)}>
+                <button key={zone.id} type="button" className="row wk-row" onClick={() => openZone(zone.id)}>
                   <HazardTile type={zone.type} />
                   <span className="row-main"><span className="row-title">{zoneTitle(zone, lang)}</span><span className="row-sub">{by === 'state' ? (zone.company || tx('Sans entreprise', 'No company')) + ', ' + deck.name : deck.name}</span></span>
-                  <span className="work-cells">
-                    <StatusChip status={zone.status} lang={lang} />
-                    <StateChip zi={zi} lang={lang} />
-                    {zi.occupants.length > 0 && <Chip icon={<Users size={12} strokeWidth={2.4} aria-hidden="true" />}>{zi.occupants.length}<span className="sr"> {tx('en zone', 'inside')}</span></Chip>}
+                  <span className="wk-cells">
+                    <span className="wk-status"><StatusChip status={zone.status} lang={lang} /></span>
+                    <span className="wk-state"><StateChip zi={zi} lang={lang} /></span>
+                    <span className="wk-ppl">{n > 0 && <><span className="num">{n}</span> <small>{tx('en zone', 'inside')}</small></>}</span>
                   </span>
                   <ChevronRight className="row-chev" size={18} aria-hidden="true" />
                 </button>);
