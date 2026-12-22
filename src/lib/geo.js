@@ -36,19 +36,9 @@ export function zoneMetres(m, z) {
   return { x0: Math.min(xa, xb), x1: Math.max(xa, xb), y0: Math.min(ya, yb), y1: Math.max(ya, yb) };
 }
 
-// Deck outline as a polygon in metres: a shell deck follows the hull waterline at its height.
-export function deckPolygon(d, n = 72) {
-  const o = d.outline;
-  if (o.pts) return o.pts;
-  let wl = waterline(o.wl, n);
-  if (o.from != null) {
-    // Cut the shell at `from`, or carry it straight aft at full breadth over the tower.
-    const k = wl.findIndex(([x]) => x >= o.from);
-    if (k > 0) { const [a, ha] = wl[k - 1], [b, hb] = wl[k], h = ha + (hb - ha) * (o.from - a) / (b - a || 1); wl = [[o.from, h], ...wl.slice(k)]; }
-    else if (k === 0 && o.from < wl[0][0]) wl = [[o.from, wl[0][1]], ...wl];
-  }
-  return [...wl.map(([x, h]) => [x, h]), ...wl.slice().reverse().map(([x, h]) => [x, -h])];
-}
+// Deck outline as a polygon in metres: half-breadths carried to both sides, or the drawn polygon.
+export const bothSides = (half) => [...half.map(([x, h]) => [x, -h]), ...half.slice().reverse().filter(([, h]) => h > 0)];
+export const deckPolygon = (d) => d.outline.pts || bothSides(d.outline.half);
 export const waterlinePolygon = (z, n = 72) => { const wl = waterline(z, n); return [...wl.map(([x, h]) => [x, h]), ...wl.slice().reverse().map(([x, h]) => [x, -h])]; };
 
 export function planPath(m, pts) {

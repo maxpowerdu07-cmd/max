@@ -2,6 +2,8 @@
 // centreline), measured on the photos of its general arrangement and redrawn. Each deck returns path data by
 // pen: out (deck edge and shell), wall (bulkheads and partitions), line (equipment and furniture), fine
 // (detail dropped on a small drawing), dash (hidden structure), dot (tank diagonals, dash-dotted), solid (filled).
+import { bothSides } from '../../lib/geo.js';
+import { BRIDGE, HALF, TOP03, WHEELHOUSE as INNER, WINDOWS } from '../../lib/rov1679.js';
 import { curve, makePen } from './pen.js';
 
 const P = makePen(1);
@@ -91,17 +93,9 @@ function sheet() {
 const mirror = (pts) => [...pts, ...pts.slice().reverse().map(([x, y]) => [x, -y])];
 const port = (pts) => pts.map(([x, y]) => [x, -y]);
 
-// ---------- half-breadths read off the drawing: [x, half-breadth] from aft to the stem ----------
-export const HALF = {
-  main: [[-7.85, 0], [-7.85, 7.6], [-2.75, 7.78], [2, 7.9], [8, 8], [50, 8], [54, 7.86], ...curve([[54, 7.86], [57.6, 7.38], [59.8, 6.92], [61.7, 6.46], [64, 5.74], [66.3, 4.87], [68.4, 3.94], [71.9, 2.06], [74.3, 0.72], [75.05, 0]], 4).slice(1)],
-  tween: [[-6.5, 0], [-6.5, 5.15], ...curve([[-6.5, 5.15], [-3.6, 6.05], [0, 6.8], [4, 7.3], [8, 7.64], [11, 7.86], [15, 8]], 3).slice(1), [49, 8], ...curve([[49, 8], [51.4, 7.84], [53.5, 7.52], [57.5, 6.7], [60, 5.9], [62.3, 5.06], [65.4, 3.76], [68.4, 2.5], [70.6, 1.84], [73.3, 1.54], [76.2, 1.2], [77.5, 0.84], [78.1, 0]], 4).slice(1)],
-  tanktop: [[-6.35, 0], [-6.35, 5.18], ...curve([[-6.35, 5.18], [-3.6, 6.04], [2.4, 7.0], [6.6, 7.5], [14.4, 7.92], [21, 8]], 3).slice(1), [41.9, 8], ...curve([[41.9, 8], [44.4, 7.92], [47.9, 7.46], [50.7, 6.86], [53.9, 6], [57.5, 4.96], [60, 4.24], [64, 3.1], [66, 2.52], [69.6, 1.64], [72, 1.08], [75.7, 0.26], [76.4, 0]], 3).slice(1)],
-  btt: [[21, 0], [21, 5.7], ...curve([[21, 5.7], [23.9, 6.6], [29.5, 7.7], [33.5, 8], [39.5, 8], [42.3, 7.82], [47.8, 7.26], [51, 6.5], [57.5, 4.86], [63.4, 3.04], [67.2, 1.92], [71.5, 0.86], [75.7, 0]], 4).slice(1)],
-  acc01: [[32, 0], [32, 7.95], [58.6, 7.95], ...curve([[58.6, 7.95], [60.6, 7.56], [62.7, 6.98], [65.5, 6.2], [69.2, 5.18], [71.9, 4.16], [74.65, 2.78], [76.8, 1.34], [77.8, 0.42], [78, 0]], 4).slice(1)],
-  fcsle: [[41.4, 0], [41.4, 7.95], [65, 7.95], ...curve([[65, 7.95], [68.9, 7.2], [72.7, 6.02], [76.8, 4.4], [80, 2.72], [81.5, 1.1], [81.9, 0]], 5).slice(1)],
-};
-const edge = (half) => mirror(half.filter(([, y], i) => i || y)).concat();
-const outline = (half) => shape(...mirror(half));
+const outline = (half) => shape(...bothSides(half));
+// Half-breadth of a deck line at x.
+const across = (w, x) => { for (let i = 1; i < w.length; i++) if (x <= w[i][0]) return w[i - 1][1] + (w[i][1] - w[i - 1][1]) * (x - w[i - 1][0]) / (w[i][0] - w[i - 1][0]); return 0; };
 // A dimmer line of the deck above or below, drawn from x to the stem on both sides.
 const shadow = (half, from) => { const pts = half.filter(([x]) => x >= from); return line(...port(pts), ...pts.slice().reverse()); };
 
@@ -195,7 +189,7 @@ function skid(S, y0, flip) { // Diesel-driven pump skid beside the moon pool
 }
 function tweenDeck() {
   const S = sheet();
-  S.out(outline(HALF.tween)).line(line([-7.85, 0], [-7.85, -7.6], ...port(HALF.main.slice(2, 5)), ...port(HALF.main.filter(([x]) => x >= 50))), line([-7.85, 0], ...HALF.main.slice(1, 5), ...HALF.main.filter(([x]) => x >= 50)));
+  S.out(outline(HALF.tween)).line(shape(...bothSides(HALF.main)));
   // Aft peak and azimuth thruster room.
   S.wall(v(-3.6, -6.04, 6.04), v(6.6, -7.9, 7.9)).dot(line([-6.45, -5.1], [-3.65, 5.9]), line([-6.45, 5.1], [-3.65, -5.9]));
   azimuth(S, -3.32); azimuth(S, 3.32);
@@ -254,7 +248,7 @@ function genset(S, xe, xg, y, s) { // engine from xe, generator from xg; s: +1 w
   const a = xg, b = xg + 1.8; S.solid(box(a - 0.06, y - 0.72, a + 0.26, y - 0.56), box(a - 0.06, y + 0.54, a + 0.26, y + 0.7), box(b - 0.26, y - 0.72, b + 0.06, y - 0.56), box(b - 0.26, y + 0.54, b + 0.06, y + 0.7), shape([a - 0.56, y - 0.06], [a - 0.1, y - 0.24], [a - 0.1, y + 0.24], [a - 0.56, y + 0.06]), box(b + 0.06, y - 0.18, b + 0.3, y + 0.18));
 }
 function tankTop() {
-  const S = sheet(), hb = (x) => { const w = HALF.tanktop; for (let i = 2; i < w.length; i++) if (x <= w[i][0]) return w[i - 1][1] + (w[i][1] - w[i - 1][1]) * (x - w[i - 1][0]) / (w[i][0] - w[i - 1][0]); return 0; };
+  const S = sheet(), hb = (x) => across(HALF.tanktop, x);
   S.out(outline(HALF.tanktop)).line(shadow(HALF.tween, 44));
   // Tanks aft: peak, voids over the azimuth wells, ballast, fresh water.
   [-3.6, 6.6, 14.4, 21, 21.6].forEach((x) => S.wall(v(x, -hb(x), hb(x)))); S.wall(h(0, -3.6, 17.4), h(-3.52, 21.6, 41.9), h(0, 21.6, 33), h(3.62, 21.6, 41.9));
@@ -293,8 +287,8 @@ function arcPts(x, y, r, d0, d1, k) { const out = []; for (let i = 0; i <= k; i+
 
 // ---------- below tank top ----------
 function belowTankTop() {
-  const S = sheet(), hb = (x) => { const w = HALF.btt; for (let i = 2; i < w.length; i++) if (x <= w[i][0]) return w[i - 1][1] + (w[i][1] - w[i - 1][1]) * (x - w[i - 1][0]) / (w[i][0] - w[i - 1][0]); return 0; };
-  S.out(outline(HALF.btt)).dash(line([21, -8], ...port(HALF.tween.filter(([x]) => x < 21).slice(1)).reverse(), ...HALF.tween.filter(([x]) => x < 21).slice(1), [21, 8]));
+  const S = sheet(), hb = (x) => across(HALF.btt, x);
+  S.out(outline(HALF.btt)).dash(line([21, -8], ...port(HALF.tween.filter(([x]) => x < 21)).reverse(), ...HALF.tween.filter(([x]) => x < 21), [21, 8]));
   S.wall(v(6.6, -7.5, 7.5), v(14.4, -7.9, 7.9), v(21, -8, -5.7), v(21, 5.7, 8), v(21.6, -hb(21.6), hb(21.6)), box(17.4, -1.8, 21, 1.8)).line(disc(18.5, 1.1, 0.36), disc(18.5, 1.1, 0.2), disc(19.3, 1.1, 0.2), box(17.9, 0.9, 18.1, 1.3)).solid(disc(18.5, 1.1, 0.1));
   [-1, 1].forEach((s) => {
     S.wall(h(s * 3.65, 21.6, 33.5), h(s * 3.65, 39.5, 57.5), v(33.5, s * 2.8, s * 8), v(39.5, s * 2.8, s * 8), v(47.8, s * 3.65, s * hb(47.8)), v(51, s * 3.65, s * hb(51)), v(57.5, s * 0.02, s * hb(57.5)), line([23.9, s * 3.65], [23.9, s * hb(23.9)]));
@@ -361,7 +355,7 @@ function acc01() {
 // ---------- 02 accommodation deck ----------
 function acc02() {
   const S = sheet(), F = HALF.fcsle;
-  S.out(outline(F.map(([x, y], i) => (i < 2 ? [41.4, y] : [x, y]))));
+  S.out(outline(F));
   // Tower and workshop aft of the house.
   S.wall(box(33.05, -7.9, 41.3, -3.6), box(38.9, -7.5, 41.2, -3.7), h(-3.1, 40.0, 41.4)).line(box(35.9, -7.16, 38.6, -2.7), v(36.4, -7.16, -2.7), v(36.9, -7.16, -2.7), box(39.1, -6.4, 40.2, -4.8), h(-4.72, 40.2, 41.2)).tower().door(40.4, -3.52, 0.62, 90, -1).flight(39.96, -2.58, 41.36, -1.44, 5, false).flight(39.96, -1.44, 40.66, -0.2, 6, false).fine(v(40.4, -2.58, -0.2), v(40.86, -2.58, -1.44));
   // Hangar opening, umbilical winch below, roll reduction tank.
@@ -400,8 +394,7 @@ function acc02() {
 // ---------- 03 accommodation deck ----------
 function acc03() {
   const S = sheet();
-  const deckEdge = [[41.45, 0], [41.45, 7.95], [65.4, 7.95], [67.25, 7.68], [69.4, 3.3], [69.4, 0]];
-  S.out(outline(deckEdge)).dash(shadow(HALF.fcsle, 67.4));
+  S.out(shape(...TOP03)).dash(shadow(HALF.fcsle, 67.4));
   // Online room over the tower.
   S.wall(line([41.36, -3.36], [41.36, -8.05], [32.94, -8.05], [32.94, -3.36], [41.36, -3.36])).line(line([33.36, -3.5], [33.36, -7.56], [38.5, -7.56]), box(33.06, -3.36, 39.5, -2.76)).out(box(41.3, -8.0, 41.46, -3.2));
   S.wall(box(33.64, -7.6, 34.6, -7.0), box(36.06, -7.58, 38.0, -6.96)).line(v(37.04, -7.58, -6.96), box(38.0, -7.58, 38.64, -7.0), line([33.36, -5.4], [33.94, -5.4], [33.94, -4.7], ...curve([[33.94, -4.7], [34.04, -4.14], [34.5, -4.02]], 3), [35.86, -4.02], [35.86, -3.4]), box(33.36, -5.3, 33.9, -4.66), box(36.04, -4.1, 36.76, -2.8), S.poly(S.at(33.7, -3.72, 40), [-0.16, -0.16], [0.16, -0.16], [0.16, 0.16], [-0.16, 0.16])).solid(box(33.72, -7.54, 34.52, -7.42), box(36.14, -7.52, 36.9, -7.2), box(37.14, -7.52, 37.9, -7.2), box(38.1, -7.5, 38.5, -7.1), box(36.76, -6.6, 37.3, -5.3), disc(36.4, -3.0, 0.16), shape([34.2, -3.26], [35.1, -3.26], [35.1, -2.86], [34.4, -2.86]), shape([37.6, -3.26], [38.5, -3.26], [38.5, -2.86], [37.6, -2.86])).easy(34.12, -6.1, 90).easy(36.16, -6.1, 90).easy(37.94, -6.1, 90).chair(34.46, -4.58, 45, 1.2).sofa(39.04, -7.14, 41.08, -6.1, 'n', 4).chair(39.46, -5.7, -90).chair(40.38, -5.7, -90);
@@ -432,11 +425,9 @@ function acc03() {
 }
 
 // ---------- bridge deck ----------
-const WINDOWS = [[43.6, -3.54], [46.56, -4.6], [46.5, -8.0], [52.6, -8.0], [54.1, -5.56], [57.4, -5.56], [60.25, -2.3], [60.25, 2.32], [57.4, 5.58], [54.15, 5.58], [52.7, 8.0], [46.6, 8.0], [46.58, 4.62], [43.6, 3.56]];
-const INNER = [[44.52, -3.0], [47.5, -4.14], [47.44, -7.12], [52.1, -7.12], [53.76, -4.73], [57.06, -4.73], [59.46, -2.02], [59.46, 2.04], [57.06, 4.74], [53.8, 4.74], [52.16, 7.14], [47.44, 7.14], [47.54, 4.16], [44.5, 3.02]];
 function bridgeDeck() {
   const S = sheet();
-  S.out(shape([42.42, -6.25], [45.48, -6.25], [45.78, -8.37], [52.68, -8.37], [54.02, -6.25], [61.3, -6.25], [63.1, -3.4], [63.1, 3.42], [61.44, 6.26], [54.1, 6.26], [52.9, 8.34], [45.94, 8.34], [45.6, 6.26], [42.42, 6.26]));
+  S.out(shape(...BRIDGE));
   S.wall(shape(...WINDOWS), shape(...INNER)).line(shape(...INNER.map(([x, y]) => [x + (x < 51 ? 0.12 : -0.12), y * 0.975])), shape(...INNER.map(([x, y]) => [x + (x < 51 ? -0.12 : 0.12), y * 1.025])));
   WINDOWS.forEach(([x, y], i) => { const [a, b] = INNER[i], [x2, y2] = WINDOWS[(i + 1) % 14], [a2, b2] = INNER[(i + 1) % 14], l = Math.hypot(x2 - x, y2 - y), k = Math.max(1, Math.round(l / 1.9)); S.line(line([x, y], [a, b])); for (let j = 1; j < k; j++) { const t = j / k; S.line(line([x + (x2 - x) * t, y + (y2 - y) * t], [a + (a2 - a) * t, b + (b2 - b) * t])); } });
   // Aft console (DP and ROV) and forward console (navigation).
@@ -473,4 +464,3 @@ const DRAW = { bridge: bridgeDeck, acc03, acc02, acc01, main: mainDeck, tween: t
 const cache = {};
 // Line-work of a deck by pen, worked out once.
 export const deckArt = (key) => cache[key] || (DRAW[key] ? (cache[key] = DRAW[key]()) : null);
-export { edge };
