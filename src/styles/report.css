@@ -1,0 +1,50 @@
+/* The daily report: one page, white in both palettes, as it prints. The same file dresses the page inside the
+   app and the exported document (components/Sheets.jsx), so it brings its own colours, those of the day palette. */
+.paper {
+  --paper: #ffffff; --pen: #11151a; --pen-2: #7c858f; --wl: #0a9cc4; --ink: #14181d; --ink-2: #454e58; --ink-3: #59636e;
+  --rule: #c9cfd5; --head: #e2e6ea; --sel: #cfd7e0; --edge: #87919c;
+  --stop: #c8102e; --stop-ink: #a80a24; --warn: #f7b500; --go: #1f8a56; --on-go: #ffffff; --plate: #efe9d9; --plate-ink: #0d0e10;
+  --hz-hot: #f04a1d; --hz-confined: #14aadf; --hz-height: #f7b500; --hz-blast: #7a8590;
+  --font-plate: "Jost", "Futura", "Century Gothic", "Arial Black", Arial, sans-serif; --font-draw: "osifont", "Arimo", Arial, sans-serif;
+  color-scheme: light; width: 100%; max-width: 794px; margin: 0 auto; padding: 34px 38px 30px; background: var(--paper); color: var(--ink);
+  font-family: "Arimo", "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif; font-size: 13px; line-height: 1.4;
+}
+.paper * { box-sizing: border-box; }
+.paper h2, .paper h3, .paper p, .paper dl, .paper dd, .paper ul { margin: 0; padding: 0; }
+.paper ul { list-style: none; }
+.paper .num, .paper td, .paper dd { font-variant-numeric: tabular-nums; }
+.rp-top { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding-bottom: 12px; border-bottom: 3px solid var(--ink); }
+.rp-top h2 { font-size: 24px; line-height: 28px; font-weight: 700; }
+.rp-top p { flex: none; text-align: right; } .rp-top p b { display: block; font-size: 15px; }
+/* the title block: what a page needs to be filed */
+.rp-block { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; border-bottom: 1px solid var(--ink); }
+.rp-block > div { min-width: 0; padding: 8px 12px 9px 0; } .rp-block > div + div { padding-left: 12px; border-left: 1px solid var(--rule); }
+.paper dt { font-size: 11.5px; line-height: 15px; color: var(--ink-2); }
+.rp-block dd { font-weight: 700; overflow-wrap: anywhere; }
+.rp-draw { margin: 14px 0 4px; } .rp-draw .prof { background: none; }
+.rp-figs { display: flex; flex-wrap: wrap; gap: 4px 26px; padding: 10px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.rp-figs > div { display: flex; align-items: baseline; gap: 6px; } .rp-figs dt { order: 2; font-size: 13px; color: var(--ink); } .rp-figs dd { font-weight: 700; font-size: 15px; }
+.paper h3 { margin: 22px 0 0; padding-bottom: 5px; font-size: 14px; line-height: 18px; font-weight: 700; border-bottom: 1px solid var(--ink); }
+.rp-list li { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.rp-list li b { font-weight: 700; } .rp-list li span span { color: var(--ink-2); }
+.rp-list .plate { align-self: start; justify-self: start; }
+.rp-none { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
+.rp-kv > div { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 12px; padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.rp-kv dt { font-size: 13px; line-height: inherit; }
+.rp-log li { display: grid; grid-template-columns: 44px 148px minmax(0, 1fr); gap: 0 12px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid var(--rule); }
+.rp-log time { font-variant-numeric: tabular-nums; }
+.rp-log .plate, .rp-list .plate { font-size: 11.5px; } .paper .plate { box-shadow: 0 0 0 1px rgba(20, 24, 29, .3); }
+.rp-sign { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 34px; }
+.rp-sign p { padding-top: 6px; border-top: 1px solid var(--ink); font-size: 11.5px; color: var(--ink-2); }
+.paper .note { margin-top: 22px; font-size: 11.5px; line-height: 16px; color: var(--ink-2); }
+@media (max-width: 640px) {
+  .paper { padding: 18px 14px 20px; }
+  .rp-top { flex-direction: column; align-items: flex-start; gap: 6px; } .rp-top h2 { font-size: 21px; line-height: 25px; } .rp-top p { text-align: left; } .rp-top p b { display: inline; font-size: 13px; }
+  .rp-block { grid-template-columns: 1fr 1fr; } .rp-block > div + div { border-left: 0; } .rp-block > div:nth-child(odd) { padding-left: 0; } .rp-block > div:nth-child(even) { border-left: 1px solid var(--rule); } .rp-block > div:nth-child(n + 3) { border-top: 1px solid var(--rule); }
+  .rp-list li { grid-template-columns: 1fr; gap: 5px; padding: 9px 0; } .rp-kv > div { grid-template-columns: 1fr; gap: 1px; }
+  .rp-log li { grid-template-columns: 44px minmax(0, 1fr); } .rp-log li > span:last-child { grid-column: 2; }
+}
+@media print {
+  body { background: #fff !important; } .paper { max-width: none; margin: 0; padding: 0; }
+  .paper h3 { break-after: avoid; } .rp-list li, .rp-kv > div, .rp-log li, .rp-draw, .rp-sign { break-inside: avoid; }
+}

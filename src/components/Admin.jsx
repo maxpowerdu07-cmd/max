@@ -74,11 +74,11 @@ function AccountForm({ account, formId, onSaved }) {
       <label className="field"><span className="lbl">{tx('Email', 'Email')}</span><input className="input" type="email" inputMode="email" autoCapitalize="off" spellCheck={false} autoComplete="off" value={email} onChange={(e) => { setEmail(e.target.value); setErr(null); }} /></label>
       <div className="field">
         <span className="lbl" id={formId + '-role'}>{tx('Rôle', 'Role')}</span>
-        <div className="group role-pick" role="radiogroup" aria-labelledby={formId + '-role'}>
+        <div className="role-pick" role="radiogroup" aria-labelledby={formId + '-role'}>
           {ROLES.map((r) => (
-            <label key={r} className="row">
+            <label key={r}>
               <input type="radio" name={formId + '-role'} value={r} checked={role === r} onChange={() => { setRole(r); setErr(null); }} />
-              <span className="row-main"><span className="row-title adm-role-name">{tx(ROLE_INFO[r][0], ROLE_INFO[r][1])}</span><span className="row-sub">{tx(ROLE_INFO[r][2], ROLE_INFO[r][3])}</span></span>
+              <span><b>{tx(ROLE_INFO[r][0], ROLE_INFO[r][1])}</b><small>{tx(ROLE_INFO[r][2], ROLE_INFO[r][3])}</small></span>
             </label>))}
         </div>
       </div>
@@ -131,15 +131,15 @@ export function AccountsSheet({ onClose }) {
         : err ? <p className="err-text" role="alert">{err}</p>
           : !list ? <p className="hint adm-wait" role="status"><LoaderCircle size={15} className="spin" aria-hidden="true" />{tx('Chargement…', 'Loading…')}</p>
             : (
-              // A register of the accounts: name and email, then the role in a column of its own (a company
-              // account names its company under it), then whether it is closed.
-              <div className="group adm-list">
+              // A register: name and email, then the role in a column of its own (a company account names its
+              // company under it), then whether it is closed.
+              <div className="adm-list">
                 <div className="adm-th" aria-hidden="true"><span>{tx('Nom', 'Name')}</span><span>{tx('Rôle', 'Role')}</span></div>
                 {list.map((u) => (
-                  <button key={u.id} type="button" className={'row adm-acct' + (u.active ? '' : ' off')} onClick={() => setEdit(u)}>
-                    <span className="row-main"><span className="row-title">{u.name}{u.id === user.id ? tx(' (vous)', ' (you)') : ''}</span><span className="row-sub">{u.email}</span></span>
-                    <span className="adm-role"><span className="adm-role-name">{u.role === 'company' ? tx('Entreprise', 'Company') : roleName(u, tx)}</span>{u.role === 'company' && <span className="row-sub">{roleName(u, tx)}</span>}{!u.active && <Chip>{tx('Désactivé', 'Closed')}</Chip>}</span>
-                    <ChevronRight size={16} className="row-chev" aria-hidden="true" />
+                  <button key={u.id} type="button" className={'ln adm-acct' + (u.active ? '' : ' off')} onClick={() => setEdit(u)}>
+                    <span className="tx"><span>{u.name}{u.id === user.id ? tx(' (vous)', ' (you)') : ''}</span><small>{u.email}</small></span>
+                    <span className="adm-role"><span>{u.role === 'company' ? tx('Entreprise', 'Company') : roleName(u, tx)}</span>{u.role === 'company' && <small>{roleName(u, tx)}</small>}{!u.active && <Chip>{tx('Désactivé', 'Closed')}</Chip>}</span>
+                    <ChevronRight size={14} aria-hidden="true" />
                   </button>))}
               </div>)}
     </Sheet>);
@@ -176,18 +176,18 @@ export function JournalSheet({ onClose }) {
   return (
     <Sheet title={tx('Journal du serveur', 'Server journal')} sub={ship ? ship.name : null} closeLabel={tx('Fermer', 'Close')} width={640} onClose={onClose}
       footer={(close) => <button type="button" className="btn" onClick={close}>{tx('Fermer', 'Close')}</button>}>
-      <p className="sheet-text">{tx('Chaque modification acceptée par le serveur, avec son auteur et son heure. Ce journal ne s’efface pas.', 'Every change the server accepted, with its author and time. This journal is never erased.')}</p>
+      <p className="sheet-text adm-intro">{tx('Chaque modification acceptée par le serveur, avec son auteur et son heure. Ce journal ne s’efface pas.', 'Every change the server accepted, with its author and time. This journal is never erased.')}</p>
       {items === null && !err && <p className="hint adm-wait" role="status"><LoaderCircle size={15} className="spin" aria-hidden="true" />{tx('Chargement…', 'Loading…')}</p>}
       {items && (
-        <div className="group adm-journal">
-          {items.length === 0 && <p className="row-empty">{tx('Aucune modification enregistrée pour ce navire.', 'No change recorded for this vessel.')}</p>}
+        <div className="adm-journal">
+          {items.length === 0 && <p className="empty">{tx('Aucune modification enregistrée pour ce navire.', 'No change recorded for this vessel.')}</p>}
           {days.map((d) => (
             <React.Fragment key={d.key}>
               <h3 className="jr-day">{capFirst(fmtDate(d.at, lang, { weekday: 'long', day: 'numeric', month: 'long', ...(new Date(d.at).getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : null) }))}</h3>
               {d.items.map((it) => (
-                <div key={it.seq} className="row jr-row">
-                  <time className="jr-time" dateTime={new Date(it.at).toISOString()}>{fmtTime(it.at, lang)}</time>
-                  <span className="row-main"><span className="row-title">{text(it)}</span><span className="row-sub">{it.user}</span></span>
+                <div key={it.seq} className="ln jr-row">
+                  <time dateTime={new Date(it.at).toISOString()}>{fmtTime(it.at, lang)}</time>
+                  <span className="tx">{text(it)}<small>{it.user}</small></span>
                 </div>))}
             </React.Fragment>))}
         </div>)}

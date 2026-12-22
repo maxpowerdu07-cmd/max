@@ -1,6 +1,7 @@
 // The profile sheet: the ship standing in the dock, every active work zone filled in its place, and the plates
-// of the zones around the ship with a leader to what they name. A plate opens its zone. On a phone only the
-// zones that need something keep a plate; the others are in the registers.
+// of the zones around the ship with a leader to what they name. A plate opens its zone, except on a printed
+// page (no `onOpen`). On a phone only the zones that need something keep a plate; the others are in the
+// registers.
 import React, { useId, useMemo } from 'react';
 import { HAZARDS, HAZARD_KEYS, ISSUES, zoneTitle } from '../../lib/model.js';
 import { pick } from '../../lib/i18n.js';
@@ -58,7 +59,10 @@ export default function ProfileSheet({ ship, a, lang, W, H, compact, onOpen, tit
       </svg>
       {L.plates.map(({ zone, deck, zi, x, y }) => {
         const is = zi.issues[0], label = plateOf(zone, deck) + ', ' + zoneTitle(zone, lang) + (is ? ', ' + pick(lang, ISSUES[is.code].fr, ISSUES[is.code].en) : '');
-        return <button key={zone.id} type="button" className="plate-btn" style={{ left: x, top: y, fontSize: size }} aria-label={label} title={label} onClick={() => onOpen(zone.id)}><ZonePlate zone={zone} deck={deck} zi={zi} people /></button>;
+        const at = { left: x, top: y, fontSize: size }, plate = <ZonePlate zone={zone} deck={deck} zi={zi} people />;
+        return onOpen
+          ? <button key={zone.id} type="button" className="plate-btn" style={at} aria-label={label} title={label} onClick={() => onOpen(zone.id)}>{plate}</button>
+          : <span key={zone.id} className="plate-btn still" style={at}>{plate}</span>;
       })}
       {title && !compact && <span className="draw-name prof-name">PROFILE</span>}
       {!compact && <div className="prof-key legend">{HAZARD_KEYS.map((k) => <span key={k}><HazardTile type={k} />{pick(lang, HAZARDS[k].label.fr, HAZARDS[k].label.en)}</span>)}</div>}

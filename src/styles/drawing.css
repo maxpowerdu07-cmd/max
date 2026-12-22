@@ -27,6 +27,7 @@
 .plate-btn .plate { font-size: inherit; }
 .plate-btn::after { content: ""; position: absolute; inset: -5px -3px; }
 @media (pointer: coarse) { .plate-btn::after { inset: -13px -4px; } }
+.plate-btn.still { cursor: default; } .plate-btn.still::after { content: none; }
 .plate-btn:focus-visible { outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .plate-btn:hover .plate, .zone:hover .plate { background: #fff; } }
 

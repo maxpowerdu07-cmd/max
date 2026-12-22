@@ -1,7 +1,7 @@
 // A small pen for line-work held in ship metres. Points are [along, up] on the profile (x forward, z above
 // the base line) and [along, across] on a deck plan (x forward, y to starboard). Every function returns SVG
-// path data; the drawing is placed and scaled by one transform, with strokes that keep their width on screen
-// (vector-effect: non-scaling-stroke), so the same data serves a phone and a wide sheet.
+// path data; the drawing is placed and scaled by one transform and its strokes are set in pixels divided by the
+// scale, so the same data serves a phone and a wide sheet.
 const n = (v) => { const r = Math.round(v * 1000) / 1000; return Object.is(r, -0) ? 0 : r; };
 
 // `up` is -1 when the second axis points up on the paper (profile), 1 when it points down (deck plan).

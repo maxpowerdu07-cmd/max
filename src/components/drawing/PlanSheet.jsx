@@ -4,7 +4,7 @@
 // the bow at the top.
 import React, { useEffect, useId, useLayoutEffect, useMemo, useRef } from 'react';
 import { useApp } from '../../lib/ctx.js';
-import { fmtNum } from '../../lib/i18n.js';
+import { localeOf } from '../../lib/i18n.js';
 import { prefersReducedMotion } from '../../lib/platform.js';
 import { Mark } from '../ui.jsx';
 import DeckStage from './DeckStage.jsx';
@@ -12,10 +12,10 @@ import { FLOOR, deckOf, decksDown, frameOf, profilePlace } from './frame.js';
 import { useBox } from './kit.jsx';
 import { FrameScale, Profile, SideScale } from './Ship.jsx';
 
-const SIDE = 124, PAD = 14, RULER = 26, SKY = 14;
+const SIDE = 128, PAD = 14, RULER = 26, SKY = 14, ROOM = 24; // ROOM: clear height above and below a deck
 
 // The level of a deck above the base line, as on the drawing: +9,10 m.
-export const levelText = (d, lang) => (d.z0 == null ? '' : (d.z0 >= 0 ? '+' : '−') + fmtNum(Math.abs(d.z0), lang, 2) + ' m');
+export const levelText = (d, lang) => (d.z0 == null || d.exterior ? '' : (d.z0 > 0 ? '+' : '') + d.z0.toLocaleString(localeOf(lang), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' m');
 // The worst sign among the zones of a deck.
 function deckMark(deck, a) {
   let k = null;
@@ -41,7 +41,7 @@ export default function PlanSheet({ zoom, tool, onPlaced, colorOf, viewId, onVie
   const fr = frameOf(ship), decks = useMemo(() => decksDown(ship), [ship]), zones = useZones(ship, a, colorOf);
   const s = box.w ? ((box.w - SIDE - 2 * PAD) / (fr.x1 - fr.x0)) * zoom : 0, ox = PAD - fr.x0 * s, W = (fr.x1 - fr.x0) * s + 2 * PAD;
   const profileH = (fr.top - FLOOR) * s + SKY + 12, oy = SKY + fr.top * s;
-  const height = (d, deck) => (deck.planImage ? Math.min(640, box.w * 0.9) * zoom : 2 * Math.max(d.hb, d.exterior && fr.ga ? 10.2 : 0) * s + 44);
+  const height = (d, deck) => (deck.planImage ? Math.min(640, box.w * 0.9) * zoom : (d.y1 - d.y0) * s + 2 * ROOM);
   const cur = decks.find((d) => d.id === viewId), level = cur && !cur.planImage ? deckOf(ship, cur) : null;
   const jump = (el, top, smooth = true) => el.scrollTo({ top: Math.max(0, top), behavior: smooth && !prefersReducedMotion() ? 'smooth' : 'auto' });
   const setRef = (el) => { scroller.current = el; boxRef(el); };
@@ -68,15 +68,18 @@ export default function PlanSheet({ zoom, tool, onPlaced, colorOf, viewId, onVie
     let raf = 0;
     const look = () => {
       raf = 0;
-      const y = el.scrollTop + Math.min(220, el.clientHeight * 0.35); let id = null;
-      decks.forEach((d) => { const r = rows.current[d.id]; if (r && r.offsetTop <= y) id = d.id; });
-      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2 && decks.length) id = decks[decks.length - 1].id;
-      onView(id);
+      // The deck in hand when it is in view, else the row nearest the middle; the profile counts as a row.
+      const top = el.scrollTop + RULER, mid = (top + el.scrollTop + el.clientHeight) / 2, first = decks[0] && rows.current[decks[0].id];
+      const mine = target && target.deckId && rows.current[target.deckId], seen = (r) => { const c = r.offsetTop + r.offsetHeight / 2; return c > top && c < el.scrollTop + el.clientHeight; };
+      if (mine && seen(mine)) { onView(target.deckId); return; }
+      let id = null, best = first ? Math.abs((RULER + first.offsetTop) / 2 - mid) : Infinity;
+      decks.forEach((d) => { const r = rows.current[d.id]; if (!r) return; const gap = Math.abs(r.offsetTop + r.offsetHeight / 2 - mid); if (gap < best) { best = gap; id = d.id; } });
+      onView(el.scrollTop < 40 ? null : id);
     };
     const on = () => { if (!raf) raf = requestAnimationFrame(look); };
     look(); el.addEventListener('scroll', on, { passive: true });
     return () => { el.removeEventListener('scroll', on); cancelAnimationFrame(raf); };
-  }, [s, decks, onView]);
+  }, [s, decks, onView, target]);
 
   const go = (id) => jump(scroller.current, rows.current[id].offsetTop - RULER);
   const stops = s ? spread(decks.map((deck) => { const d = deckOf(ship, deck); return { deck, y: d.exterior ? oy + 8 : oy - ((d.z0 ?? 0) + 0.2) * s }; }), 21, SKY + 10, profileH - 10) : [];
@@ -86,6 +89,7 @@ export default function PlanSheet({ zoom, tool, onPlaced, colorOf, viewId, onVie
         <div className="ps-sheet" style={{ width: W + SIDE }}>
           <div className="ps-ruler" aria-hidden="true"><svg className="sh" width={W} height={RULER}><FrameScale fr={fr} s={s} ox={ox} y={RULER - 1} up /></svg><span className="ps-unit">{fr.ga ? tx('couples', 'frames') : tx('mètres', 'metres')}</span></div>
           <div className="ps-row" style={{ height: profileH }}>
+            <h2 className="draw-name ps-title">{tx('Profil', 'Profile')}</h2>
             <svg className="sh" width={W} height={profileH} viewBox={`0 0 ${W} ${profileH}`} aria-hidden="true"><Profile uid={uid} fr={fr} s={s} ox={ox} oy={oy} zones={zones} level={level && level.z0 != null ? [level.z0, level.z1] : null} /></svg>
             <div className="ps-side levels" style={{ width: SIDE }}>
               {stops.map(({ deck, at }) => { const k = deckMark(deck, a); return (
@@ -97,9 +101,9 @@ export default function PlanSheet({ zoom, tool, onPlaced, colorOf, viewId, onVie
             return (
               <div key={deck.id} ref={(el) => { if (el) rows.current[deck.id] = el; else delete rows.current[deck.id]; }} className={'ps-row' + (deck.zones.some((z) => z.id === zoneId) ? ' on' : '')} style={{ height: H }}>
                 <div className="ps-draw" style={{ width: W, paddingLeft: img ? Math.max(0, (W - iw) / 2) : 0 }}>
-                  <DeckStage deck={deck} o={img ? 'img' : 'h'} W={img ? iw : W} H={H} s={s} ox={ox} oy={H / 2} tool={tool} onPlaced={onPlaced} colorOf={colorOf} />
+                  <DeckStage deck={deck} o={img ? 'img' : 'h'} W={img ? iw : W} H={H} s={s} ox={ox} oy={img ? 0 : ROOM - d.y0 * s} tool={tool} onPlaced={onPlaced} colorOf={colorOf} />
                 </div>
-                <div className="ps-side" style={{ width: SIDE }}>
+                <div className="ps-side" style={{ width: SIDE, paddingTop: img ? undefined : ROOM - 2 + (-d.y0 - d.hb) * s }}>
                   <h2 className="draw-name">{deck.name}</h2>
                   <p className="num">{levelText(d, lang)}</p>
                   {n > 0 && <p>{n} {tx(n > 1 ? 'zones' : 'zone', n > 1 ? 'zones' : 'zone')}</p>}

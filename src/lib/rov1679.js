@@ -12,7 +12,8 @@ const side = (s, fr, d) => (d ? s && s.replace('#', d < 0 ? (/^WBT/.test(fr) ? '
 const names = (en, fr, sn, d) => [en.replace('#', d < 0 ? 'P' : 'S'), side(fr, fr, d), sn && sn.replace('#', d < 0 ? 'P' : 'S')];
 const PS = (x0, x1, yIn, yOut, en, fr, k, sn) => [-1, 1].map((d) => { const [e, f, s] = names(en, fr, sn, d); return B(x0, x1, d < 0 ? -yOut : yIn, d < 0 ? -yIn : yOut, e, f, k, s); });
 const Q = (poly, en, fr, k = 'room', sn) => ({ poly, en, fr, k, sn });
-const PQ = (poly, en, fr, k, sn) => [-1, 1].map((d) => { const [e, f, s] = names(en, fr, sn, d); return Q(poly.map(([x, y]) => [x, d * y]), e, f, k, s); });
+// The same outline on both sides; `at` is the place of its name [x0, x1, yIn, yOut] when the middle is cut away.
+const PQ = (poly, en, fr, k, sn, at) => [-1, 1].map((d) => { const [e, f, s] = names(en, fr, sn, d), r = Q(poly.map(([x, y]) => [x, d * y]), e, f, k, s); return at ? { ...r, name: { x0: at[0], x1: at[1], y0: Math.min(d * at[2], d * at[3]), y1: Math.max(d * at[2], d * at[3]) } } : r; });
 
 // Half-breadths of the decks as drawn: [x, half-breadth] from the aft end to the stem.
 export const HALF = {
@@ -252,8 +253,8 @@ export const DECKS = {
     en: 'Above tank top', fr: 'Au-dessus du double-fond', z0: 2.75, z1: 6.1, outline: { half: HALF.tanktop },
     rooms: [
       B(-6.35, -3.6, -6.2, 6.2, 'Aft peak tank', 'Coqueron arrière', 'tank', 'APT'),
-      ...PQ([[-3.6, 6.04], [-3.6, 3.6], ...well, [2.42, 3.6], [2.42, 7.0]], 'Void # (azimuth well)', 'Vide # (puits azimutal)', 'void', 'Void'),
-      ...PQ([[-3.6, 0], [6.6, 0], [6.6, 7.5], [2.42, 7.0], [2.42, 3.6], ...well.slice().reverse(), [-3.6, 3.6]], 'WBT 4#', 'WBT 4#', 'tank', 'WBT 4#'),
+      ...PQ([[-3.6, 6.04], [-3.6, 3.6], ...well, [2.42, 3.6], [2.42, 7.0]], 'Void # (azimuth well)', 'Vide # (puits azimutal)', 'void', 'Void', [-3.4, 2.4, 4.3, 5.9]),
+      ...PQ([[-3.6, 0], [6.6, 0], [6.6, 7.5], [2.42, 7.0], [2.42, 3.6], ...well.slice().reverse(), [-3.6, 3.6]], 'WBT 4#', 'WBT 4#', 'tank', 'WBT 4#', [-3.4, 6.4, 0.2, 1.4]),
       ...PS(6.6, 14.4, 0, 8, 'Fresh water tank 2#', 'Citerne eau douce 2#', 'tank', 'FW 2#'),
       ...PQ([[14.4, 0], [17.4, 0], [17.4, 1.8], [21, 1.8], [21, 8], [14.4, 8]], 'Fresh water tank 1#', 'Citerne eau douce 1#', 'tank', 'FW 1#'),
       B(17.4, 21, -1.72, 1.88, 'HiPAP room', 'Local HiPAP', 'room', 'HiPAP'),

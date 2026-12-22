@@ -73,7 +73,7 @@
   .statusbar > * { display: flex; align-items: center; gap: 6px; flex: none; padding: 0 14px; }
   .statusbar button { border: 0; border-right: 1px solid var(--bar-line); background: none; color: inherit; cursor: pointer; }
   .statusbar b { color: var(--bar-ink); font-variant-numeric: tabular-nums; }
-  .statusbar .plate { font-size: 11px; box-shadow: none; }
+  .statusbar .plate { font-size: 11px; box-shadow: none; } .statusbar .plate b { color: inherit; }
   .sb-note { flex: 1 1 0; min-width: 0; justify-content: flex-end; overflow: hidden; text-overflow: ellipsis; }
   .sb-time { padding-left: 0; }
 }

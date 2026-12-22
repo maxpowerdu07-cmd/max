@@ -1,12 +1,21 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { LoaderCircle } from 'lucide-react';
 import { useApp } from '../lib/ctx.js';
-import { COORD_CODE, HAZARDS } from '../lib/model.js';
+import { COORD_CODE, HAZARDS, zoneTitle } from '../lib/model.js';
 import { DAY, fmtDate, fmtHours, fmtMoney, fmtNum, fmtTime, fromLocalInput, pick, toLocalInput } from '../lib/i18n.js';
-import { HazardTile, Mark, Sheet } from './ui.jsx';
-import { alertSentence, capFirst, colon } from '../views/text.js';
+import { plateOf } from '../lib/plate.js';
+import { HazardTile, Mark, Plate, Sheet, useIsCompact } from './ui.jsx';
+import ProfileSheet from './drawing/ProfileSheet.jsx';
+import { useBox } from './drawing/kit.jsx';
+import { alertReason, capFirst, colon } from '../views/text.js';
+import signsCss from '../styles/signs.css?raw';
+import drawingCss from '../styles/drawing.css?raw';
+import reportCss from '../styles/report.css?raw';
+import jost from '../assets/fonts/jost-latin-900-normal.woff2?url';
+import jostCyrillic from '../assets/fonts/jost-cyrillic-900-normal.woff2?url';
+import osifont from '../assets/fonts/osifont-lgpl3fe.woff2?url';
 
-const HOUR = 3600000;
 const sod = (ts) => { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); };
 
 export function LoginSheet({ onClose, login }) {
@@ -29,84 +38,83 @@ export function LoginSheet({ onClose, login }) {
     </Sheet>);
 }
 
-// The exported report is the form seen in the sheet (sheets.css, "daily report"), drawn by this
-// stylesheet: the file stands alone, without the app's stylesheet, tokens or fonts, so the colours are
-// those of the day palette, written out, and the ruled cells print as they show.
-const COND = '"Sofia Sans Condensed","Sofia Sans","Arial Narrow",system-ui,sans-serif';
-const PAPER_CSS = 'body{margin:0;background:#d9ddd9;color:#1d2225;font:14.5px/1.45 "Sofia Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-webkit-print-color-adjust:exact;print-color-adjust:exact}'
-  + '.paper{max-width:760px;margin:32px auto;padding:22px 24px 18px;background:#fff;border:1px solid #7f8784}.paper p{margin:0}.paper dl{margin:0}'
-  + '.paper h2{margin:0;padding-bottom:8px;border-bottom:2px solid #1d2225;font-family:' + COND + ';font-size:26px;line-height:30px;font-weight:700}'
-  + '.paper h3{margin:22px 0 0;padding:6px 10px;background:#edefeb;border:1px solid #7f8784;font-family:' + COND + ';font-size:15px;line-height:20px;font-weight:700}'
-  + '.rp-block,.rp-figs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));border-left:1px solid #7f8784}.rp-figs{grid-template-columns:repeat(5,minmax(0,1fr))}'
-  + '.rp-block>div,.rp-figs>div{min-width:0;padding:6px 10px 7px;border-right:1px solid #7f8784;border-bottom:1px solid #7f8784}.rp-block .w3{grid-column:span 3}.rp-block .w2{grid-column:span 2}'
-  + '.paper dt{font-size:12.5px;line-height:16px;color:#61696e}.paper dd{margin:1px 0 0;font-weight:600;overflow-wrap:anywhere}.rp-figs dd{font-variant-numeric:tabular-nums}'
-  + '.rp-list{margin:0;padding:0;list-style:none;border:1px solid #7f8784;border-top:0}.rp-list li{display:flex;align-items:baseline;gap:10px;padding:6px 10px}.rp-list li+li{border-top:1px solid #c5cac6}.rp-list .crit{font-weight:600}'
-  + '.rp-none{display:flex;align-items:baseline;gap:10px;padding:6px 10px;border:1px solid #7f8784;border-top:0;color:#464e53}'
-  + '.mk{width:12px;height:12px;flex:none;position:relative;top:1px;overflow:visible}.mk-stop .f{fill:#b3261e}.mk-stop .c{fill:#fff}'
-  + '.mk-warn .f{fill:#f2b100;stroke:#1d2225;stroke-width:.9;stroke-linejoin:round}.mk-warn .c{fill:none;stroke:#1d2225;stroke-width:1.5;stroke-linecap:round}'
-  + '.mk-ok .f{fill:#1f7a4d}.mk-ok .c{fill:none;stroke:#fff;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}'
-  + '.rp-kv{border:1px solid #7f8784;border-top:0}.rp-kv>div{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr)}.rp-kv>div+div{border-top:1px solid #c5cac6}'
-  + '.rp-kv dt{padding:6px 10px;background:#edefeb;border-right:1px solid #c5cac6;font-size:13.5px;line-height:19px;color:#464e53}.rp-kv dd{margin:0;padding:6px 10px;font-weight:400}'
-  + '.rp-log{display:grid;grid-template-columns:auto 1fr;border:1px solid #7f8784;border-top:0}.rp-log>*{padding:5px 10px;border-top:1px solid #c5cac6}.rp-log>:nth-child(-n+2){border-top:0}'
-  + '.rp-log time{border-right:1px solid #c5cac6;color:#464e53;font-variant-numeric:tabular-nums;white-space:nowrap}'
-  + '.paper .note{margin-top:18px;padding-top:8px;border-top:1px solid #c5cac6;font-size:12.5px;line-height:17px;color:#61696e}'
-  + '@media (max-width:640px){.paper{margin:0;border:0;padding:16px 12px}.rp-block,.rp-figs{grid-template-columns:repeat(2,minmax(0,1fr))}.rp-block .w3,.rp-block .w2{grid-column:span 1}.rp-block>div:first-child,.rp-figs>div:last-child{grid-column:span 2}.rp-kv>div{grid-template-columns:1fr}.rp-kv dt{border-right:0;border-bottom:1px solid #c5cac6}}'
-  + '@media print{body{background:#fff}.paper{margin:0;max-width:none;border:0;padding:0}.paper h3{break-after:avoid}.rp-list li,.rp-kv>div,.rp-log>*{break-inside:avoid}}';
+const PAGE_W = 718; // the drawing across the page: 210 mm less the margins
 
-// The daily safety report, as the official form: title, title block, the day's figures, then the
-// attention points, costs and operations log as ruled tables. Exported as it stands (see exportIt).
+// A font file as a data address, so the exported page keeps the lettering of the plates and of the drawing.
+async function dataUrl(url) {
+  if (url.startsWith('data:')) return url;
+  const b = await (await fetch(url)).blob();
+  return new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(b); });
+}
+async function reportFonts(cyrillic) {
+  const face = (name, weight, src) => `@font-face{font-family:"${name}";font-weight:${weight};src:url(${src}) format("woff2")}`;
+  try {
+    const list = [['Jost', 900, cyrillic ? jostCyrillic : jost], ['osifont', 400, osifont]];
+    return (await Promise.all(list.map(async ([n, w, u]) => face(n, w, await dataUrl(u))))).join('');
+  } catch (e) { return ''; } // the fallback faces are close enough
+}
+
+// The daily safety report, one page as it will be printed: the title block, the ship with the zones of the day,
+// the figures, then what needs attention, the costs and the log. The exported file is this page, with the same
+// stylesheets written in it, so it opens and prints anywhere.
 export function ReportSheet({ onClose }) {
   const { ship, a, lang, tx, actions } = useApp();
-  const ref = useRef(null);
+  const compact = useIsCompact();
+  const ref = useRef(null), [box, size] = useBox();
+  const [wide, setWide] = useState(false); // the page drawn at full width, for the time of an export from a phone
   const C = ship.costs, m = (v) => fmtMoney(v, lang, C.currency);
   const date = capFirst(fmtDate(a.now, lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
   const logs = (ship.log || []).filter((l) => l.ts >= sod(a.now)).slice().reverse();
   const fwActive = a.fw.filter((x) => x.state === 'active' || x.state === 'cooldown').length;
   const idle = a.rentals.filter((r) => r.idle).reduce((s, r) => s + r.rental.dayRate, 0);
-  const S = a.schedule;
+  const S = a.schedule, none = tx('Non renseigné', 'Not set');
 
   async function exportIt() {
     if (!ref.current) return;
+    flushSync(() => setWide(true));
+    const page = ref.current.outerHTML;
+    setWide(false);
+    const css = (await reportFonts(lang === 'bg')) + 'body{margin:0;padding:24px 0;background:#d4d9de}' + signsCss + drawingCss + reportCss;
     const html = '<!doctype html><html lang="' + (lang === 'en' ? 'en' : lang === 'bg' ? 'bg' : 'fr') + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'
-      + tx('Rapport journalier', 'Daily report') + ' — ' + ship.name.replace(/</g, '&lt;') + '</title><style>' + PAPER_CSS + '</style></head><body>' + ref.current.outerHTML + '</body></html>';
-    const name = tx('rapport-securite', 'safety-report') + '-' + ship.name.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').toLowerCase() + '-' + toLocalInput(a.now, true) + '.html';
+      + tx('Rapport journalier', 'Daily report') + ', ' + ship.name.replace(/</g, '&lt;') + '</title><style>' + css + '</style></head><body>' + page + '</body></html>';
+    const name = tx('rapport-securite', 'safety-report') + '-' + ship.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').toLowerCase() + '-' + toLocalInput(a.now, true) + '.html';
     actions.exportFile(name, html, 'text/html', tx('Rapport exporté', 'Report exported'));
   }
 
+  const figs = [
+    [a.counts.progress, tx('travaux en cours', 'works in progress')], [a.occupants.length, tx('personnes en zone', 'people in zones')], [a.checksToday, tx('contrôles gaz du jour', 'gas checks today')],
+    [fwActive + ' / ' + ship.crew.fireWatch.length, tx('fire watch en poste', 'fire watch posted')], [fmtHours(a.timesheet.totalMs, lang), tx('heures pointées', 'hours booked')],
+  ];
+  const W = wide || !compact ? PAGE_W : size.w;
   return (
-    <Sheet className="report" title={tx('Rapport journalier', 'Daily report')} sub={ship.name} closeLabel={tx('Fermer', 'Close')} width={800} onClose={onClose}
+    <Sheet className="report" title={tx('Rapport journalier', 'Daily report')} sub={ship.name} closeLabel={tx('Fermer', 'Close')} width={860} onClose={onClose}
       footer={(close) => <><button type="button" className="btn" onClick={close}>{tx('Fermer', 'Close')}</button><button type="button" className="btn primary" onClick={exportIt}>{tx('Exporter', 'Export')}</button></>}>
       <article ref={ref} className="paper">
-        <h2>{tx('Rapport journalier de sécurité', 'Daily safety report')}</h2>
+        <header className="rp-top"><h2>{tx('Rapport journalier de sécurité', 'Daily safety report')}</h2><p><b>{ship.name}</b> {date}</p></header>
         <dl className="rp-block">
-          <div className="w3"><dt>{tx('Navire', 'Vessel')}</dt><dd>{ship.name}</dd></div>
-          <div className="w2"><dt>{tx('Date', 'Date')}</dt><dd>{date}</dd></div>
-          <div><dt>{tx('Cale', 'Dock')}</dt><dd>{S.started ? tx('Jour ', 'Day ') + S.dayNo + tx(' sur ', ' of ') + S.calDays : tx('Entrée en cale le ', 'Docking on ') + fmtDate(S.dockIn, lang)}</dd></div>
-          <div className="w3"><dt>{tx('Coordinateur', 'Coordinator')}</dt><dd>{ship.crew.coordinator || '—'}</dd></div>
-          <div className="w3"><dt>{capFirst(tx('assistant', 'assistant'))}</dt><dd>{ship.crew.assistant || '—'}</dd></div>
+          <div><dt>{tx('Navire', 'Vessel')}</dt><dd>{ship.name}</dd></div>
+          <div><dt>{tx('Cale', 'Dock')}</dt><dd>{S.started ? tx('Jour ', 'Day ') + S.dayNo + tx(' sur ', ' of ') + S.calDays : tx('Entrée le ', 'Docking on ') + fmtDate(S.dockIn, lang)}</dd></div>
+          <div><dt>{tx('Coordinateur', 'Coordinator')}</dt><dd>{ship.crew.coordinator || none}</dd></div>
+          <div><dt>{tx('Assistant', 'Assistant')}</dt><dd>{ship.crew.assistant || none}</dd></div>
         </dl>
-        <dl className="rp-figs">
-          <div><dt>{capFirst(tx('travaux en cours', 'works in progress'))}</dt><dd>{a.counts.progress}</dd></div>
-          <div><dt>{capFirst(tx('personnes en zone', 'people in zones'))}</dt><dd>{a.occupants.length}</dd></div>
-          <div><dt>{capFirst(tx('contrôles gaz du jour', 'gas checks today'))}</dt><dd>{a.checksToday}</dd></div>
-          <div><dt>{capFirst(tx('fire watch en poste', 'fire watch posted'))}</dt><dd>{fwActive} / {ship.crew.fireWatch.length}</dd></div>
-          <div><dt>{capFirst(tx('heures pointées', 'hours booked'))}</dt><dd>{fmtHours(a.timesheet.totalMs, lang)}</dd></div>
-        </dl>
+        <div className="rp-draw" ref={box}>{W > 0 && <ProfileSheet ship={ship} a={a} lang={lang} W={W} compact={compact && !wide} title={false} />}</div>
+        <dl className="rp-figs">{figs.map(([v, k]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         <h3>{tx('Points de vigilance', 'Attention points')}</h3>
         {a.alerts.length === 0
-          ? <p className="rp-none okt"><Mark kind="ok" />{tx('Aucun point de vigilance : chantier conforme au moment du rapport.', 'No attention point: site compliant at report time.')}</p>
-          : <ul className="rp-list">{a.alerts.map((al) => <li key={al.id} className={al.sev >= 3 ? 'crit' : al.sev === 2 ? 'bad' : 'warnt'}><Mark kind={al.sev >= 2 ? 'stop' : 'warn'} /><span>{alertSentence(al, lang)}</span></li>)}</ul>}
+          ? <p className="rp-none"><Mark kind="ok" />{tx('Aucun point de vigilance : chantier conforme au moment du rapport.', 'No attention point: site compliant at report time.')}</p>
+          : <ul className="rp-list">{a.alerts.map((al) => <li key={al.id}><Plate text={plateOf(al.zone, al.deck)} tone={al.sev >= 2 ? 'stop' : 'warn'} /><span><b>{alertReason(al, lang, a)}</b> <span>{[al.zone.company, zoneTitle(al.zone, lang)].filter(Boolean).join(', ')}</span></span></li>)}</ul>}
         <h3>{tx('Coûts', 'Costs')}</h3>
         <dl className="rp-kv">
-          <div><dt>{tx('Main-d’œuvre exposée à un arrêt', 'Labour at risk of a stoppage')}</dt><dd>{a.cost.standbyRate ? m(a.cost.standbyRate) + tx(' par heure (', ' an hour (') + a.cost.standbyPeople + tx(' personnes sur ', ' people on ') + a.cost.blockers.length + tx(' travaux).', ' works).') : capFirst(tx('aucune.', 'none.'))}</dd></div>
-          <div><dt>{tx('Heures pointées', 'Hours booked')}</dt><dd>{fmtHours(a.timesheet.totalMs, lang)}{tx(', soit ', ', or ')}{m(a.timesheet.totalCost)}.</dd></div>
-          <div><dt>{tx('Matériel en location', 'Hired equipment')}</dt><dd>{m(a.cost.rentalDaily)}{tx(' par jour', ' a day')}{idle ? tx(', dont ', ', of which ') + m(idle) + tx(' pour du matériel inactif.', ' for idle equipment.') : '.'}</dd></div>
-          <div><dt>{tx('Cale', 'Dock')}</dt><dd>{capFirst(S.started ? tx('jour ', 'day ') + S.dayNo + tx(' sur ', ' of ') + S.calDays : tx('entrée le ', 'docking on ') + fmtDate(S.dockIn, lang))}. {S.delayDays ? tx('Retard projeté', 'Projected delay') + colon(lang) + fmtNum(S.delayDays, lang, 1) + (S.delayDays > 1 ? tx(' jours, soit ', ' days, or ') : tx(' jour, soit ', ' day, or ')) + m(S.delayCost) + '.' : tx('Sortie prévue tenue au rythme actuel.', 'Planned undocking holds at the current pace.')}</dd></div>
+          <div><dt>{tx('Main-d’œuvre exposée à un arrêt', 'Labour at risk of a stoppage')}</dt><dd>{a.cost.standbyRate ? m(a.cost.standbyRate) + tx(' par heure (', ' an hour (') + a.cost.standbyPeople + tx(' personnes sur ', ' people on ') + a.cost.blockers.length + tx(' travaux)', ' works)') : tx('Aucune', 'None')}</dd></div>
+          <div><dt>{tx('Heures pointées', 'Hours booked')}</dt><dd>{fmtHours(a.timesheet.totalMs, lang)}{tx(', soit ', ', or ')}{m(a.timesheet.totalCost)}</dd></div>
+          <div><dt>{tx('Matériel en location', 'Hired equipment')}</dt><dd>{m(a.cost.rentalDaily)}{tx(' par jour', ' a day')}{idle ? tx(', dont ', ', of which ') + m(idle) + tx(' pour du matériel inactif', ' for idle equipment') : ''}</dd></div>
+          <div><dt>{tx('Sortie de cale', 'Undocking')}</dt><dd>{S.delayDays ? tx('Retard projeté', 'Projected delay') + colon(lang) + fmtNum(S.delayDays, lang, 1) + (S.delayDays > 1 ? tx(' jours, soit ', ' days, or ') : tx(' jour, soit ', ' day, or ')) + m(S.delayCost) : tx('Date prévue tenue au rythme actuel', 'Planned date holds at the current pace')}</dd></div>
         </dl>
         <h3>{tx('Journal des opérations', 'Operations log')}</h3>
         {logs.length === 0
           ? <p className="rp-none">{tx('Aucune opération enregistrée aujourd’hui.', 'No operation recorded today.')}</p>
-          : <div className="rp-log">{logs.map((l) => <React.Fragment key={l.id}><time>{fmtTime(l.ts, lang)}</time><span>{pick(lang, l.fr, l.en)}</span></React.Fragment>)}</div>}
+          : <ul className="rp-log">{logs.map((l) => <li key={l.id}><time>{fmtTime(l.ts, lang)}</time><span>{l.place && <Plate text={l.place} />}</span><span>{pick(lang, l.fr, l.en)}</span></li>)}</ul>}
+        <div className="rp-sign"><p>{tx('Visa du coordinateur', 'Coordinator’s signature')}</p><p>{tx('Visa du navire', 'Vessel’s signature')}</p></div>
         <p className="note">{tx('Généré par DryDock Safety (bêta) le ', 'Generated by DryDock Safety (beta) on ')}{fmtDate(a.now, lang, { day: 'numeric', month: 'long', year: 'numeric' })}{tx(' à ', ' at ')}{fmtTime(a.now, lang)}.</p>
       </article>
     </Sheet>);
@@ -127,8 +135,8 @@ export function DocSheet({ docKind, obj, onClose }) {
     </Sheet>);
 }
 
-// What the AI read on the general arrangement: per deck, its compartments and the hazard zones it
-// suggests, as one ruled table. Nothing is created before "Créer les ponts".
+// What the AI read on the general arrangement: for each deck its compartments and the hazard zones it
+// suggests. Nothing is created before "Créer les ponts".
 export function AiSheet({ phase, result, onApply, onCancel, onClose }) {
   const { tx, lang } = useApp();
   const loading = phase === 'loading';

@@ -1,11 +1,12 @@
 // Screens before the app when it works with a site server: loading, the server's address (installed
-// app), the first set-up of the server, signing in, and the server out of reach. Each is one sign-in
-// sheet ruled like a title block: the mark and the language, then the site and the server address, the
-// form, and the actions. While nothing can be shown yet, the page holds one quiet line.
+// app), the first set-up of the server, signing in, and the server out of reach. The ship stands in the dock
+// beside the form, drawn as in the app: the site is what one signs in to. While nothing can be shown yet, the
+// page holds one quiet line.
 import React, { useState } from 'react';
 import { LoaderCircle } from 'lucide-react';
 import { cleanAddress, health, isDesktop, request } from '../lib/api.js';
 import { BrandMark, Mark, Segmented } from './ui.jsx';
+import DockedShip from './drawing/DockedShip.jsx';
 import { serverError } from './Admin.jsx';
 
 // Shown with the sessions of an account, so its owner can tell their devices apart.
@@ -28,12 +29,12 @@ function AddressCell({ base, tx, onChange, changeLabel }) {
 
 function Unreachable({ base, tx, onSignOut }) {
   return (
-    <>
+    <div className="gate-out">
       <div className="gate-title-cell"><h1 className="gate-title">{tx('Serveur injoignable', 'Server unreachable')}</h1></div>
       <AddressCell base={base} tx={tx} />
       <div className="gate-body"><p className="gate-text">{tx('Nouvel essai automatique toutes les quelques secondes. Le chantier s’affiche dès que le serveur répond.', 'Trying again every few seconds. The site shows as soon as the server answers.')}</p></div>
       <div className="gate-actions"><button type="button" className="btn" onClick={onSignOut}>{tx('Se déconnecter', 'Sign out')}</button></div>
-    </>);
+    </div>);
 }
 
 function Connect({ base, tx, onConnect }) {
@@ -74,7 +75,7 @@ function Connect({ base, tx, onConnect }) {
 
 function Down({ base, tx, onRetry, onChangeServer }) {
   return (
-    <>
+    <div className="gate-out">
       <div className="gate-title-cell"><h1 className="gate-title">{tx('Serveur injoignable', 'Server unreachable')}</h1></div>
       <div className="gate-body">
         <p className="gate-text">{tx('Le serveur du chantier ne répond pas à l’adresse ', 'The site server does not answer at ')}<span className="gate-addr">{base}</span>{tx('. Vérifiez que l’ordinateur du serveur est allumé et que ce poste est sur le même réseau.', '. Check that the server computer is on and that this computer is on the same network.')}</p>
@@ -83,7 +84,7 @@ function Down({ base, tx, onRetry, onChangeServer }) {
         <button type="button" className="btn primary" onClick={onRetry}>{tx('Réessayer', 'Try again')}</button>
         <button type="button" className="btn" onClick={onChangeServer}>{tx('Changer d’adresse', 'Change address')}</button>
       </div>
-    </>);
+    </div>);
 }
 
 function Login({ base, site, note, tx, desktop, onSession, onChangeServer }) {
@@ -186,9 +187,10 @@ export default function Gate({ kind, base, site, note, lang, setLang, langs, tx,
   else body = <Unreachable base={base} tx={tx} onSignOut={onSignOut} />;
   return (
     <main className="gate">
+      <DockedShip className="gate-ship" />
       <div className="gate-sheet">
         <div className="gate-head">
-          <BrandMark size={22} /><span className="gate-brand">DryDock Safety</span>
+          <BrandMark size={18} /><span className="gate-brand">DryDock Safety</span>
           <Segmented value={lang} onChange={setLang} label={tx('Langue', 'Language')} options={langs} className="gate-lang" />
         </div>
         {body}

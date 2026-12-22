@@ -17,19 +17,20 @@ export default function DockCalendar() {
   const days = []; for (let t = d0; t <= end; t = dayStart(t + 26 * 3600000)) days.push(t);
   const d1 = dayStart(days[days.length - 1] + 26 * 3600000), pos = (t) => Math.max(0, Math.min(100, ((t - d0) / (d1 - d0)) * 100)), pct = (v) => v.toFixed(3) + '%';
   const bar = (from, to) => ({ left: pct(pos(from)), width: pct(Math.max(0, pos(to) - pos(from))) });
-  const today = dayStart(a.now), step = days.length > 62 ? 7 : days.length > 32 ? 2 : 1;
+  const today = dayStart(a.now), step = days.length > 62 ? 7 : days.length > 32 ? 2 : 1, at = days.indexOf(today);
+  const week = (i) => i % 7 === 0 && (at < 0 || Math.abs(i - at) > 2); // the only dates a narrow calendar has room for
   const day = (t, o) => fmtDate(t, lang, o || { weekday: 'short', day: 'numeric', month: 'short' });
   const share = (v) => Math.round(Math.max(0, Math.min(1, v)) * 100) + ' %', used = Math.min(1, S.elapsedDays / S.totalDays);
   const late = S.delayDays > 0, days1 = (n) => fmtNum(n, lang, 1) + ' ' + tx(n > 1 ? 'jours' : 'jour', n > 1 ? 'days' : 'day');
   const field = (children, label) => <div className="dc-field" role={label ? 'img' : undefined} aria-label={label}>{children}{a.now >= d0 && <i className="dc-now" style={{ left: pct(pos(a.now)) }} />}</div>;
 
   return (
-    <div className="dc" style={{ '--days': days.length }}>
+    <div className={'dc' + (canEdit ? '' : ' ro')} style={{ '--days': days.length }}>
       <div className="dc-row dc-head" aria-hidden="true">
         <div className="dc-k" />
         <div className="dc-field">
           {days.map((t, i) => { const d = new Date(t), wk = d.getDay() === 0 || d.getDay() === 6; return (
-            <span key={t} className={'dc-day' + (wk ? ' wk' : '') + (t === today ? ' on' : '')} style={{ left: pct(pos(t)), width: pct(100 / days.length) }}>
+            <span key={t} className={'dc-day' + (wk ? ' wk' : '') + (week(i) ? ' k' : '') + (t === today ? ' on' : '')} style={{ left: pct(pos(t)), width: pct(100 / days.length) }}>
               {(i === 0 || d.getDate() === 1) && <em>{fmtDate(t, lang, { month: 'long' })}</em>}{i % step === 0 && <b>{d.getDate()}</b>}
             </span>); })}
         </div>
@@ -47,7 +48,7 @@ export default function DockCalendar() {
         <div className="dc-a">{canEdit && <button type="button" className="btn sm" onClick={() => openSheet({ kind: 'vessel' })}>{tx('Modifier les dates', 'Edit dates')}</button>}</div>
       </div>
       <div className="dc-row">
-        <div className="dc-k"><b>{tx('Travaux réalisés', 'Work completed')}</b><small>{a.counts.done} {tx('terminés sur ', 'finished of ')}{a.rows.length}</small></div>
+        <div className="dc-k"><b>{tx('Travaux réalisés', 'Work completed')}</b><small>{a.counts.done} {tx(a.counts.done > 1 ? 'terminés sur ' : 'terminé sur ', 'finished of ')}{a.rows.length}</small></div>
         {field(<span className="dc-bar work" style={bar(S.dockIn, S.dockIn + S.completion * (S.undock - S.dockIn))} />, tx('Travaux réalisés : ', 'Work completed: ') + share(S.completion))}
         <div className="dc-v">{share(S.completion)}</div>
         <div className="dc-a" />

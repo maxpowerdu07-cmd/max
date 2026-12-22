@@ -148,7 +148,6 @@ export default function PlanView() {
           {tools}
           <span className="grow" />
           {planMode === '2d' && (<>
-            {colours}
             <div className="pl-zoom" role="group" aria-label={tx('Échelle', 'Scale')}>
               <button type="button" className="icon-btn" disabled={z <= 0} onClick={() => setZoom(ZOOMS[z - 1])} aria-label={tx('Réduire', 'Zoom out')}><Minus size={16} aria-hidden="true" /></button>
               <button type="button" className="icon-btn" disabled={z >= ZOOMS.length - 1} onClick={() => setZoom(ZOOMS[z + 1])} aria-label={tx('Agrandir', 'Zoom in')}><Plus size={16} aria-hidden="true" /></button>
@@ -159,7 +158,7 @@ export default function PlanView() {
         {planMode === '2d' && (<>
           {hint}
           <PlanSheet zoom={zoom} tool={tool} onPlaced={done} colorOf={colorOf} viewId={viewId} onView={setViewId} target={target} />
-          <div className="pl-legend">{legend}</div>
+          <div className="pl-legend">{legend}{colours}</div>
         </>)}
         {three}{pipes}
       </div>

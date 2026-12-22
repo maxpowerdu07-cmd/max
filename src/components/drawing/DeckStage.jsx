@@ -9,7 +9,7 @@ import { pick } from '../../lib/i18n.js';
 import { PLATE_H, plateOf, plateTone, plateWidth } from '../../lib/plate.js';
 import { zoneMetres } from '../../lib/geo.js';
 import { ZonePlate } from '../ui.jsx';
-import { deckOf, frameOf } from './frame.js';
+import { deckOf, frameOf, insideShell } from './frame.js';
 import { beside } from './layout.js';
 import { DeckBody, DeckLines, DeckNames, HazardArea, ScaffoldPlan } from './Ship.jsx';
 import { deckStage, moveZone, sizeZone, stageOf } from './stage.js';
@@ -18,7 +18,7 @@ const CORNERS = ['nw', 'ne', 'sw', 'se'];
 
 // Where each plate goes: on its zone when it fits, along it when the zone is narrow, else beside it.
 function layPlates(list, W, H, sizes) {
-  const boxes = list.map(({ b }) => ({ x: b.l, y: b.t, w: b.w, h: b.h })), out = [];
+  const px = (q) => ({ x: q.l, y: q.t, w: q.w, h: q.h }), full = list.map(({ b }) => px(b)), boxes = list.map(({ v }) => px(v)), out = [];
   list.forEach((it, i) => {
     const b = boxes[i], text = it.plate, opt = { tone: plateTone(it.zi), count: it.zi ? it.zi.occupants.length : 0 };
     const cx = b.x + b.w / 2, cy = b.y + b.h / 2;
@@ -28,11 +28,11 @@ function layPlates(list, W, H, sizes) {
       if (b.h >= w + 8 && b.w >= h * 0.62) { out[i] = { size, w, h, x: cx - h / 2, y: cy - w / 2, v: true }; return; }
     }
   });
-  const taken = boxes.concat(out.filter(Boolean).map((p) => (p.v ? { x: p.x, y: p.y, w: p.h, h: p.w } : p)));
+  const taken = full.concat(out.filter(Boolean).map((p) => (p.v ? { x: p.x, y: p.y, w: p.h, h: p.w } : p)));
   list.forEach((it, i) => {
     if (out[i]) return;
     const size = sizes[0], w = plateWidth(it.plate, size, { tone: plateTone(it.zi), count: it.zi ? it.zi.occupants.length : 0 }), h = size * PLATE_H;
-    const p = beside(boxes[i], w, h, W, H, taken.filter((q) => q !== boxes[i]));
+    const p = beside(full[i], w, h, W, H, taken.filter((q) => q !== full[i]), boxes[i]);
     out[i] = { size, w, h, ...p }; taken.push({ x: p.x, y: p.y, w, h });
   });
   return out;
@@ -55,11 +55,14 @@ export default function DeckStage({ deck, o, W, H, s, ox, oy, tool, onPlaced, co
 
   const list = deck.zones.map((z) => {
     const p = preview && preview.id === z.id ? { ...z, ...preview.at } : z;
-    return { z, p, zi: a.info.get(z.id), b: st.box(p), plate: plateOf(z, deck), color: colorOf(z) };
+    const b = st.box(p); let v = b;
+    if (!img) { const f = insideShell(d, zoneMetres(fr.m, p)), [xa, ya] = st.xy(f.x0, f.y0), [xb, yb] = st.xy(f.x1, f.y1); v = { l: Math.min(xa, xb), t: Math.min(ya, yb), w: Math.abs(xb - xa), h: Math.abs(yb - ya) }; }
+    return { z, p, zi: a.info.get(z.id), b, v, plate: plateOf(z, deck), color: colorOf(z) };
   });
   const plates = layPlates(list, W, H, o === 'v' ? [12, 11] : [13, 11.5, 10.5]);
   const cover = useMemo(() => deck.zones.filter((z) => z.status !== 'done').map((z) => st.box(z)), [deck.zones, st]);
-  const clip = !d.exterior && !img;
+  // A zone is cut by the shell, except the scaffolding and other work standing outside it.
+  const cut = (f) => !d.exterior || Math.max(-f.y0, f.y1) <= d.hb + 0.1;
   // Two works that must not run side by side: the distance between them, dimensioned in crimson.
   const clashes = a.conflicts.filter((c) => c.deck.id === deck.id).map((c) => {
     const p = list.find((l) => l.z.id === c.z1.id), q = list.find((l) => l.z.id === c.z2.id); if (!p || !q) return null;
@@ -109,7 +112,7 @@ export default function DeckStage({ deck, o, W, H, s, ox, oy, tool, onPlaced, co
     const f = zoneMetres(fr.m, p);
     return d.exterior && z.type === 'height' && /^HULL/.test(plate)
       ? <ScaffoldPlan key={z.id} zone={z} f={f} s={s} color={color} />
-      : <HazardArea key={z.id} uid={uid} zone={z} color={color} s={s} x={f.x0} y={f.y0} w={f.x1 - f.x0} h={f.y1 - f.y0} />;
+      : <g key={z.id} clipPath={cut(f) ? `url(#${uid}-deck)` : undefined}><HazardArea uid={uid} zone={z} color={color} s={s} x={f.x0} y={f.y0} w={f.x1 - f.x0} h={f.y1 - f.y0} /></g>;
   });
 
   return (
@@ -120,7 +123,7 @@ export default function DeckStage({ deck, o, W, H, s, ox, oy, tool, onPlaced, co
           <defs><clipPath id={uid + '-deck'}><path d={d.art.out} /></clipPath></defs>
           <g transform={st.matrix}>
             <DeckBody art={d.art} />
-            <g clipPath={clip ? `url(#${uid}-deck)` : undefined}>{fills}</g>
+            {fills}
             <DeckLines art={d.art} s={s} />
           </g>
           <DeckNames deck={d} st={st} lang={lang} cover={cover} />

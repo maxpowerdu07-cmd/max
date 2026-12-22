@@ -44,11 +44,17 @@ function gaFrame(g) {
   return rov;
 }
 const gaDecks = {};
+// How far the drawing of a deck reaches past its shell, to port and to starboard: the launch frame of the ROV
+// hangar swung out over the side, the scaffolding along the hull.
+const REACH = { main: [13.6, 0], hull: [10.2, 10.2] };
+// The ends of that drawing along the ship, with the flare of the decks above drawn round the bow.
+const ENDS = { bridge: [33, 63.4], acc03: [32.9, 81.9], acc02: [33, 81.9], acc01: [32, 81.9], main: [-8.6, 78.1], tween: [-8.1, 78.1], tanktop: [-6.4, 78.1], btt: [-6.6, 75.8], hull: [-8.2, 78.1] };
 function gaDeck(key, d) {
   if (gaDecks[key]) return gaDecks[key];
   const pts = deckPolygon(d), ys = pts.map((p) => Math.abs(p[1])), hb = Math.max(...ys);
-  const rooms = d.rooms.filter((r) => !r.flat && r.k !== 'line').map((r) => ({ ...r, box: letterBox(d.outline.half, roomBounds(r)) })).filter((r) => r.box);
-  return (gaDecks[key] = { key, art: deckArt(key), rooms, hb, x0: Math.min(...pts.map((p) => p[0])), x1: Math.max(...pts.map((p) => p[0])), z0: d.z0, z1: d.z1, exterior: !!d.exterior, ga: true });
+  const rooms = d.rooms.filter((r) => !r.flat && r.k !== 'line').map((r) => ({ ...r, box: r.name || letterBox(d.outline.half, roomBounds(r)) })).filter((r) => r.box);
+  const [port, stbd] = REACH[key] || [0, 0];
+  return (gaDecks[key] = { key, art: deckArt(key), rooms, hb, half: d.outline.half, y0: -Math.max(hb, port), y1: Math.max(hb, stbd), x0: ENDS[key][0], x1: ENDS[key][1], z0: d.z0, z1: d.z1, exterior: !!d.exterior, ga: true });
 }
 
 // ---------- any other vessel ----------
@@ -81,9 +87,18 @@ function plainDeck(deck, m) {
     if (k === 'tank') fine += poly([[b.x0, b.y0], [b.x1, b.y1]], false) + poly([[b.x1, b.y0], [b.x0, b.y1]], false);
     return { ...b, en: r.en, fr: r.fr, k, box: b };
   });
-  const made = { key: null, art: { out, wall, line: '', fine, dash: '', dot: `M${f2(m.aft + 0.6)} 0H${f2(m.fwd - 0.6)}`, solid: '' }, rooms, hb, x0: m.aft, x1: m.fwd, z0: null, z1: null, exterior: deck.layout === 'technical', ga: false };
+  const made = { key: null, art: { out, wall, line: '', fine, dash: '', dot: `M${f2(m.aft + 0.6)} 0H${f2(m.fwd - 0.6)}`, solid: '' }, rooms, hb, y0: -hb, y1: hb, x0: m.aft, x1: m.fwd, z0: null, z1: null, exterior: deck.layout === 'technical', ga: false };
   plainDecks.set(rooms0, { m, deck: made });
   return made;
+}
+
+// The part of a zone that shows inside the shell, where its plate may point to.
+export function insideShell(d, f) {
+  if (!d.half || d.exterior) return f;
+  const x = (f.x0 + f.x1) / 2, part = visible(d.half, f), hb = halfAt(d.half, x) - 0.3;
+  if (part) return part;
+  const y0 = Math.max(f.y0, -hb), y1 = Math.min(f.y1, hb);
+  return y1 > y0 ? { x0: x - 0.2, x1: x + 0.2, y0, y1 } : f;
 }
 
 // ---------- what the views use ----------

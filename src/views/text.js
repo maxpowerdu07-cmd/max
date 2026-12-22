@@ -5,8 +5,6 @@ import { plateOf } from '../lib/plate.js';
 
 export const colon = (lang) => (lang === 'bi' ? ' : ' : ': ');
 export const alertLabel = (al, lang) => pick(lang, ISSUES[al.code].fr, ISSUES[al.code].en);
-export const alertSubject = (al, lang) => (al.code === 'conflict' ? zoneTitle(al.zone, lang) + ' ↔ ' + zoneTitle(al.other, lang) : zoneTitle(al.zone, lang));
-export const alertSentence = (al, lang) => alertLabel(al, lang) + colon(lang) + alertSubject(al, lang) + ' (' + al.deck.name + ')';
 // What is behind an alert, in a few words after its name: the other zone of a conflict, the time of the last
 // test, who is inside. The plate beside it already says where.
 export function alertDetail(al, lang, a) {

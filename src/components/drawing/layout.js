@@ -25,8 +25,9 @@ export function rows(items, lo, hi, gap = 8) {
 
 const meets = (a, b, m = 3) => a.x < b.x + b.w + m && a.x + a.w + m > b.x && a.y < b.y + b.h + m && a.y + a.h + m > b.y;
 // A plate (w × h) beside the box b, clear of the obstacles and inside W × H: { x, y, from: [x, y], to: [x, y] },
-// with the ends of its leader. The nearest free place wins; when nothing is free, the first one is kept.
-export function beside(b, w, h, W, H, obstacles) {
+// with the ends of its leader, which stops inside `seen`, the part of the box that shows. The nearest free
+// place wins; when nothing is free, the first one is kept.
+export function beside(b, w, h, W, H, obstacles, seen = b) {
   const cx = b.x + b.w / 2, cy = b.y + b.h / 2, tries = [];
   [14, 30, 52, 80].forEach((d) => {
     tries.push([cx - w / 2, b.y - d - h], [cx - w / 2, b.y + b.h + d], [b.x + b.w + d, cy - h / 2], [b.x - d - w, cy - h / 2], [b.x + b.w + d * 0.6, b.y - d - h], [b.x + b.w + d * 0.6, b.y + b.h + d], [b.x - d * 0.6 - w, b.y - d - h], [b.x - d * 0.6 - w, b.y + b.h + d]);
@@ -34,6 +35,6 @@ export function beside(b, w, h, W, H, obstacles) {
   const inside = ([x, y]) => x >= 3 && y >= 3 && x + w <= W - 3 && y + h <= H - 3;
   const free = tries.find(([x, y]) => inside([x, y]) && !obstacles.some((o) => meets({ x, y, w, h }, o)));
   const [x, y] = free || tries.find(inside) || [Math.max(3, Math.min(W - w - 3, cx - w / 2)), Math.max(3, b.y - h - 10)];
-  const clamp = (v, a, z) => Math.max(a, Math.min(z, v)), to = [clamp(x + w / 2, b.x + 3, b.x + b.w - 3), clamp(y + h / 2, b.y + 3, b.y + b.h - 3)];
+  const clamp = (v, a, z) => Math.max(a, Math.min(z, v)), to = [clamp(x + w / 2, seen.x + 3, seen.x + seen.w - 3), clamp(y + h / 2, seen.y + Math.min(5, seen.h / 2), seen.y + seen.h - Math.min(5, seen.h / 2))];
   return { x, y, from: [clamp(to[0], x + 4, x + w - 4), clamp(to[1], y, y + h)], to };
 }
