@@ -32,7 +32,7 @@ describe('zones', () => {
     const s = run(blank(), COORD, 'zone.add', { deckId: 'deck1', zone: { id: 'z1', type: 'confined', x: 95, y: 3 } });
     const z = findZone(s, 'z1').zone;
     expect(z).toMatchObject({ type: 'confined', x: 82, y: 3, w: 18, h: 12, status: 'planned', crew: 2, company: '', interval: 12, checks: [], entries: [] });
-    expect(s.log[0]).toMatchObject({ fr: 'Zone créée — Espace confiné', by: 'Anne Coordination' });
+    expect(s.log[0]).toMatchObject({ fr: 'Zone créée : espace confiné', by: 'Anne Coordination' });
     expect(s.log[0].id).toMatch(/^act/);
   });
 
@@ -40,8 +40,8 @@ describe('zones', () => {
     let s = withZones();
     s = run(s, COORD, 'zone.update', { zoneId: 'hot1', patch: { x: 99, y: -5 } });
     expect(findZone(s, 'hot1').zone).toMatchObject({ x: 82, y: 0 });
-    s = run(s, COORD, 'zone.update', { zoneId: 'hot1', patch: { w: 50, h: 2 } });
-    expect(findZone(s, 'hot1').zone).toMatchObject({ w: 18, h: 4 });
+    s = run(s, COORD, 'zone.update', { zoneId: 'hot1', patch: { w: 50, h: 0.2 } });
+    expect(findZone(s, 'hot1').zone).toMatchObject({ w: 18, h: 1 });
   });
 
   it('keeps text as typed but cuts it to length', () => {
@@ -54,10 +54,10 @@ describe('zones', () => {
 
   it('logs status changes and the post-work watch of hot work', () => {
     let s = run(withZones(), COORD, 'zone.status', { zoneId: 'hot1', status: 'progress' });
-    expect(s.log[0].en).toBe('Work started — Grid weld');
+    expect(s.log[0].en).toBe('Work started: Grid weld');
     s = run(s, COORD, 'zone.status', { zoneId: 'hot1', status: 'done' });
     expect(findZone(s, 'hot1').zone.doneAt).toBe(s.log[0].ts);
-    expect(s.log[0].en).toBe('Work completed — Grid weld. Fire watch stays 60 min.');
+    expect(s.log[0].en).toBe('Work completed: Grid weld. Fire watch stays 60 min.');
     expect(run(s, COORD, 'zone.status', { zoneId: 'hot1', status: 'done' })).toBe(s);
   });
 
@@ -129,7 +129,7 @@ describe('access register', () => {
     const r = applyToShip(s, act(s, NORD, 'entry.in', { zoneId: 'conf1', entry: { id: 'e1', name: ' Ivan ' } }));
     expect(r.result.refused).toEqual({ fr: 'Aucun test atmosphérique valide', en: 'No valid atmospheric test' });
     expect(findZone(r.ship, 'conf1').zone.entries).toEqual([]);
-    expect(r.ship.log[0].en).toBe('Entry refused — Ivan (No valid atmospheric test)');
+    expect(r.ship.log[0].en).toBe('Entry refused: Ivan (no valid atmospheric test)');
   });
 
   it('opens once the gas test is recorded, and closes again when it expires', () => {
@@ -169,7 +169,7 @@ describe('gas tests', () => {
   it('keeps the time an offline test was taken, never later than its arrival', () => {
     let s = run(withZones(), COORD, 'check.add', { zoneId: 'conf1', offline: true, check: { id: 'c1', ts: T0 - 7200000, key: 'f_a' } });
     expect(findZone(s, 'conf1').zone.checks[0].ts).toBe(T0 - 7200000);
-    expect(s.log[0].en).toBe('Check synced after network recovery');
+    expect(s.log[0].en).toBe('Gas test received once back online');
     s = run(s, COORD, 'check.add', { zoneId: 'conf1', check: { id: 'c2', ts: T0 + 9e9, key: 'f_b' } });
     expect(findZone(s, 'conf1').zone.checks[0].ts).toBeLessThan(T0 + 9e9);
   });
@@ -217,7 +217,7 @@ describe('input from the network', () => {
     const d = s.decks.find((x) => x.id === 'd2');
     expect(d).toMatchObject({ name: 'Pont B', layout: 'cabins', planImage: null });
     expect(d.zones[0]).toMatchObject({ id: 'z5', work: 'Paint', status: 'planned' });
-    expect(s.log[0].en).toBe('AI plan analysis — 1 deck(s) created');
+    expect(s.log[0].en).toBe('Plan read by AI: 1 deck created');
   });
 
   it('gives the same vessel wherever it runs', () => {

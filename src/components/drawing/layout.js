@@ -1,0 +1,39 @@
+// Placing plates on a drawing: in rows beside the ship, each as close as possible to what it names and none
+// over another, or beside a zone too small to hold its plate.
+
+// Rows of plates between lo and hi. items: [{ c: wanted centre, w: width, … }]. Returns the items with x (left
+// edge) and row, sorted; a second row opens when one is not enough.
+export function rows(items, lo, hi, gap = 8) {
+  const list = items.slice().sort((a, b) => a.c - b.c), total = list.reduce((s, i) => s + i.w + gap, -gap);
+  const n = Math.max(1, Math.ceil(total / Math.max(1, hi - lo))), out = [];
+  for (let r = 0; r < n; r++) {
+    const row = list.filter((_, i) => i % n === r); let off = 0;
+    // Least movement without overlap: isotonic regression on the left edges, less the widths before them.
+    const blocks = [], offs = [];
+    row.forEach((it) => {
+      offs.push(off);
+      blocks.push({ v: it.c - it.w / 2 - off, n: 1 });
+      while (blocks.length > 1 && blocks[blocks.length - 2].v > blocks[blocks.length - 1].v) { const b = blocks.pop(), a = blocks.pop(); blocks.push({ v: (a.v * a.n + b.v * b.n) / (a.n + b.n), n: a.n + b.n }); }
+      off += it.w + gap;
+    });
+    const max = Math.max(lo, hi - (off - gap));
+    let i = 0;
+    blocks.forEach((b) => { for (let k = 0; k < b.n; k++, i++) out.push({ ...row[i], x: Math.max(lo, Math.min(max, b.v)) + offs[i], row: r }); });
+  }
+  return out;
+}
+
+const meets = (a, b, m = 3) => a.x < b.x + b.w + m && a.x + a.w + m > b.x && a.y < b.y + b.h + m && a.y + a.h + m > b.y;
+// A plate (w × h) beside the box b, clear of the obstacles and inside W × H: { x, y, from: [x, y], to: [x, y] },
+// with the ends of its leader. The nearest free place wins; when nothing is free, the first one is kept.
+export function beside(b, w, h, W, H, obstacles) {
+  const cx = b.x + b.w / 2, cy = b.y + b.h / 2, tries = [];
+  [14, 30, 52, 80].forEach((d) => {
+    tries.push([cx - w / 2, b.y - d - h], [cx - w / 2, b.y + b.h + d], [b.x + b.w + d, cy - h / 2], [b.x - d - w, cy - h / 2], [b.x + b.w + d * 0.6, b.y - d - h], [b.x + b.w + d * 0.6, b.y + b.h + d], [b.x - d * 0.6 - w, b.y - d - h], [b.x - d * 0.6 - w, b.y + b.h + d]);
+  });
+  const inside = ([x, y]) => x >= 3 && y >= 3 && x + w <= W - 3 && y + h <= H - 3;
+  const free = tries.find(([x, y]) => inside([x, y]) && !obstacles.some((o) => meets({ x, y, w, h }, o)));
+  const [x, y] = free || tries.find(inside) || [Math.max(3, Math.min(W - w - 3, cx - w / 2)), Math.max(3, b.y - h - 10)];
+  const clamp = (v, a, z) => Math.max(a, Math.min(z, v)), to = [clamp(x + w / 2, b.x + 3, b.x + b.w - 3), clamp(y + h / 2, b.y + 3, b.y + b.h - 3)];
+  return { x, y, from: [clamp(to[0], x + 4, x + w - 4), clamp(to[1], y, y + h)], to };
+}

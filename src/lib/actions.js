@@ -5,6 +5,7 @@
 // time and the author are stamped by the server, so both sides end up with the same vessel.
 import { HAZARDS, STATUS, analyze, normalize, zoneTitle } from './model.js';
 import { fmtMoney } from './i18n.js';
+import { plateOf } from './plate.js';
 
 const HOUR = 3600000;
 const LAYOUTS = ['main', 'cabins', 'machinery', 'technical'];
@@ -64,8 +65,9 @@ export const findZone = (s, zid) => { if (!s || !zid) return null; for (const d 
 const zoneOf = (s, zid) => findZone(s, zid) || fail('not-found', 'zone');
 const deckOf = (s, did) => s.decks.find((d) => d.id === did) || fail('not-found', 'deck');
 const withZone = (s, zid, fn) => ({ ...s, decks: s.decks.map((d) => (d.zones.some((z) => z.id === zid) ? { ...d, zones: d.zones.map((z) => (z.id === zid ? fn(z) : z)) } : d)) });
-// The log line takes the action's id and time, and the name of its author when there is one.
-const addLog = (s, a, fr, en) => ({ ...s, log: [{ id: a.id, ts: a.at, fr, en, ...(a.by && a.by.name ? { by: a.by.name } : null) }, ...(s.log || [])].slice(0, 150) });
+// The log line takes the action's id and time, the name of its author when there is one, and the plate of the
+// place it is about, written down so it stays right when the zone is renamed or deleted. f: { zone, deck }.
+const addLog = (s, a, fr, en, f) => ({ ...s, log: [{ id: a.id, ts: a.at, fr, en, ...(f ? { place: plateOf(f.zone, f.deck) } : null), ...(a.by && a.by.name ? { by: a.by.name } : null) }, ...(s.log || [])].slice(0, 150) });
 // Takes fire watches off their post, keeping their hours for the timesheet.
 const freeFw = (s, at, pred) => {
   const log = [...(s.crew.fwLog || [])];
@@ -173,7 +175,7 @@ const HANDLERS = {
       d.zones.forEach((z) => { if (ids.has(z.id)) fail('exists', 'zone'); ids.add(z.id); });
     });
     const n = { ...s, decks: [...s.decks, ...decks] };
-    return a.source === 'ai' ? addLog(n, a, 'Analyse IA du plan — ' + decks.length + ' pont(s) créé(s)', 'AI plan analysis — ' + decks.length + ' deck(s) created') : n;
+    return a.source === 'ai' ? addLog(n, a, 'Plan lu par l’IA : ' + decks.length + (decks.length > 1 ? ' ponts créés' : ' pont créé'), 'Plan read by AI: ' + decks.length + (decks.length > 1 ? ' decks created' : ' deck created')) : n;
   },
   'deck.update': (s, a) => {
     const d = deckOf(s, a.deckId), p = obj(a.patch, 'patch'), patch = {};
@@ -186,23 +188,23 @@ const HANDLERS = {
     const d0 = deckOf(s, a.deckId);
     if (s.decks.length <= 1) fail('last-deck');
     const ids = new Set(d0.zones.map((z) => z.id));
-    return addLog(freeFw({ ...s, decks: s.decks.filter((d) => d.id !== d0.id) }, a.at, (fw) => ids.has(fw.zoneId)), a, 'Pont supprimé — ' + d0.name, 'Deck removed — ' + d0.name);
+    return addLog(freeFw({ ...s, decks: s.decks.filter((d) => d.id !== d0.id) }, a.at, (fw) => ids.has(fw.zoneId)), a, 'Pont supprimé : ' + d0.name, 'Deck removed: ' + d0.name);
   },
 
   'zone.add': (s, a) => {
     const d = deckOf(s, a.deckId), z = newZone(obj(a.zone, 'zone'), a.by, true);
     if (a.by && a.by.role === 'company' && !a.by.company) fail('forbidden', 'company');
     if (findZone(s, z.id)) fail('exists', 'zone');
-    return addLog({ ...s, decks: s.decks.map((x) => (x.id === d.id ? { ...x, zones: [...x.zones, z] } : x)) }, a, 'Zone créée — ' + HAZARDS[z.type].label.fr, 'Zone created — ' + HAZARDS[z.type].label.en);
+    return addLog({ ...s, decks: s.decks.map((x) => (x.id === d.id ? { ...x, zones: [...x.zones, z] } : x)) }, a, 'Zone créée : ' + HAZARDS[z.type].label.fr.toLowerCase(), 'Zone created: ' + HAZARDS[z.type].label.en.toLowerCase(), { zone: z, deck: d });
   },
   'zone.update': (s, a) => {
     const z = zoneOf(s, a.zoneId).zone, p = obj(a.patch, 'patch'), patch = {};
     if (!may(a.by, a.type, z)) fail('forbidden', 'zone');
     // Size first, then position, so the zone stays on the plan.
-    if ('w' in p) patch.w = Math.min(num(p.w, 4, 100, 'w'), 100 - ('x' in p ? num(p.x, 0, 96, 'x') : z.x));
-    if ('h' in p) patch.h = Math.min(num(p.h, 4, 100, 'h'), 100 - ('y' in p ? num(p.y, 0, 96, 'y') : z.y));
-    if ('x' in p) patch.x = Math.min(num(p.x, 0, 96, 'x'), 100 - (patch.w ?? z.w));
-    if ('y' in p) patch.y = Math.min(num(p.y, 0, 96, 'y'), 100 - (patch.h ?? z.h));
+    if ('w' in p) patch.w = Math.min(num(p.w, 1, 100, 'w'), 100 - ('x' in p ? num(p.x, 0, 99, 'x') : z.x));
+    if ('h' in p) patch.h = Math.min(num(p.h, 1, 100, 'h'), 100 - ('y' in p ? num(p.y, 0, 99, 'y') : z.y));
+    if ('x' in p) patch.x = Math.min(num(p.x, 0, 99, 'x'), 100 - (patch.w ?? z.w));
+    if ('y' in p) patch.y = Math.min(num(p.y, 0, 99, 'y'), 100 - (patch.h ?? z.h));
     if ('work' in p) patch.work = text(p.work, 120);
     if ('company' in p) {
       if (a.by && a.by.role === 'company' && p.company !== z.company) fail('forbidden', 'company');
@@ -220,25 +222,25 @@ const HANDLERS = {
     if (z.status === status) return s;
     const t = zoneTitle(z, 'fr'), te = zoneTitle(z, 'en');
     const n = withZone(s, z.id, (x) => ({ ...x, status, doneAt: status === 'done' ? a.at : null }));
-    if (status === 'done') return addLog(n, a, 'Travaux terminés — ' + t + (z.type === 'hot' ? '. Veille incendie ' + s.costs.cooldown + ' min.' : ''), 'Work completed — ' + te + (z.type === 'hot' ? '. Fire watch stays ' + s.costs.cooldown + ' min.' : ''));
-    if (status === 'progress') return addLog(n, a, 'Travaux démarrés — ' + t, 'Work started — ' + te);
-    return addLog(n, a, 'Travaux replanifiés — ' + t, 'Work re-planned — ' + te);
+    if (status === 'done') return addLog(n, a, 'Travaux terminés : ' + t + (z.type === 'hot' ? '. Veille incendie de ' + s.costs.cooldown + ' min.' : ''), 'Work completed: ' + te + (z.type === 'hot' ? '. Fire watch stays ' + s.costs.cooldown + ' min.' : ''), f);
+    if (status === 'progress') return addLog(n, a, 'Travaux démarrés : ' + t, 'Work started: ' + te, f);
+    return addLog(n, a, 'Travaux replanifiés : ' + t, 'Work re-planned: ' + te, f);
   },
   'zone.remove': (s, a) => {
-    const z = zoneOf(s, a.zoneId).zone;
+    const f = zoneOf(s, a.zoneId), z = f.zone;
     if (!may(a.by, a.type, z)) fail('forbidden', 'zone');
     const n = freeFw({ ...s, decks: s.decks.map((d) => ({ ...d, zones: d.zones.filter((x) => x.id !== z.id) })) }, a.at, (fw) => fw.zoneId === z.id);
-    return addLog(n, a, 'Zone supprimée — ' + zoneTitle(z, 'fr'), 'Zone removed — ' + zoneTitle(z, 'en'));
+    return addLog(n, a, 'Zone supprimée : ' + zoneTitle(z, 'fr'), 'Zone removed: ' + zoneTitle(z, 'en'), f);
   },
 
   'permit.set': (s, a) => {
-    const z = zoneOf(s, a.zoneId).zone, p = obj(a.permit, 'permit');
+    const f = zoneOf(s, a.zoneId), z = f.zone, p = obj(a.permit, 'permit');
     const name = line(p.name, 120) || 'permis', key = fileKey(p.key);
-    return addLog(withZone(s, z.id, (x) => ({ ...x, permit: { name, key, validUntil: a.at + (s.costs.shift || 8) * HOUR } })), a, 'Permis importé — ' + name, 'Permit uploaded — ' + name);
+    return addLog(withZone(s, z.id, (x) => ({ ...x, permit: { name, key, validUntil: a.at + (s.costs.shift || 8) * HOUR } })), a, 'Permis importé : ' + name, 'Permit uploaded: ' + name, f);
   },
   'permit.remove': (s, a) => {
-    const z = zoneOf(s, a.zoneId).zone;
-    return addLog(withZone(s, z.id, (x) => ({ ...x, permit: null })), a, 'Permis retiré', 'Permit removed');
+    const f = zoneOf(s, a.zoneId);
+    return addLog(withZone(s, f.zone.id, (x) => ({ ...x, permit: null })), a, 'Permis retiré', 'Permit removed', f);
   },
   'permit.until': (s, a) => {
     const z = zoneOf(s, a.zoneId).zone, ts = time(a.validUntil, 'validUntil');
@@ -247,32 +249,32 @@ const HANDLERS = {
   // A gas test sheet. Recorded without network, it keeps the time it was taken (never later than
   // when the server receives it) and says in the log that it came in late.
   'check.add': (s, a) => {
-    const z = zoneOf(s, a.zoneId).zone, c = obj(a.check, 'check');
+    const f = zoneOf(s, a.zoneId), z = f.zone, c = obj(a.check, 'check');
     if (z.type !== 'confined') fail('invalid', 'not confined');
     const cid = okId(c.id, 'check');
     if ((z.checks || []).some((x) => x.id === cid)) fail('exists', 'check');
     const check = { id: cid, ts: Math.min(c.ts == null ? a.at : time(c.ts, 'check time'), a.at), by: (a.by && a.by.name) || line(c.by, 60) || '—', fileName: line(c.fileName, 120), key: fileKey(c.key), synced: true };
     const n = withZone(s, z.id, (x) => ({ ...x, checks: [check, ...(x.checks || [])] }));
-    return a.offline ? addLog(n, a, 'Contrôle synchronisé après retour réseau', 'Check synced after network recovery') : addLog(n, a, 'Contrôle atmosphérique enregistré', 'Atmospheric check recorded');
+    return a.offline ? addLog(n, a, 'Test gaz reçu au retour du réseau', 'Gas test received once back online', f) : addLog(n, a, 'Test gaz enregistré', 'Gas test recorded', f);
   },
 
   // Access register. The gate is checked again here: the server can refuse an entry that the screen
   // allowed, and the refusal is logged. Once the server has decided, its answer travels with the
   // action ('refused') so every screen replays the same outcome.
   'entry.in': (s, a, out, ctx) => {
-    const z = zoneOf(s, a.zoneId).zone, e = obj(a.entry, 'entry');
+    const f = zoneOf(s, a.zoneId), z = f.zone, e = obj(a.entry, 'entry');
     const name = line(e.name, 60) || fail('invalid', 'name'), eid = okId(e.id, 'entry');
     const gate = 'refused' in a ? a.refused : entryGate(analyze(s, ctx.pending || [], a.at).info.get(z.id));
     out.refused = gate || null;
-    if (gate) return addLog(s, a, 'Entrée refusée — ' + name + ' (' + gate.fr + ')', 'Entry refused — ' + name + ' (' + gate.en + ')');
+    if (gate) return addLog(s, a, 'Entrée refusée : ' + name + ' (' + gate.fr.toLowerCase() + ')', 'Entry refused: ' + name + ' (' + gate.en.toLowerCase() + ')', f);
     if ((z.entries || []).some((x) => x.id === eid)) fail('exists', 'entry');
     const entry = { id: eid, name, inAt: a.at, outAt: null };
-    return addLog(withZone(s, z.id, (x) => ({ ...x, entries: [entry, ...(x.entries || [])] })), a, 'Entrée en zone — ' + name + ' → ' + zoneTitle(z, 'fr'), 'Checked in — ' + name + ' → ' + zoneTitle(z, 'en'));
+    return addLog(withZone(s, z.id, (x) => ({ ...x, entries: [entry, ...(x.entries || [])] })), a, 'Entrée : ' + name, 'Checked in: ' + name, f);
   },
   'entry.out': (s, a) => {
-    const z = zoneOf(s, a.zoneId).zone, e = (z.entries || []).find((x) => x.id === a.entryId) || fail('not-found', 'entry');
+    const f = zoneOf(s, a.zoneId), z = f.zone, e = (z.entries || []).find((x) => x.id === a.entryId) || fail('not-found', 'entry');
     if (e.outAt) return s;
-    return addLog(withZone(s, z.id, (x) => ({ ...x, entries: x.entries.map((y) => (y.id === e.id ? { ...y, outAt: a.at } : y)) })), a, 'Sortie de zone — ' + e.name, 'Checked out — ' + e.name);
+    return addLog(withZone(s, z.id, (x) => ({ ...x, entries: x.entries.map((y) => (y.id === e.id ? { ...y, outAt: a.at } : y)) })), a, 'Sortie : ' + e.name, 'Checked out: ' + e.name, f);
   },
 
   'fw.add': (s, a) => {
@@ -281,15 +283,15 @@ const HANDLERS = {
     return { ...s, crew: { ...s.crew, fireWatch: [...s.crew.fireWatch, { id: fid, name, status: 'available', zoneId: null, since: null }] } };
   },
   'fw.assign': (s, a) => {
-    const f = s.crew.fireWatch.find((x) => x.id === a.fwId) || fail('not-found', 'fire watch'), z = zoneOf(s, a.zoneId).zone;
+    const f = s.crew.fireWatch.find((x) => x.id === a.fwId) || fail('not-found', 'fire watch'), at = zoneOf(s, a.zoneId), z = at.zone;
     let n = freeFw(s, a.at, (x) => x.id === f.id);
     n = { ...n, crew: { ...n.crew, fireWatch: n.crew.fireWatch.map((x) => (x.id === f.id ? { ...x, status: 'posted', zoneId: z.id, since: a.at } : x)) } };
-    return addLog(n, a, 'Fire watch posté — ' + f.name + ' → ' + zoneTitle(z, 'fr'), 'Fire watch posted — ' + f.name + ' → ' + zoneTitle(z, 'en'));
+    return addLog(n, a, 'Fire watch posté : ' + f.name, 'Fire watch posted: ' + f.name, at);
   },
   'fw.release': (s, a) => {
     const f = s.crew.fireWatch.find((x) => x.id === a.fwId) || fail('not-found', 'fire watch');
     if (f.status !== 'posted') return s;
-    return addLog(freeFw(s, a.at, (x) => x.id === f.id), a, 'Fire watch libéré — ' + f.name, 'Fire watch released — ' + f.name);
+    return addLog(freeFw(s, a.at, (x) => x.id === f.id), a, 'Fire watch libéré : ' + f.name, 'Fire watch released: ' + f.name, findZone(s, f.zoneId));
   },
   'fw.remove': (s, a) => {
     const f = s.crew.fireWatch.find((x) => x.id === a.fwId) || fail('not-found', 'fire watch');
@@ -316,13 +318,13 @@ const HANDLERS = {
     if ((s.rentals || []).some((x) => x.id === rid)) fail('exists', 'rental');
     const zoneId = typeof r.zoneId === 'string' && findZone(s, r.zoneId) ? r.zoneId : null;
     const rental = { id: rid, returnedAt: null, name, dayRate: Math.round(num(r.dayRate, 0, 10000000, 'rate')), zoneId, since: time(r.since, 'since') };
-    return addLog({ ...s, rentals: [...(s.rentals || []), rental] }, a, 'Matériel en location ajouté — ' + name, 'Hired equipment added — ' + name);
+    return addLog({ ...s, rentals: [...(s.rentals || []), rental] }, a, 'Matériel loué : ' + name, 'Equipment hired: ' + name);
   },
   'rental.return': (s, a) => {
     const r = (s.rentals || []).find((x) => x.id === a.rentalId) || fail('not-found', 'rental');
     if (r.returnedAt) return s;
     return addLog({ ...s, rentals: s.rentals.map((x) => (x.id === r.id ? { ...x, returnedAt: a.at } : x)) }, a,
-      'Matériel restitué — ' + r.name + ' (' + fmtMoney(r.dayRate, 'fr', s.costs.currency) + ' par jour en moins)', 'Equipment returned — ' + r.name + ' (' + fmtMoney(r.dayRate, 'en', s.costs.currency) + ' a day saved)');
+      'Matériel restitué : ' + r.name + ', ' + fmtMoney(r.dayRate, 'fr', s.costs.currency) + ' par jour en moins', 'Equipment returned: ' + r.name + ', ' + fmtMoney(r.dayRate, 'en', s.costs.currency) + ' a day saved');
   },
   // Valve lockouts, from the piping module: who locked which valve, and when it was released.
   'lock.add': (s, a) => {
@@ -330,12 +332,12 @@ const HANDLERS = {
     if ((s.lockouts || []).some((x) => x.id === lid)) fail('exists', 'lock');
     if ((s.lockouts || []).some((x) => !x.releasedAt && x.valve === valve)) return s;
     const lock = { id: lid, valve, line: ln, by: (a.by && a.by.name) || s.crew.coordinator || '', at: a.at, releasedAt: null };
-    return addLog({ ...s, lockouts: [lock, ...(s.lockouts || [])] }, a, 'Vanne consignée — ' + valve + (ln ? ' (' + ln + ')' : ''), 'Valve locked out — ' + valve + (ln ? ' (' + ln + ')' : ''));
+    return addLog({ ...s, lockouts: [lock, ...(s.lockouts || [])] }, a, 'Vanne consignée : ' + valve + (ln ? ' (' + ln + ')' : ''), 'Valve locked out: ' + valve + (ln ? ' (' + ln + ')' : ''));
   },
   'lock.release': (s, a) => {
     const l = (s.lockouts || []).find((x) => x.id === a.lockId) || fail('not-found', 'lock');
     if (l.releasedAt) return s;
-    return addLog({ ...s, lockouts: s.lockouts.map((x) => (x.id === l.id ? { ...x, releasedAt: a.at } : x)) }, a, 'Vanne déconsignée — ' + l.valve, 'Valve lockout released — ' + l.valve);
+    return addLog({ ...s, lockouts: s.lockouts.map((x) => (x.id === l.id ? { ...x, releasedAt: a.at } : x)) }, a, 'Vanne déconsignée : ' + l.valve, 'Valve lockout released: ' + l.valve);
   },
 };
 export const ACTION_TYPES = Object.keys(HANDLERS);

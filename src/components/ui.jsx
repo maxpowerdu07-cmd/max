@@ -1,9 +1,10 @@
-// Shared interface pieces: sheets, menus, segmented control, chips.
+// Shared interface pieces: sheets, menus, plates, signs, panes and controls.
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowUpFromLine, Flame, Minus, Plus, SprayCan, Wind, X } from 'lucide-react';
 import { HAZARDS, ISSUES, STATUS } from '../lib/model.js';
 import { pick } from '../lib/i18n.js';
+import { plateOf, plateTone } from '../lib/plate.js';
 import { prefersReducedMotion } from '../lib/platform.js';
 
 const COMPACT = '(max-width: 899px)';
@@ -199,21 +200,10 @@ export function MenuItem({ icon, checked, danger, onSelect, children, sub, keepO
 export const MenuLabel = ({ children }) => <div className="menu-label">{children}</div>;
 export const MenuSep = () => <div className="menu-sep" role="separator" />;
 
+// One choice out of a few, as cells that touch; the chosen one is solid.
 export function Segmented({ value, onChange, options, label, block, className }) {
-  const ref = useRef(null);
-  const [thumb, setThumb] = useState(null);
-  const sig = options.map((o) => o.value + ':' + o.label + ':' + (o.count == null ? '' : o.count)).join('|');
-  useLayoutEffect(() => {
-    const el = ref.current; if (!el) return undefined;
-    const measure = () => { const b = el.querySelector('button[aria-pressed="true"]'); setThumb(b ? { x: b.offsetLeft, w: b.offsetWidth } : null); };
-    measure();
-    if (typeof ResizeObserver === 'undefined') return undefined;
-    const ro = new ResizeObserver(measure); ro.observe(el);
-    return () => ro.disconnect();
-  }, [value, sig]);
   return (
-    <div ref={ref} className={'seg' + (block ? ' block' : '') + (className ? ' ' + className : '')} role="group" aria-label={label}>
-      {thumb && <span className="seg-thumb" aria-hidden="true" style={{ width: thumb.w + 'px', transform: 'translateX(' + thumb.x + 'px)' }} />}
+    <div className={'seg' + (block ? ' block' : '') + (className ? ' ' + className : '')} role="group" aria-label={label}>
       {options.map((o) => (
         <button key={o.value} type="button" aria-pressed={value === o.value} onClick={() => onChange(o.value)} title={o.title}>
           {o.icon}{o.label}{o.count != null && <span className="n">{o.count}</span>}
@@ -232,9 +222,24 @@ export function Stepper({ value, onChange, min = 1, max = 30, label, lessLabel =
 
 // Lucide pictograms of the hazards, for the few places that need a glyph rather than a swatch (3D labels).
 export const HAZARD_ICON = { hot: Flame, confined: Wind, height: ArrowUpFromLine, blast: SprayCan };
-// The legend key of a hazard: its hatching on the drawings, as a small ruled square.
-export function HazardTile({ type, large }) {
-  return <span className={'hz-sw hz-' + type + (large ? ' lg' : '')} aria-hidden="true" />;
+// The key of a hazard: the fill it has on the drawings, solid in progress, hatched when planned.
+export function HazardTile({ type, large, planned }) {
+  return <span className={'hz-sw hz-' + type + (large ? ' lg' : '') + (planned ? ' plan' : '')} aria-hidden="true" />;
+}
+
+// The plate of a place on board, with the sign of its state: 'stop' (work stopped), 'warn' (to put right),
+// 'done'. `count` adds the people inside. The words beside it, or the label of its button, say the state too.
+export function Plate({ text, tone, size, count, title, className }) {
+  return (
+    <span className={'plate' + (size ? ' ' + size : '') + (tone ? ' ' + tone : '') + (className ? ' ' + className : '')} title={title}>
+      {(tone === 'stop' || tone === 'warn') && <i aria-hidden="true" />}
+      <b>{text}</b>
+      {count > 0 && <em><svg viewBox="0 0 8 12" aria-hidden="true" focusable="false"><circle cx="4" cy="2.1" r="2.1" /><path d="M.7 5h6.6v7H.7Z" /></svg>{count}</em>}
+    </span>);
+}
+// The plate of a work zone. zi: its analysis (state, people inside).
+export function ZonePlate({ zone, deck, zi, size, people, plain }) {
+  return <Plate text={plateOf(zone, deck)} tone={plain ? '' : plateTone(zi)} size={size} count={people && zi ? zi.occupants.length : 0} />;
 }
 // Hazard name; in the bilingual mode the English follows, dimmed.
 export function HazardName({ type, lang }) {
@@ -280,21 +285,24 @@ export function StateChip({ zi, lang }) {
   return <Chip tone={zi.state === 'blocked' ? 'danger' : 'warn'}>{pick(lang, first.sfr, first.sen)}{more}</Chip>;
 }
 
-export function Section({ title, count, action, children, note, className }) {
+// A pane of the window: a head (title, count, what belongs beside it) and a body that scrolls alone.
+export function Pane({ title, count, aside, children, note, className, bodyClass, id }) {
   return (
-    <section className={'sect' + (className ? ' ' + className : '')}>
-      <div className="sect-head"><h2 className="sect-title">{title}{count != null && <span className="n">{count}</span>}</h2>{action}</div>
-      {children}
-      {note && <p className="sect-note">{note}</p>}
+    <section className={'pane' + (className ? ' ' + className : '')} aria-labelledby={id}>
+      <div className="pane-h"><h2 id={id}>{title}</h2>{count != null && <span className="n">{count}</span>}{aside}</div>
+      <div className={'pane-b' + (bodyClass ? ' ' + bodyClass : '')}>
+        {children}
+        {note && <p className="pane-note">{note}</p>}
+      </div>
     </section>);
 }
 
-// The mark: a ship's midship section on its keel block, in the stepped walls of a graving dock.
-export function BrandMark({ size = 22 }) {
+// The mark: a ship's bow on its keel block, between the stepped walls of a graving dock.
+export function BrandMark({ size = 20 }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="miter" strokeLinecap="square" aria-hidden="true">
-      <path d="M1.5 4v4.5H3V12h1.5v8h15v-8H21V8.5h1.5V4" />
-      <path d="M7 8.5h10v4.2c0 1.9-1.3 3.1-3.2 3.1h-3.6C8.3 15.8 7 14.6 7 12.7Z" />
-      <path d="M10.5 16.5h3V20h-3Z" />
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M0 6h3v6h2.4v6H8v3h8v-3h2.6v-6H21V6h3v18H0Z" />
+      <path d="M5.6 1h12.8l-1.2 7.6c-.5 3.2-2.4 5.6-5.2 7.4-2.8-1.8-4.7-4.2-5.2-7.4Z" />
+      <path d="M10.4 17.2h3.2V21h-3.2Z" />
     </svg>);
 }

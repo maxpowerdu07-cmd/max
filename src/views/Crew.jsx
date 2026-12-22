@@ -1,9 +1,12 @@
+// Who is where: the tally board of the ship, one group of names under the plate of each occupied zone, then
+// the fire watch and the site coordination.
 import React, { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { useApp } from '../lib/ctx.js';
 import { zoneTitle } from '../lib/model.js';
-import { fmtMoney, fmtSince } from '../lib/i18n.js';
-import { Mark, Section } from '../components/ui.jsx';
+import { fmtMoney, fmtSince, fmtTime } from '../lib/i18n.js';
+import { plateOf } from '../lib/plate.js';
+import { Mark, Pane, Plate, ZonePlate } from '../components/ui.jsx';
 import { left } from './text.js';
 
 // A fire watch's state as a sign: on post, not started, watch over (to release), or a post that lost
@@ -13,10 +16,10 @@ const FW_MARK = { active: 'live', cooldown: 'live', waiting: 'idle', releasable:
 function LineField({ label, value, canEdit, onCommit, placeholder }) {
   const [v, setV] = useState(value || '');
   return (
-    <label className="line-edit">
+    <label className="kv">
       <span className="k">{label}</span>
       {canEdit
-        ? <input className="v txt" value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} onBlur={() => { if (v.trim() !== (value || '')) onCommit(v.trim()); }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+        ? <input className="txt" value={v} placeholder={placeholder} onChange={(e) => setV(e.target.value)} onBlur={() => { if (v.trim() !== (value || '')) onCommit(v.trim()); }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
         : <span className="v">{value || '—'}</span>}
     </label>);
 }
@@ -25,82 +28,72 @@ export default function Crew() {
   const { ship, a, lang, tx, canEdit, can, actions, openZone } = useApp();
   const [fwName, setFwName] = useState('');
   const hotZones = a.rows.filter(({ zone }) => zone.type === 'hot' && zone.status !== 'done');
-  const posted = a.fw.filter((x) => x.state === 'active' || x.state === 'cooldown').length;
-  const rate = fmtMoney(ship.costs.fireWatch, lang, ship.costs.currency);
+  const rate = fmtMoney(ship.costs.fireWatch, lang, ship.costs.currency), out = can('entry.out');
+
+  const board = new Map();
+  a.occupants.forEach((o) => { const g = board.get(o.zone.id); if (g) g.list.push(o.entry); else board.set(o.zone.id, { zone: o.zone, deck: o.deck, list: [o.entry] }); });
 
   return (
-    <>
-      <div className="page-head">
-        <div><h1 className="t-large">{tx('Équipe', 'Crew')}</h1><p className="page-sub">{a.occupants.length} {tx(a.occupants.length > 1 ? 'personnes en zone' : 'personne en zone', a.occupants.length === 1 ? 'person in zones' : 'people in zones')}, {posted} {tx('fire watch en poste', 'fire watch posted')}</p></div>
+    <div className="crew">
+      <Pane id="cr-board" className="cr-board" title={tx('En zone maintenant', 'In the zones now')} count={a.occupants.length}
+        note={out ? tx('Les entrées se pointent depuis la fiche de chaque zone. Tout le monde peut pointer une sortie.', 'Entries are recorded from each zone’s sheet. Anyone can record an exit.') : tx('Consultation seule : les entrées et sorties sont pointées par les équipes sur place.', 'View only: entries and exits are recorded by the teams on site.')}>
+        {board.size === 0 && <p className="empty">{tx('Personne en zone pour l’instant.', 'Nobody in a zone right now.')}</p>}
+        {[...board.values()].map((g) => {
+          const zi = a.info.get(g.zone.id), risk = zi.issues.some((i) => i.code === 'occupied-risk');
+          return (
+            <div key={g.zone.id} className={'cr-zone' + (risk ? ' crit' : '')}>
+              <button type="button" className="cr-head row-btn" onClick={() => openZone(g.zone.id)}>
+                <ZonePlate zone={g.zone} deck={g.deck} zi={zi} size="md" />
+                <span className="tx">{zoneTitle(g.zone, lang)}<small>{[g.zone.company, g.deck.name].filter(Boolean).join(', ')}</small></span>
+                {risk && <span className="cr-risk">{tx('Test gaz plus valide : faire sortir.', 'Gas test no longer valid: get them out.')}</span>}
+              </button>
+              <ul className="cr-tallies">
+                {g.list.map((e) => (
+                  <li key={e.id} className="cr-tally">
+                    <b>{e.name}</b>
+                    <span className="num">{fmtTime(e.inAt, lang)}<small>{fmtSince(e.inAt, lang)}</small></span>
+                    {out && <button type="button" className="btn sm" onClick={() => actions.checkOut(g.zone.id, e.id)}>{tx('Sortie', 'Check out')}<span className="sr"> {e.name}</span></button>}
+                  </li>))}
+              </ul>
+            </div>);
+        })}
+      </Pane>
+
+      <div className="cr-side">
+        <Pane id="cr-fw" title="Fire watch" count={ship.crew.fireWatch.length} aside={<span className="aside">{rate} {tx('par heure', 'an hour')}</span>}
+          note={tx('Après des travaux à chaud, le fire watch reste ', 'After hot work, the fire watch stays ') + ship.costs.cooldown + tx(' min, puis peut être libéré.', ' min, then can be released.')}>
+          {a.fw.length === 0 && <p className="empty">{tx('Aucun fire watch. Ajoutez les surveillants incendie du chantier.', 'No fire watch yet. Add the site’s fire sentries.')}</p>}
+          {a.fw.map((x) => {
+            const f = x.f;
+            const sub = x.state === 'active' ? tx('En poste depuis ', 'On station for ') + fmtSince(f.since, lang)
+              : x.state === 'cooldown' ? tx('Veille après travaux, ', 'Post-work watch, ') + left(x.remaining, lang)
+                : x.state === 'releasable' ? tx('Veille terminée, à libérer', 'Watch complete, ready to release')
+                  : x.state === 'waiting' ? tx('Affecté, travaux pas encore démarrés', 'Assigned, work not started yet')
+                    : x.state === 'orphan' ? tx('Sa zone a été supprimée', 'Their zone was deleted') : tx('Disponible', 'Available');
+            return (
+              <div key={f.id} className="ln cr-fw">
+                <Mark kind={FW_MARK[x.state]} />
+                <span className="tx">{f.name}<small>{sub}</small></span>
+                {x.zone && <button type="button" className="row-btn cr-at" onClick={() => openZone(x.zone.id)} aria-label={plateOf(x.zone, x.deck) + ', ' + zoneTitle(x.zone, lang)}><Plate text={plateOf(x.zone, x.deck)} /></button>}
+                {canEdit && x.state !== 'available' && <button type="button" className="btn sm" onClick={() => actions.fwRelease(f.id, x.state === 'active')}>{tx('Libérer', 'Release')}</button>}
+                {canEdit && x.state === 'available' && hotZones.length > 0 && (
+                  <select className="input sm" value="" onChange={(e) => { if (e.target.value) actions.fwAssign(f.id, e.target.value); }} aria-label={tx('Poster ', 'Post ') + f.name}>
+                    <option value="" disabled>{tx('Poster…', 'Post…')}</option>
+                    {hotZones.map(({ zone, deck }) => <option key={zone.id} value={zone.id}>{plateOf(zone, deck)}, {zoneTitle(zone, lang)}</option>)}
+                  </select>)}
+                {canEdit && x.state === 'available' && <button type="button" className="icon-btn sm" onClick={() => actions.fwRemove(f.id)} aria-label={tx('Retirer ', 'Remove ') + f.name}><Trash2 size={15} aria-hidden="true" /></button>}
+              </div>);
+          })}
+          {canEdit && (
+            <form className="ln add" onSubmit={(e) => { e.preventDefault(); actions.fwAdd(fwName); setFwName(''); }}>
+              <input className="input" value={fwName} onChange={(e) => setFwName(e.target.value)} placeholder={tx('Nom du fire watch', 'Fire watch name')} aria-label={tx('Nom du fire watch', 'Fire watch name')} />
+              <button type="submit" className="btn" disabled={!fwName.trim()}>{tx('Ajouter', 'Add')}</button>
+            </form>)}
+        </Pane>
+        <Pane id="cr-co" title={tx('Coordination du chantier', 'Site coordination')}>
+          <LineField key={'c' + ship.id} label={tx('Coordinateur', 'Coordinator')} value={ship.crew.coordinator} canEdit={canEdit} placeholder={tx('Nom', 'Name')} onCommit={(v) => actions.setCrew({ coordinator: v })} />
+          <LineField key={'a' + ship.id} label={tx('Assistant', 'Assistant')} value={ship.crew.assistant} canEdit={canEdit} placeholder={tx('Nom (facultatif)', 'Name (optional)')} onCommit={(v) => actions.setCrew({ assistant: v })} />
+        </Pane>
       </div>
-      <div className="cols even">
-        <div className="col">
-          <Section title="Fire watch" count={ship.crew.fireWatch.length} note={tx('Après des travaux à chaud, le fire watch reste ', 'After hot work, the fire watch stays ') + ship.costs.cooldown + tx(' min, puis l’app propose de le libérer (', ' min, then the app suggests releasing them (') + rate + tx(' par heure).', ' an hour).')}>
-            <div className="group">
-              {a.fw.length === 0 && <p className="row-empty">{tx('Aucun fire watch. Ajoutez les surveillants incendie du chantier.', 'No fire watch yet. Add the site’s fire sentries.')}</p>}
-              {a.fw.map((x) => {
-                const f = x.f;
-                const sub = x.state === 'active' ? tx('En poste : ', 'On station: ') + zoneTitle(x.zone, lang) + tx(', depuis ', ', for ') + fmtSince(f.since, lang)
-                  : x.state === 'cooldown' ? tx('Veille après travaux : ', 'Post-work watch: ') + zoneTitle(x.zone, lang)
-                    : x.state === 'releasable' ? tx('Veille terminée sur ', 'Watch complete on ') + zoneTitle(x.zone, lang) + tx(', à libérer', ', ready to release')
-                      : x.state === 'waiting' ? tx('Affecté à ', 'Assigned to ') + zoneTitle(x.zone, lang) + tx(', pas encore démarré', ', not started yet')
-                        : x.state === 'orphan' ? tx('Sa zone a été supprimée', 'Their zone was deleted') : tx('Disponible', 'Available');
-                return (
-                  <div key={f.id} className={'row reg-row' + (canEdit && x.state === 'available' && hotZones.length ? ' wide-trail' : '')}>
-                    <Mark kind={FW_MARK[x.state]} />
-                    {x.zone
-                      ? <button type="button" className="row-main row-btn" onClick={() => openZone(x.zone.id)}><span className="row-title">{f.name}</span><span className="row-sub">{sub}</span></button>
-                      : <span className="row-main"><span className="row-title">{f.name}</span><span className="row-sub">{sub}</span></span>}
-                    <span className="row-trail">
-                      {x.state === 'cooldown' && <span className="reg-val num">{left(x.remaining, lang)}</span>}
-                      {canEdit && x.state !== 'available' && <button type="button" className="btn sm" onClick={() => actions.fwRelease(f.id, x.state === 'active')}>{tx('Libérer', 'Release')}</button>}
-                      {canEdit && x.state === 'available' && (hotZones.length
-                        ? <select className="input sm" value="" onChange={(e) => { if (e.target.value) actions.fwAssign(f.id, e.target.value); }} aria-label={tx('Poster ', 'Post ') + f.name}>
-                            <option value="" disabled>{tx('Poster…', 'Post…')}</option>
-                            {hotZones.map(({ zone }) => <option key={zone.id} value={zone.id}>{zoneTitle(zone, lang)}</option>)}
-                          </select>
-                        : null)}
-                      {canEdit && x.state === 'available' && <button type="button" className="icon-btn sm plain" onClick={() => actions.fwRemove(f.id)} aria-label={tx('Retirer ', 'Remove ') + f.name}><Trash2 size={15} aria-hidden="true" /></button>}
-                    </span>
-                  </div>);
-              })}
-              {canEdit && (
-                <form className="add-line" onSubmit={(e) => { e.preventDefault(); actions.fwAdd(fwName); setFwName(''); }}>
-                  <input className="input" value={fwName} onChange={(e) => setFwName(e.target.value)} placeholder={tx('Nom du fire watch', 'Fire watch name')} aria-label={tx('Nom du fire watch', 'Fire watch name')} />
-                  <button type="submit" className="btn" disabled={!fwName.trim()}>{tx('Ajouter', 'Add')}</button>
-                </form>)}
-            </div>
-          </Section>
-          <Section title={tx('Coordination du chantier', 'Site coordination')}>
-            <div className="group">
-              <LineField key={'c' + ship.id} label={tx('Coordinateur', 'Coordinator')} value={ship.crew.coordinator} canEdit={canEdit} placeholder={tx('Nom', 'Name')} onCommit={(v) => actions.setCrew({ coordinator: v })} />
-              <LineField key={'a' + ship.id} label={tx('Assistant', 'Assistant')} value={ship.crew.assistant} canEdit={canEdit} placeholder={tx('Nom (facultatif)', 'Name (optional)')} onCommit={(v) => actions.setCrew({ assistant: v })} />
-            </div>
-          </Section>
-        </div>
-        <div className="col">
-          <Section title={tx('À bord maintenant', 'On board now')} count={a.occupants.length} note={can('entry.out') ? tx('Les entrées se pointent depuis la fiche de chaque zone. Tout le monde peut pointer une sortie.', 'Entries are recorded from each zone’s sheet. Anyone can record an exit.') : tx('Consultation seule : les entrées et sorties sont pointées par les équipes sur place.', 'View only: entries and exits are recorded by the teams on site.')}>
-            <div className="group">
-              {a.occupants.length === 0 && <p className="row-empty">{tx('Personne en zone pour l’instant.', 'Nobody in a zone right now.')}</p>}
-              {a.occupants.map(({ entry, zone, deck }) => {
-                const zi = a.info.get(zone.id), risk = zi.issues.some((i) => i.code === 'occupied-risk');
-                return (
-                  <div key={entry.id} className={'row reg-row' + (risk ? ' crit' : '')}>
-                    <button type="button" className="row-main row-btn" onClick={() => openZone(zone.id)}>
-                      <span className="row-title">{entry.name}</span>
-                      <span className="row-sub">{zoneTitle(zone, lang)}, {deck.name}</span>
-                      {risk && <span className="row-sub reg-risk"><Mark kind="stop" />{tx('Test gaz plus valide : faire sortir.', 'Gas test no longer valid: get them out.')}</span>}
-                    </button>
-                    <span className="row-trail">
-                      <span className="reg-val num">{tx('depuis ', 'for ')}{fmtSince(entry.inAt, lang)}</span>
-                      {can('entry.out') && <button type="button" className="btn sm" onClick={() => actions.checkOut(zone.id, entry.id)}>{tx('Sortie', 'Check out')}</button>}
-                    </span>
-                  </div>);
-              })}
-            </div>
-          </Section>
-        </div>
-      </div>
-    </>
-  );
+    </div>);
 }

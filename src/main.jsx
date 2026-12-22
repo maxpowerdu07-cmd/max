@@ -4,6 +4,7 @@ import './storageShim.js';
 import './fonts.css';
 import './styles.css';
 import './styles/shell.css';
+import './styles/drawing.css';
 import './styles/sheets.css';
 import './styles/views.css';
 import './styles/plan.css';

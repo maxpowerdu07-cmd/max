@@ -50,9 +50,9 @@ export const DEFAULT_COSTS = { currency: 'EUR', labour: 45, fireWatch: 32, dockD
 
 // Incompatible works placed too close on the same deck.
 export const CONFLICT_RULES = [
-  { a: 'hot', b: 'blast', margin: 10, fr: 'Travaux à chaud à proximité de sablage/peinture — vapeurs et poussières inflammables', en: 'Hot work near blasting/painting — flammable vapours & dust' },
-  { a: 'hot', b: 'confined', margin: 8, fr: 'Travaux à chaud à proximité d’un espace confiné — atmosphère intérieure à risque', en: 'Hot work near a confined space — internal atmosphere at risk' },
-  { a: 'blast', b: 'confined', margin: 8, fr: 'Sablage/peinture près d’un espace confiné — contamination possible de l’atmosphère', en: 'Blasting/painting near a confined space — possible atmosphere contamination' },
+  { a: 'hot', b: 'blast', margin: 10, fr: 'Travaux à chaud à proximité de sablage/peinture : vapeurs et poussières inflammables', en: 'Hot work near blasting/painting: flammable vapours and dust' },
+  { a: 'hot', b: 'confined', margin: 8, fr: 'Travaux à chaud à proximité d’un espace confiné : atmosphère intérieure à risque', en: 'Hot work near a confined space: internal atmosphere at risk' },
+  { a: 'blast', b: 'confined', margin: 8, fr: 'Sablage/peinture près d’un espace confiné : contamination possible de l’atmosphère', en: 'Blasting/painting near a confined space: possible atmosphere contamination' },
 ];
 function rectGap(a, b) {
   const dx = Math.max(0, Math.max(a.x - (b.x + b.w), b.x - (a.x + a.w)));
@@ -132,14 +132,14 @@ export const AI_FALLBACK = { demo: true, decks: [
     ] },
 ] };
 
-// The demo vessel: the ROV vessel of general arrangement D409 (Fjellstrand yard no. 1679), with
-// works placed on its real compartments. Works, crews, rates and times are sample data.
+// The demo vessel: an ROV support vessel drawn from its general arrangement (lib/rov1679.js), with works placed
+// on its real compartments. Works, crews, rates and times are sample data.
 export function makeExampleShip() {
   const now = Date.now();
   const sod = new Date(now); sod.setHours(0, 0, 0, 0); const day0 = sod.getTime();
   const ago = (min) => now - min * MIN;
   const E = (name, inMin, outMin) => ({ id: uid(), name, inAt: ago(inMin), outAt: outMin == null ? null : ago(outMin) });
-  const L = (min, fr, en) => ({ id: uid(), ts: ago(min), fr, en });
+  const L = (min, place, fr, en) => ({ id: uid(), ts: ago(min), place, fr, en });
   const m = GEO.rov1679, at = (x0, x1, y0, y1) => zoneAt(m, x0, x1, y0, y1);
   const hotId = uid(), wbt1Id = uid(), wbt3Id = uid(), cofferId = uid(), portId = uid(), stbdId = uid(), blastId = uid(), tunnelId = uid(), craneId = uid(), genId = uid();
   const deck = (key, name, zones, extra) => ({ id: uid(), name, geo: 'rov1679:' + key, layout: key === 'hull' || key === 'btt' ? 'technical' : 'main', planImage: null, zones, ...extra });
@@ -158,22 +158,24 @@ export function makeExampleShip() {
       fwLog: [],
     },
     rentals: [
-      { id: uid(), name: 'Scaffolding — port side', zoneId: portId, dayRate: 180, since: day0 - 8 * DAY, returnedAt: null },
-      { id: uid(), name: 'Scaffolding — starboard side', zoneId: stbdId, dayRate: 180, since: day0 - 8 * DAY, returnedAt: null },
-      { id: uid(), name: 'Tank ventilation fan — WBT 1P', zoneId: wbt1Id, dayRate: 45, since: day0 - 2 * DAY, returnedAt: null },
-      { id: uid(), name: 'Dehumidifier — WBT 1P', zoneId: wbt1Id, dayRate: 60, since: day0 - 2 * DAY, returnedAt: null },
+      { id: uid(), name: 'Scaffolding, port side', zoneId: portId, dayRate: 180, since: day0 - 8 * DAY, returnedAt: null },
+      { id: uid(), name: 'Scaffolding, starboard side', zoneId: stbdId, dayRate: 180, since: day0 - 8 * DAY, returnedAt: null },
+      { id: uid(), name: 'Tank ventilation fan, WBT 1P', zoneId: wbt1Id, dayRate: 45, since: day0 - 2 * DAY, returnedAt: null },
+      { id: uid(), name: 'Dehumidifier, WBT 1P', zoneId: wbt1Id, dayRate: 60, since: day0 - 2 * DAY, returnedAt: null },
       { id: uid(), name: 'Boom lift 16 m', zoneId: tunnelId, dayRate: 160, since: day0 - 5 * DAY, returnedAt: null },
     ],
     log: [
-      L(40, 'Entrée en zone — B. Okafor → WBT 1P', 'Checked in — B. Okafor → WBT 1P'),
-      L(50, 'Entrée en zone — T. Lemaire → WBT 1P', 'Checked in — T. Lemaire → WBT 1P'),
-      L(60, 'Contrôle atmosphérique enregistré — WBT 1P', 'Atmospheric check recorded — WBT 1P'),
-      L(72, 'Travaux terminés — grille du propulseur tunnel 1. Veille incendie 60 min.', 'Work completed — bow tunnel thruster 1 grid. Fire watch stays 60 min.'),
-      L(158, 'Entrée en zone — P. Dimitrov → moon pool', 'Checked in — P. Dimitrov → moon pool'),
-      L(160, 'Entrée en zone — K. Ivanov → moon pool', 'Checked in — K. Ivanov → moon pool'),
-      L(163, 'Fire watch posté — J. Pieters → moon pool', 'Fire watch posted — J. Pieters → moon pool'),
-      L(170, 'Permis de feu enregistré — moon pool', 'Hot work permit filed — moon pool'),
-      L(300, 'Contrôle atmosphérique enregistré — WBT 3P', 'Atmospheric check recorded — WBT 3P'),
+      L(40, 'WBT 1P', 'Entrée : B. Okafor', 'Checked in: B. Okafor'),
+      L(45, 'HULL P', 'Sortie : I. Petrov', 'Checked out: I. Petrov'),
+      L(50, 'WBT 1P', 'Entrée : T. Lemaire', 'Checked in: T. Lemaire'),
+      L(60, 'WBT 1P', 'Test gaz enregistré', 'Gas test recorded'),
+      L(72, 'TUNNEL 1', 'Travaux terminés. Veille incendie de 60 min.', 'Work completed. Fire watch stays 60 min.'),
+      L(158, 'MOON POOL', 'Entrée : P. Dimitrov', 'Checked in: P. Dimitrov'),
+      L(160, 'MOON POOL', 'Entrée : K. Ivanov', 'Checked in: K. Ivanov'),
+      L(163, 'MOON POOL', 'Fire watch posté : J. Pieters', 'Fire watch posted: J. Pieters'),
+      L(170, 'MOON POOL', 'Permis de feu enregistré', 'Hot work permit filed'),
+      L(240, 'WBT 3P', 'Sortie : H. Berg', 'Checked out: H. Berg'),
+      L(300, 'WBT 3P', 'Test gaz enregistré', 'Gas test recorded'),
     ],
     decks: [
       deck('bridge', 'Bridge deck', []),
@@ -227,9 +229,9 @@ export function makeAtalante() {
         R(48, 112, 32, 14, 'E8 / E6 Cabines', 'E8 / E6 Cabins'), R(48, 103, 31, 9, 'E4 Chef méc.', 'E4 Chief engineer'),
         R(79, 96, 16, 12, 'E2 Chef de mission', 'E2 Mission leader'), R(48, 57, 48, 37, 'E21 Pont avant', 'E21 Forward deck'),
       ], zones: [
-        Z('hot', 42, 89, 16, 8, 'Piping', 'HWP 76 — tuyauterie, conduites hydrauliques (portique arrière)'),
-        Z('hot', 24, 41, 17, 6.5, 'Aris', 'HWP 78 — Aris'),
-        Z('hot', 25, 62, 8, 7, 'Steel', 'HWP 80 — acier (embarcation)'),
+        Z('hot', 42, 89, 16, 8, 'Piping', 'HWP 76, tuyauterie et conduites hydrauliques (portique arrière)'),
+        Z('hot', 24, 41, 17, 6.5, 'Aris', 'HWP 78, Aris'),
+        Z('hot', 25, 62, 8, 7, 'Steel', 'HWP 80, acier (embarcation)'),
       ] },
       { id: uid(), name: 'Pont F', layout: 'main', planImage: null, aiRooms: [
         R(66, 162, 24, 14, 'F4 Local tech. nav.', 'F4 Nav. equipment room'), R(65, 150, 25, 11, 'Tambour machine', 'Machine drum'),

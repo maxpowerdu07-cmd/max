@@ -65,27 +65,37 @@ function inPoly(pts, x, y) {
 }
 const polyArea = (pts) => Math.abs(pts.reduce((s, [x, y], i) => { const [x2, y2] = pts[(i + 1) % pts.length]; return s + x * y2 - x2 * y; }, 0)) / 2;
 
+const holds = (r, x, y) => (r.poly ? inPoly(r.poly, x, y) : x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1);
+// The smallest room of a drawn deck under a point (metres), among the rooms `accept` lets through.
+export function roomAt(d, x, y, accept) {
+  let best = null, area = Infinity;
+  d.rooms.forEach((r) => {
+    if (r.flat || !accept(r) || !holds(r, x, y)) return;
+    const s = r.poly ? polyArea(r.poly) : (r.x1 - r.x0) * (r.y1 - r.y0);
+    if (s < area) { area = s; best = r; }
+  });
+  return best;
+}
+
 // The room of the deck plan a work zone sits in: the smallest room under the zone's centre, on a
 // drawn general arrangement or on rooms read from a plan by AI. {en, fr, sn, kind} or null.
 export function zoneRoom(zone, deck) {
   if (!zone || !deck) return null;
   const g = geoDeck(deck);
-  let best = null, area = Infinity;
   if (g) {
-    const f = zoneMetres(g.m, zone), x = (f.x0 + f.x1) / 2, y = (f.y0 + f.y1) / 2;
-    g.d.rooms.forEach((r) => {
-      if (r.flat || NOT_COMPARTMENT.has(r.k)) return;
-      if (!(r.poly ? inPoly(r.poly, x, y) : x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1)) return;
-      const s = r.poly ? polyArea(r.poly) : (r.x1 - r.x0) * (r.y1 - r.y0);
-      if (s < area) { area = s; best = r; }
-    });
-    return best ? { en: best.en, fr: best.fr, sn: best.sn || null, kind: best.k } : null;
+    const f = zoneMetres(g.m, zone);
+    const r = roomAt(g.d, (f.x0 + f.x1) / 2, (f.y0 + f.y1) / 2, (x) => !NOT_COMPARTMENT.has(x.k));
+    return r ? { en: r.en, fr: r.fr, sn: r.sn || null, kind: r.k } : null;
   }
+  const r = plainRoomAt(deck.aiRooms || [], zone);
+  return r ? { en: r.en, fr: r.fr, sn: null, kind: null } : null;
+}
+// The same on a deck without a general arrangement, whose rooms are boxes on the 200 × 280 plan.
+export function plainRoomAt(rooms, zone) {
   const px = (zone.x + zone.w / 2) * 2, py = (zone.y + zone.h / 2) * 2.8;
-  (deck.aiRooms || []).forEach((r) => {
-    if (px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h && r.w * r.h < area) { area = r.w * r.h; best = r; }
-  });
-  return best ? { en: best.en, fr: best.fr, sn: null, kind: null } : null;
+  let best = null, area = Infinity;
+  rooms.forEach((r) => { if (px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h && r.w * r.h < area) { area = r.w * r.h; best = r; } });
+  return best;
 }
 // Names of a work zone's compartment: the one typed on the zone, else its room on the plan.
 export function zoneCompartmentNames(zone, deck) {

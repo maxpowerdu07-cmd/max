@@ -1,8 +1,9 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ISSUES } from '../lib/model.js';
-import { Mark } from './ui.jsx';
+import { ISSUES, zoneTitle } from '../lib/model.js';
+import { Mark, Plate } from './ui.jsx';
 import { pick } from '../lib/i18n.js';
-import { alertLabel, alertSubject } from '../views/text.js';
+import { plateOf } from '../lib/plate.js';
+import { alertDetail, alertLabel } from '../views/text.js';
 
 // The tabs roll at this speed, in pixels per second: slow enough to read a tab as it passes.
 const SPEED = 45;
@@ -150,30 +151,27 @@ function useRolling(viewRef, trackRef, runRef, active) {
   return rolling;
 }
 
-// The alert strip of the top bar, read like the annunciator panel of a ship: the count, then one sign
-// per open alert, worst first. Red signs with the stop mark stop the work (severity 2 and up), yellow
-// signs with the warning triangle are to put right, and a person in a confined space without a valid
-// test flashes. A sign opens its zone; the count opens the full list on the summary.
-export default function AlarmBar({ alerts, lang, tx, onOpen, onAll }) {
+// The alarm band under the bar, as wide as the window: how many alerts are open, then each one, worst first,
+// with the plate of its zone. The band is crimson as soon as one of them stops the work, yellow when all can be
+// put right while the work goes on. An alert opens its zone; the count opens the full list on the summary.
+export default function AlarmBar({ a, lang, tx, onOpen, onAll }) {
+  const { alerts } = a;
   const viewRef = useRef(null), trackRef = useRef(null), runRef = useRef(null);
   const rolling = useRolling(viewRef, trackRef, runRef, alerts.length > 0);
-  if (!alerts.length) {
-    return <div className="alarms calm"><span className="alarms-ok"><Mark kind="ok" />{tx('Aucune alerte', 'No alerts')}</span></div>;
-  }
-  const n = alerts.length, stops = alerts.some((al) => al.sev >= 2);
-  const word = tx(n > 1 ? 'alertes' : 'alerte', n > 1 ? 'alerts' : 'alert');
+  if (!alerts.length) return <div className="band calm"><Mark kind="ok" large /><b>{tx('Aucune alerte', 'No alerts')}</b></div>;
+  const n = alerts.length, word = tx(n > 1 ? 'alertes' : 'alerte', n > 1 ? 'alerts' : 'alert');
   // The copy that follows the run is for the eyes only: out of the focus order and of screen readers.
-  const tab = (al, copy) => (
-    <button key={al.id} type="button" className={'alarm-tab' + (al.sev >= 2 ? '' : ' minor') + (al.sev >= 3 ? ' flash' : '')}
-      title={alertLabel(al, lang) + ', ' + alertSubject(al, lang)} onClick={() => onOpen(al.zone.id)} tabIndex={copy ? -1 : undefined}>
-      <Mark kind={al.sev >= 2 ? 'stop' : 'warn'} flash={al.sev >= 3} />
-      <span className="what">{pick(lang, ISSUES[al.code].sfr, ISSUES[al.code].sen)}</span>
-      <span className="where">{alertSubject(al, lang)}</span>
-    </button>);
+  const tab = (al, copy) => {
+    const name = pick(lang, ISSUES[al.code].sfr, ISSUES[al.code].sen), detail = alertDetail(al, lang, a);
+    return (
+      <button key={al.id} type="button" className={'alarm-tab' + (al.sev >= 3 ? ' flash' : '')} title={alertLabel(al, lang) + ', ' + zoneTitle(al.zone, lang)} onClick={() => onOpen(al.zone.id)} tabIndex={copy ? -1 : undefined}>
+        <Plate text={plateOf(al.zone, al.deck)} size="md" /><b>{name}</b><span>{detail}</span>
+      </button>);
+  };
   return (
-    <div className="alarms" role="region" aria-label={tx('Alertes', 'Alerts')}>
-      <button type="button" className={'alarm-count' + (stops ? '' : ' warn')} onClick={onAll} aria-label={n + ' ' + word + ', ' + tx('voir la liste', 'see the list')}>
-        <Mark kind={stops ? 'stop' : 'warn'} /><b>{n}</b><span>{word}</span>
+    <div className="band" role="region" aria-label={tx('Alertes', 'Alerts')}>
+      <button type="button" className="band-count" onClick={onAll} aria-label={n + ' ' + word + ', ' + tx('voir la liste', 'see the list')}>
+        <svg viewBox="0 0 24 22" aria-hidden="true" focusable="false"><path className="f" d="M12 .8 23.6 21.4H.4Z" /><path className="c" d="M10.7 7.6h2.6l-.4 6.6h-1.8ZM10.7 15.7h2.6v2.6h-2.6Z" /></svg><b>{n}</b>
       </button>
       <div className={'alarm-tabs' + (rolling ? ' rolling' : '')} ref={viewRef}>
         <div className="alarm-track" ref={trackRef}>

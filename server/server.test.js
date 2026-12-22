@@ -150,7 +150,7 @@ describe('site server', () => {
     assert.equal(r.refused.en, 'No fire watch posted on the zone');
     const s = await ship(nord);
     assert.equal(zone(s, 'hot1').entries.length, 0);
-    assert.match(s.ship.log[0].en, /^Entry refused — Ivan/);
+    assert.match(s.ship.log[0].en, /^Entry refused: Ivan/);
     await send(coord, act(shipId, 'fw.add', { fw: { id: 'fw1', name: 'Marc' } }), act(shipId, 'fw.assign', { fwId: 'fw1', zoneId: 'hot1' }));
     const ok = (await send(nord, act(shipId, 'entry.in', { zoneId: 'hot1', entry: { id: 'e2', name: 'Ivan' } }))).results[0];
     assert.equal(ok.refused, null);
@@ -211,7 +211,7 @@ describe('site server', () => {
     assert.equal(j.body.items.length, 5);
     assert.equal(j.body.items[0].type, 'check.add');
     assert.equal(j.body.items[0].user, 'Lena');
-    assert.equal(j.body.items[0].en, 'Atmospheric check recorded');
+    assert.equal(j.body.items[0].en, 'Gas test recorded');
     assert.equal((await call('GET', '/api/journal', { token: nord })).status, 403);
   });
 

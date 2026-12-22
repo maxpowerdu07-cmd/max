@@ -87,7 +87,7 @@ describe('two screens, one server', () => {
     const r = A.dispatch({ ...act(users.A, 'entry.in', { zoneId: 'z1', entry: { id: 'e1', name: 'Ivan' } }) });
     assert.equal(r.refused.en, 'No fire watch posted on the zone');
     await until(() => A.waiting() === 0 && same());
-    assert.match(views.B[0].log[0].en, /^Entry refused — Ivan/);
+    assert.match(views.B[0].log[0].en, /^Entry refused: Ivan/);
   });
 
   it('waits for the server’s answer when asked', async () => {

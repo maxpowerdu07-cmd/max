@@ -1,29 +1,29 @@
 import { useEffect, useState } from 'react';
 
-// Two palettes, as on a ship's bridge: day (drawing paper, the default) and night. The choice is kept per
-// device. The palette is an attribute on <html>, so the stylesheet does the work; code that draws with
+// Two palettes, as on a ship's bridge: night (slate, the default) and day (white paper). The choice is kept
+// per device. The palette is an attribute on <html>, so the stylesheet does the work; code that draws with
 // colours itself (three.js, canvas) reads them with cssVar() and redraws on 'palettechange'.
 const KEY = 'dd_palette';
-export const PALETTES = ['day', 'night'];
+export const PALETTES = ['night', 'day'];
 
 export function readPalette() {
   try { const v = localStorage.getItem(KEY); if (PALETTES.includes(v)) return v; } catch (e) { /* storage blocked */ }
-  return 'day';
+  return 'night';
 }
 
 export function currentPalette() {
   const v = typeof document !== 'undefined' ? document.documentElement.dataset.palette : null;
-  return PALETTES.includes(v) ? v : 'day';
+  return PALETTES.includes(v) ? v : 'night';
 }
 
 export function applyPalette(p, remember = true) {
-  const v = PALETTES.includes(p) ? p : 'day';
+  const v = PALETTES.includes(p) ? p : 'night';
   document.documentElement.dataset.palette = v;
   if (remember) { try { localStorage.setItem(KEY, v); } catch (e) { /* storage blocked */ } }
-  // The browser's own bars (theme-color) take the colour of the desk, so the window reads as one piece.
+  // The browser's own bars (theme-color) take the colour of the top bar, so the window reads as one piece.
   const meta = document.querySelector('meta[name="theme-color"]');
-  const desk = cssVar('--desk');
-  if (meta && desk) meta.setAttribute('content', desk);
+  const bar = cssVar('--bar');
+  if (meta && bar) meta.setAttribute('content', bar);
   window.dispatchEvent(new CustomEvent('palettechange', { detail: v }));
 }
 

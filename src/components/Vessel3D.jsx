@@ -7,7 +7,7 @@ import { prefersReducedMotion } from '../lib/platform.js';
 import { geoOf } from '../lib/geo.js';
 import { buildGeo, drawColours } from './geo3d.js';
 import { usePalette } from '../lib/palette.js';
-import { HazardTile } from './ui.jsx';
+import { HazardTile, Segmented } from './ui.jsx';
 
 function buildHull(B, L, D) {
   const st = hullStations(), m = 13, pos = [], idx = [], ln = [];
@@ -174,26 +174,20 @@ export default function Vessel3D({ ship, lang, tx, selectedId, deckId, onSelect 
   const view = (ph) => { if (api.current.cam) api.current.cam.ph = ph; };
   const zones = ship.decks.flatMap((dk) => dk.zones.filter((z) => z.status !== 'done' && !hide[z.type]));
   return (
-    <div>
-      <div className="scene-tools">
-        <button type="button" className="btn sm toggle" aria-pressed={xray} onClick={() => setXray(!xray)}>{tx('Coque transparente', 'See-through hull')}</button>
-        <button type="button" className="btn sm toggle" aria-pressed={labels} onClick={() => setLabels(!labels)}>{tx('Noms des locaux', 'Room names')}</button>
-        <span style={{ flex: 1 }} />
-        <button type="button" className="btn sm" onClick={() => view(0.95)}>{tx('Trois quarts', 'Three-quarter')}</button>
-        <button type="button" className="btn sm" onClick={() => view(1.57)}>{tx('Profil', 'Side')}</button>
-        <button type="button" className="btn sm" onClick={() => view(2.4)}>{tx('Dessous', 'Below')}</button>
+    <div className="v3">
+      <div className="v3-tools">
+        <Segmented value={xray ? 'in' : 'out'} onChange={(v) => setXray(v === 'in')} label={tx('Coque', 'Hull')} options={[{ value: 'in', label: tx('Écorché', 'Cutaway') }, { value: 'out', label: tx('Extérieur', 'Outside') }]} />
+        <Segmented value={null} onChange={view} label={tx('Point de vue', 'Viewpoint')} options={[{ value: 0.95, label: tx('Trois quarts', 'Three-quarter') }, { value: 1.57, label: tx('Profil', 'Side') }, { value: 2.4, label: tx('Dessous', 'Below') }]} />
       </div>
       <div className="scene" ref={mountRef} role="img" aria-label={tx('Vue 3D de ', '3D view of ') + ship.name + ', ' + zones.length + tx(' zones actives : ', ' active zones: ') + zones.map((z) => zoneTitle(z, lang)).join(', ')}>
         {failed && <div className="scene-fail">{tx('La vue 3D n’est pas disponible sur cet appareil. Le plan 2D reste complet.', '3D isn’t available on this device. The 2D plan has everything.')}</div>}
       </div>
-      <div className="legend" style={{ marginTop: 12 }}>
+      <div className="v3-keys" role="group" aria-label={tx('Dangers affichés', 'Hazards shown')}>
         {HAZARD_KEYS.map((k) => (
-          <button key={k} type="button" className={'hz-' + k} aria-pressed={!hide[k]} onClick={() => setHide({ ...hide, [k]: !hide[k] })}>
+          <button key={k} type="button" className={'v3-key hz-' + k} aria-pressed={!hide[k]} onClick={() => setHide({ ...hide, [k]: !hide[k] })}>
             <HazardTile type={k} />{pick(lang, HAZARDS[k].label.fr, HAZARDS[k].label.en)}
           </button>))}
-        <span><span className="rule" aria-hidden="true" />{tx('Conflit', 'Conflict')}</span>
+        <button type="button" className="v3-key" aria-pressed={labels} onClick={() => setLabels(!labels)}>{tx('Noms des locaux', 'Room names')}</button>
       </div>
-      <p className="hint" style={{ marginTop: 6 }}>{tx('Glissez pour tourner, pincez ou faites défiler pour zoomer, touchez une zone pour l’ouvrir. Touchez un danger pour le masquer.', 'Drag to turn, pinch or scroll to zoom, tap a zone to open it. Tap a hazard to hide it.')}</p>
-    </div>
-  );
+    </div>);
 }

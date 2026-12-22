@@ -142,7 +142,7 @@ export const DECKS = {
     rooms: [
       B(33.05, 40.05, -3.6, 3.6, 'LARS tower', 'Tour LARS', 'equip', 'LARS'),
       B(38.9, 41.3, -7.5, -3.7, 'Electrical workshop', 'Atelier électrique', 'room', 'El. W/S'),
-      B(42.24, 45.24, 0.82, 6.3, 'ROV umbilical winch', 'Treuil ombilical ROV', 'equip', 'Winch'),
+      B(42.24, 45.24, 0.82, 6.3, 'ROV umbilical winch', 'Treuil ombilical ROV', 'equip', 'ROV winch'),
       B(46.2, 47.4, 4.46, 7.95, 'Vent rooms', 'Locaux ventilation', 'room', 'Vent'),
       B(47.4, 50.4, -7.1, 7.95, 'Roll reduction tank', 'Citerne anti-roulis', 'tank'),
       B(50.4, 53.46, -3.2, -0.66, 'Vent ducts', 'Gaines de ventilation', 'trunk', 'Vent'),
@@ -160,9 +160,9 @@ export const DECKS = {
     rooms: [
       B(41.6, 47.3, 0.7, 7.95, 'Open deck', 'Pont découvert', 'open'),
       B(33.05, 40.05, -3.6, 3.6, 'LARS tower (over moon pool)', 'Tour LARS (au-dessus du moon pool)', 'equip', 'LARS'),
-      B(35.9, 38.84, -7.16, -2.62, 'TMS umbilical winch', 'Treuil ombilical TMS', 'equip', 'Winch'),
+      B(35.9, 38.84, -7.16, -2.62, 'TMS umbilical winch', 'Treuil ombilical TMS', 'equip', 'TMS winch'),
       B(39.7, 41.45, -7.6, -4.68, 'Master cabinets', 'Armoires maîtres', 'room', 'Cab.'),
-      B(42.24, 45.24, 0.82, 6.4, 'ROV umbilical winch', 'Treuil ombilical ROV', 'equip', 'Winch'),
+      B(42.24, 45.24, 0.82, 6.4, 'ROV umbilical winch', 'Treuil ombilical ROV', 'equip', 'ROV winch'),
       B(34.3, 41.84, 5.02, 7.94, 'Rescue boat', 'Canot de secours', 'equip', 'MOB boat'),
       B(32.08, 33.16, 5.02, 7.95, 'Liferafts', 'Radeaux de survie', 'equip', 'Rafts'),
       B(46.2, 48.52, 4.36, 7.95, 'Fan room', 'Local ventilateurs', 'room', 'Fans'),
@@ -185,7 +185,7 @@ export const DECKS = {
       B(-7.85, 33.05, -8, 8, 'Aft working deck (630 m²)', 'Pont de travail arrière (630 m²)', 'open'),
       B(7.2, 10.76, -2.87, 0.5, 'Cargo hatch 1', 'Panneau de cale 1', 'hatch', 'Hatch 1'),
       B(23.46, 27.02, -1.7, 1.76, 'Cargo hatch 2', 'Panneau de cale 2', 'hatch', 'Hatch 2'),
-      B(7.85, 11.35, 2.65, 6.15, 'Offshore crane', 'Grue offshore', 'equip', 'Crane'),
+      B(7.85, 11.35, 2.65, 6.15, 'Crane', 'Grue', 'equip'),
       B(-5.02, -4.04, -5.82, -4.82, 'Capstan P', 'Cabestan BB', 'equip', 'Capstan'),
       B(-5.02, -4.04, 4.88, 5.88, 'Capstan S', 'Cabestan TB', 'equip', 'Capstan'),
       B(33.6, 39.6, -2.7, 2.7, 'Moon pool 5.4 × 6.0 m', 'Moon pool 5,4 × 6,0 m', 'trunk', 'Moon pool'),
@@ -306,7 +306,7 @@ export const DECKS = {
     rooms: [
       { flat: true, en: 'Flat of bottom', fr: 'Fond plat', k: 'line' },
       B(33.6, 39.6, -2.7, 2.7, 'Moon pool opening', 'Ouverture du moon pool', 'trunk', 'Moon pool'),
-      ...PS(55.6, 57.5, 2.42, 3.65, 'Sea chest grating # (box cooler)', 'Grille de sea chest # (box cooler)', 'trunk', 'SC'),
+      ...PS(55.6, 57.5, 2.42, 3.65, 'Sea chest grid # (box cooler)', 'Grille de sea chest # (box cooler)', 'trunk', 'SC'),
       ...PS(-2.6, 1.6, 1.22, 5.42, 'Azimuth thruster #', 'Propulseur azimutal #', 'equip', 'Azi #'),
       B(58.4, 61.5, -1.5, 1.5, 'Retractable azimuth thruster', 'Propulseur azimutal rétractable', 'equip', 'Retract.'),
       B(65.6, 67.6, -2.8, 2.8, 'Bow tunnel thruster 1 (grids P and S)', 'Propulseur tunnel 1 (grilles BB et TB)', 'equip', 'Tunnel 1'),

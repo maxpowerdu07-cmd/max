@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronsUpDown, Coins, Ellipsis, HardHat, LayoutDashboard, Map as MapIcon, Users } from 'lucide-react';
+import { ChevronDown, Ellipsis } from 'lucide-react';
 import { AppCtx } from './lib/ctx.js';
 import { fmtDate, fmtTime, mkTx, toLocalInput } from './lib/i18n.js';
 import { AI_FALLBACK, COORD_CODE, HAZARDS, PENDING_KEY, PRESENCE_KEY, SHARED_KEY, analyze, makeAtalante, makeBlankShip, makeExampleShip, normalize, timesheetLines, uid } from './lib/model.js';
@@ -11,6 +11,8 @@ import { analysePlan, readImage, saveFile, warmCapabilities } from './lib/platfo
 import { applyPalette, usePalette } from './lib/palette.js';
 import { BrandMark, ConfirmSheet, Mark, Menu, MenuItem, MenuLabel, MenuSep, Segmented } from './components/ui.jsx';
 import AlarmBar from './components/AlarmBar.jsx';
+import { StatusBar, TabIcon } from './components/Shell.jsx';
+import Opening from './components/Opening.jsx';
 import Gate from './components/Gate.jsx';
 import { AccountsSheet, JournalSheet, PasswordSheet, roleName } from './components/Admin.jsx';
 import { AiSheet, DeckSheet, DocSheet, LoginSheet, RentalSheet, ReportSheet, VesselSheet } from './components/Sheets.jsx';
@@ -21,14 +23,13 @@ import Crew from './views/Crew.jsx';
 import Costs from './views/Costs.jsx';
 
 const HOUR = 3600000;
-// The sections. The rail of a wide screen lists them as words, like the index of a document; the tab
-// bar of a phone keeps a pictogram over each word, as that is where a thumb looks for them.
+// The sections: words in the top bar of a wide screen, a pictogram over each word in the tab bar of a phone.
 const TABS = [
-  { key: 'overview', fr: 'Aperçu', en: 'Summary', Icon: LayoutDashboard },
-  { key: 'plan', fr: 'Plan', en: 'Plan', Icon: MapIcon },
-  { key: 'works', fr: 'Travaux', en: 'Works', Icon: HardHat },
-  { key: 'crew', fr: 'Équipe', en: 'Crew', Icon: Users },
-  { key: 'costs', fr: 'Coûts', en: 'Costs', Icon: Coins },
+  { key: 'overview', fr: 'Aperçu', en: 'Summary' },
+  { key: 'plan', fr: 'Plan', en: 'Plan' },
+  { key: 'works', fr: 'Travaux', en: 'Works' },
+  { key: 'crew', fr: 'Équipe', en: 'Crew' },
+  { key: 'costs', fr: 'Coûts', en: 'Costs' },
 ];
 const TAB_KEYS = TABS.map((t) => t.key);
 const LANG_KEY = 'dd_lang';
@@ -36,7 +37,7 @@ const STALE_DEMO = 6 * HOUR;
 // The single-file build published on claude.ai has no server behind it: it is always the demo.
 const ARTIFACT = import.meta.env.MODE === 'artifact';
 const LANGS = [{ value: 'bi', label: 'FR', title: 'Français, consignes de sécurité aussi en anglais' }, { value: 'en', label: 'EN', title: 'English' }, { value: 'bg', label: 'БГ', title: 'Български' }];
-// The language of the page for screen readers, hyphenation and the Bulgarian letterforms of Sofia Sans.
+// The language of the page for screen readers, and hyphenation.
 const HTML_LANG = { bi: 'fr', en: 'en', bg: 'bg' };
 
 const readHash = () => { try { const h = window.location.hash.slice(1); return TAB_KEYS.includes(h) ? h : 'overview'; } catch (e) { return 'overview'; } };
@@ -644,8 +645,8 @@ export default function App() {
 
   const syncing = server ? waiting > 0 : !synced;
   const statusText = connected ? (syncing ? tx('Synchronisation', 'Syncing') : tx('En direct', 'Live')) : tx('Hors-ligne', 'Offline');
-  // The link in the shape of a sign: a disc while live, the warning triangle while changes are on their
-  // way, a hollow circle when offline.
+  // The link as a sign: a disc while live, the warning triangle while changes are on their way, a ring when
+  // offline.
   const statusMark = !connected ? 'idle' : syncing ? 'warn' : 'live';
   const roleText = server ? roleName(user, tx) : canEdit ? tx('Coordination', 'Coordination') : tx('Lecture seule', 'View only');
   const isAdmin = server && user.role === 'admin', isCoord = server && (user.role === 'admin' || user.role === 'coordinator');
@@ -653,6 +654,10 @@ export default function App() {
   const dayText = S ? (S.started ? tx('Jour ', 'Day ') + S.dayNo + tx(' sur ', ' of ') + S.calDays + tx(' en cale', ' in dock') : tx('Entrée en cale le ', 'Docking on ') + fmtDate(S.dockIn, lang)) : '';
   const tabLabel = (t) => tx(t.fr, t.en);
   const others = presence.length > 8 ? presence.length - 8 : 0;
+
+  // The tab of the open view runs into the alarm band under it, so both take the colour of the worst alert.
+  const tone = !a || !a.alerts.length ? 'calm' : a.alerts[0].sev >= 2 ? 'stop' : 'warn';
+  const note = server ? 'DryDock Safety' + (session && session.site ? ', ' + session.site : '') : tx('Version bêta : permis et tests de démonstration', 'Beta version: demonstration permits and tests');
 
   let view = null;
   if (ship && a) view = tab === 'plan' ? <PlanView /> : tab === 'works' ? <Works /> : tab === 'crew' ? <Crew /> : tab === 'costs' ? <Costs /> : <Overview />;
@@ -669,46 +674,32 @@ export default function App() {
           <input ref={planInput} type="file" accept="image/*" onChange={onPlanFile} hidden />
           <input ref={aiInput} type="file" accept="image/*" onChange={onAiFile} hidden />
           <input ref={docInput} type="file" accept="image/*" onChange={onDocFile} hidden />
-          <div className={'shell' + (a && a.alerts.length ? ' has-alarms' : '')}>
-            {/* The top bar is a strip of ruled cells, like the title block of a drawing: the mark, the
-                vessel, the alarm strip, the link and the role, and the other options. */}
-            <header className="topbar">
-              <div className="tb-brand"><BrandMark size={22} /><span className="tb-name">DryDock Safety</span></div>
+          <header className={'top ' + tone}>
+            <div className="bar">
+              <span className="brand"><BrandMark size={18} /><b>DryDock Safety</b></span>
+              <nav className="tabs" aria-label={tx('Navigation', 'Navigation')}>
+                {TABS.map((t) => <button key={t.key} type="button" aria-current={tab === t.key ? 'page' : undefined} onClick={() => go(t.key)}>{tabLabel(t)}</button>)}
+              </nav>
               {ship && (
-                <button type="button" className="tb-cell tb-vessel" aria-haspopup="menu" aria-label={tx('Navire : ', 'Vessel: ') + ship.name + ', ' + dayText} onClick={(e) => openMenu('vessel', e)}>
-                  <span className="tb-tx"><span className="tb-val">{ship.name}</span><span className="tb-meta">{dayText}</span></span>
-                  <ChevronsUpDown size={14} aria-hidden="true" />
+                <button type="button" className="bar-btn vessel" aria-haspopup="menu" aria-label={tx('Navire : ', 'Vessel: ') + ship.name + ', ' + dayText} onClick={(e) => openMenu('vessel', e)}>
+                  <span><b>{ship.name}</b><small>{dayText}</small></span><ChevronDown size={14} aria-hidden="true" />
                 </button>)}
-              {ship && a && <AlarmBar alerts={a.alerts} lang={lang} tx={tx} onOpen={openZone} onAll={() => go('overview')} />}
-              <button type="button" className="tb-cell tb-status" onClick={(e) => (server || canEdit ? openMenu('more', e) : openLogin())}
+              <button type="button" className="bar-btn link" onClick={(e) => (server || canEdit ? openMenu('more', e) : openLogin())}
                 aria-label={statusText + ', ' + roleText + (server ? ', ' + user.name : canEdit ? '' : ', ' + tx('se connecter', 'sign in'))}>
-                <span className="tb-tx">
-                  <span className="tb-val"><Mark kind={statusMark} /><span className="tb-word">{statusText}</span>{pending.length > 0 && <span className="tb-cnt">{pending.length}</span>}</span>
-                  <span className="tb-meta">{roleText}</span>
-                </span>
+                <Mark kind={statusMark} /><span className="link-word">{statusText}</span>{pending.length > 0 && <span className="cnt">{pending.length}</span>}<span className="link-role">{roleText}</span>
               </button>
-              <button type="button" className="tb-cell tb-more" aria-label={tx('Plus d’options', 'More options')} aria-haspopup="menu" onClick={(e) => openMenu('more', e)}><Ellipsis size={18} strokeWidth={2.2} aria-hidden="true" /></button>
-            </header>
-            <nav className="rail" aria-label={tx('Navigation', 'Navigation')}>
-              {TABS.map((t) => (
-                <button key={t.key} type="button" className="rail-item" aria-current={tab === t.key ? 'page' : undefined} onClick={() => go(t.key)}>
-                  <span className="rail-t">{tabLabel(t)}</span>
-                  {t.key === 'overview' && a && a.alertCount > 0 && <span className="badge" aria-label={a.alertCount + ' ' + tx('alertes', 'alerts')}>{a.alertCount}</span>}
-                </button>))}
-            </nav>
-            <main id="main" className="page" tabIndex={-1}>{view}</main>
-            <footer className="foot">{server
-              ? 'DryDock Safety' + (session && session.site ? ', ' + session.site : '')
-              : tx('DryDock Safety, version bêta. Permis et tests affichés sont des exemples de démonstration.', 'DryDock Safety, beta. Permits and tests shown are demonstration samples.')}</footer>
-          </div>
+              <button type="button" className="bar-btn more" aria-label={tx('Plus d’options', 'More options')} aria-haspopup="menu" onClick={(e) => openMenu('more', e)}><Ellipsis size={18} aria-hidden="true" /></button>
+            </div>
+            {ship && a && <AlarmBar a={a} lang={lang} tx={tx} onOpen={openZone} onAll={() => go('overview')} />}
+          </header>
+          <main id="main" className="main" tabIndex={-1}>{view}</main>
+          <p className="foot">{server ? note : tx('DryDock Safety, version bêta. Permis et tests affichés sont des exemples de démonstration.', 'DryDock Safety, beta. Permits and tests shown are demonstration samples.')}</p>
+          <StatusBar note={note} />
           {ship && (
             <nav className="tabbar" aria-label={tx('Sections', 'Sections')}>
-              {TABS.map(({ key, Icon, ...t }) => { const on = tab === key; return (
-                <button key={key} type="button" aria-current={on ? 'page' : undefined} onClick={() => go(key)}>
-                  <span className="ico"><Icon size={22} strokeWidth={on ? 2.2 : 1.8} aria-hidden="true" />{key === 'overview' && a && a.alertCount > 0 && <span className="badge" aria-label={a.alertCount + ' ' + tx('alertes', 'alerts')}>{a.alertCount}</span>}</span>
-                  <span className="lbl">{tabLabel(t)}</span>
-                </button>); })}
+              {TABS.map((t) => <button key={t.key} type="button" aria-current={tab === t.key ? 'page' : undefined} onClick={() => go(t.key)}><TabIcon name={t.key} /><span>{tabLabel(t)}</span></button>)}
             </nav>)}
+          {ship && a && <Opening ship={ship} a={a} lang={lang} tx={tx} tab={tab} />}
         </div>
       )}
 
@@ -728,7 +719,7 @@ export default function App() {
         <Menu anchor={menu.anchor} label={tx('Options', 'Options')} onClose={() => setMenu(null)}>
           <MenuItem onSelect={() => setSheet({ kind: 'report' })}>{tx('Rapport journalier', 'Daily report')}</MenuItem>
           <MenuSep />
-          {/* Two settings of this device side by side, as two cells of one ruled row. */}
+          {/* Two settings of this device side by side. */}
           <div className="menu-cells">
             <div className="menu-cell">
               <MenuLabel>{tx('Langue', 'Language')}</MenuLabel>
@@ -736,7 +727,7 @@ export default function App() {
             </div>
             <div className="menu-cell">
               <MenuLabel>{tx('Affichage', 'Display')}</MenuLabel>
-              <Segmented block value={palette} onChange={(v) => applyPalette(v)} label={tx('Affichage', 'Display')} options={[{ value: 'day', label: tx('Jour', 'Day') }, { value: 'night', label: tx('Nuit', 'Night') }]} />
+              <Segmented block value={palette} onChange={(v) => applyPalette(v)} label={tx('Affichage', 'Display')} options={[{ value: 'night', label: tx('Nuit', 'Night') }, { value: 'day', label: tx('Jour', 'Day') }]} />
             </div>
           </div>
           {server ? <>

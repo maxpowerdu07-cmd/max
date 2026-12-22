@@ -1,0 +1,57 @@
+/* The ship's drawing: pens, lettering, hazards, plates and zones. Line widths are set by the component that
+   places the drawing (components/drawing/Ship.jsx); here are its colours. */
+.sh { display: block; overflow: visible; }
+.sh-line { fill: none; stroke: var(--pen); }
+.sh-soft { stroke: var(--pen-2); }
+.sh-wl { fill: none; stroke: var(--wl); }
+.sh-glass { fill: none; stroke: var(--paper); }
+.sh-ink { fill: var(--pen); }
+.sh-paper { fill: var(--paper); }
+.sh-block { fill: var(--paper); stroke: var(--pen); }
+.sh-level { fill: var(--sel); }
+.sh-done { fill: none; stroke: var(--pen-2); }
+.sh-leader { fill: none; stroke: var(--ink); stroke-width: 1; }
+.sh-dot { fill: var(--ink); }
+.hz-tubes { fill: none; }
+.sh-scale path { fill: none; stroke: var(--ink-2); stroke-width: 1; }
+.sh-scale text { font-family: var(--font-draw); font-size: 11.5px; fill: var(--ink-2); }
+.sh-names text { font-family: var(--font-draw); fill: var(--ink); stroke: var(--paper); stroke-linejoin: round; paint-order: stroke; }
+
+/* the name of a view, as lettered under the views of a general arrangement */
+.draw-name { font-weight: 700; font-size: 13px; line-height: 16px; text-transform: uppercase; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; white-space: nowrap; }
+
+.prof { position: relative; overflow: hidden; background: var(--paper); }
+.prof-name { position: absolute; right: 22px; bottom: 12px; pointer-events: none; }
+.prof-key { position: absolute; left: 14px; top: 11px; pointer-events: none; }
+.plate-btn { position: absolute; display: block; padding: 0; border: 0; background: none; cursor: pointer; }
+.plate-btn .plate { font-size: inherit; }
+.plate-btn::after { content: ""; position: absolute; inset: -5px -3px; }
+@media (pointer: coarse) { .plate-btn::after { inset: -13px -4px; } }
+.plate-btn:focus-visible { outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .plate-btn:hover .plate, .zone:hover .plate { background: #fff; } }
+
+/* ---------- zones on a deck plan ---------- */
+.stage { position: relative; flex: none; }
+.stage.placing { cursor: crosshair; }
+.stage > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #fff; }
+.stage > .sh { position: absolute; inset: 0; }
+.zone { position: absolute; cursor: pointer; }
+.stage.placing .zone { pointer-events: none; }
+.zone.editable { cursor: grab; } .zone.editable:active { cursor: grabbing; }
+.zone.sel { z-index: 2; outline: 2px solid var(--ink); outline-offset: 1px; }
+.zone.sel.editable { touch-action: none; }
+.zone:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; z-index: 3; }
+.zone-plate { position: absolute; display: block; }
+.zone-plate .plate { font-size: inherit; }
+.zone-plate.v .plate { writing-mode: vertical-rl; transform: rotate(180deg); height: auto; width: 1.62em; }
+.zone-plate.v .plate > i { width: auto; height: 1.42em; }
+.zone-plate.v .plate > b { padding: .5em .36em .5em 0; }
+.zone-plate.v .plate > em { padding: .4em .08em .4em 0; }
+.zone-plate.v .plate.stop > i::before { left: 43%; right: auto; width: 14%; top: 22%; height: 56%; }
+.zone-plate.v .plate.warn > i::before { top: 50%; margin: -7.5% 0 0; height: 15%; left: 43%; width: 36%; }
+.zone-plate.v .plate.warn > i::after { top: 50%; margin: -7.5% 0 0; height: 15%; left: 21%; width: 13%; }
+.zone-grip { position: absolute; width: 9px; height: 9px; background: var(--ink); box-shadow: 0 0 0 1px var(--paper); }
+.zone-grip::after { content: ""; position: absolute; inset: -8px; }
+@media (pointer: coarse) { .zone-grip { width: 12px; height: 12px; } .zone-grip::after { inset: -16px; } }
+.zone-grip.nw { left: -6px; top: -6px; cursor: nwse-resize; } .zone-grip.se { right: -6px; bottom: -6px; cursor: nwse-resize; }
+.zone-grip.ne { right: -6px; top: -6px; cursor: nesw-resize; } .zone-grip.sw { left: -6px; bottom: -6px; cursor: nesw-resize; }
