@@ -35,7 +35,7 @@
 @keyframes mk-flash { 0%, 55% { fill: var(--stop); } 56%, 100% { fill: var(--stop-flash); } }
 
 /* Hazard keys: the fill a hazard has on the drawing. */
-.hz-hot { --hz: var(--hz-hot); } .hz-confined { --hz: var(--hz-confined); } .hz-height { --hz: var(--hz-height); } .hz-blast { --hz: var(--hz-blast); }
+.hz-hot { --hz: var(--hz-hot); } .hz-confined { --hz: var(--hz-confined); } .hz-height { --hz: var(--hz-height); } .hz-blast { --hz: var(--hz-blast); --on-hz: var(--on-blast); }
 .hz-sw, .swatch { display: inline-block; flex: none; width: 12px; height: 12px; background: var(--hz, var(--c, var(--ink-3))); }
 .hz-sw.lg { width: 18px; height: 18px; }
 .hz-sw.plan { background: repeating-linear-gradient(-45deg, var(--hz) 0 2px, transparent 2px 5px); box-shadow: inset 0 0 0 1px var(--hz); }

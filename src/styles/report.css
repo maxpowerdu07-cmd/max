@@ -1,10 +1,10 @@
 /* The daily report: one page, white in both palettes, as it prints. The same file dresses the page inside the
    app and the exported document (components/Sheets.jsx), so it brings its own colours, those of the day palette. */
 .paper {
-  --paper: #ffffff; --pen: #11151a; --pen-2: #7c858f; --wl: #0a9cc4; --ink: #14181d; --ink-2: #454e58; --ink-3: #59636e;
-  --rule: #c9cfd5; --head: #e2e6ea; --sel: #cfd7e0; --edge: #87919c;
+  --paper: #ffffff; --pen: #11151a; --pen-2: #7c858f; --wl: #0a9cc4; --ink: #14181d; --ink-2: #454e58; --ink-3: #545e69;
+  --rule: #c9cfd5; --head: #e2e6ea; --sel: #cfd7e0; --edge: #848e99;
   --stop: #c8102e; --stop-ink: #a80a24; --warn: #f7b500; --go: #1f8a56; --on-go: #ffffff; --plate: #efe9d9; --plate-ink: #0d0e10;
-  --hz-hot: #f04a1d; --hz-confined: #14aadf; --hz-height: #f7b500; --hz-blast: #616c77;
+  --hz-hot: #f04a1d; --hz-confined: #14aadf; --hz-height: #f7b500; --hz-blast: #616c77; --tube: #c58a00;
   --font-plate: "Jost", "Futura", "Century Gothic", "Arial Black", Arial, sans-serif; --font-draw: "osifont", "Arimo", Arial, sans-serif;
   color-scheme: light; width: 100%; max-width: 794px; margin: 0 auto; padding: 34px 38px 30px; background: var(--paper); color: var(--ink);
   font-family: "Arimo", "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif; font-size: 13px; line-height: 1.4;

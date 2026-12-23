@@ -11,8 +11,8 @@
   color-scheme: dark;
   --bar: #1a1f27; --bar-2: #2a313c; --bar-line: #333b48; --bar-ink: #eef1f5; --bar-ink-2: #aab4c2;
   --frame: #20262f; --desk: #1e232c; --pane: #2e3540; --head: #394250; --hover: #3a4351; --press: #465060; --sel: #465162; --field: #21272f;
-  --rule: #1d232b; --edge: #5b677a;
-  --ink: #eef1f5; --ink-2: #b3bcc9; --ink-3: #98a3b3;
+  --rule: #1d232b; --edge: #727e92;
+  --ink: #eef1f5; --ink-2: #bcc5d1; --ink-3: #a5afbe;
   --solid: #e9edf2; --on-solid: #171b22;
   --paper: #323a46; --pen: #dfe5ec; --pen-2: #8b97a8; --wl: #25d3e8;
   --stop: #c8102e; --on-stop: #ffffff; --stop-ink: #ff939d; --stop-soft: #4b2b36; --stop-flash: #ef3350;
@@ -20,15 +20,15 @@
   --go: #3fb37b; --on-go: #0d1a14; --go-ink: #7fd9ab;
   --cursor: #ffd21f; --focus: #ffd21f;
   --plate: #efe9d9; --plate-ink: #0d0e10;
-  --hz-hot: #ff5a2b; --hz-confined: #22c1ec; --hz-height: #ffc21a; --hz-blast: #e6ebf1; --on-hz: #12161b;
+  --hz-hot: #ff5a2b; --hz-confined: #22c1ec; --hz-height: #ffc21a; --hz-blast: #e6ebf1; --on-hz: #12161b; --on-blast: #12161b; --tube: #ffc21a;
   --co-1: #f0883e; --co-2: #35c2b0; --co-3: #8f97f4; --co-4: #ec78b4; --co-5: #a9c13c; --co-6: #c58af0; --co-7: #c99b6b; --co-8: #55b4ee; --co-other: #98a3b3;
 }
 :root[data-palette="day"] {
   color-scheme: light;
   --bar: #262c37; --bar-2: #363e4b; --bar-line: #414a59; --bar-ink: #f4f6f8; --bar-ink-2: #b6bfcb;
   --frame: #aeb5bc; --desk: #959ca3; --pane: #f5f6f7; --head: #e2e6ea; --hover: #e8ebee; --press: #d6dbe0; --sel: #cfd7e0; --field: #ffffff;
-  --rule: #d2d7dc; --edge: #87919c;
-  --ink: #14181d; --ink-2: #454e58; --ink-3: #59636e;
+  --rule: #d2d7dc; --edge: #848e99;
+  --ink: #14181d; --ink-2: #454e58; --ink-3: #545e69;
   --solid: #262c37; --on-solid: #ffffff;
   --paper: #ffffff; --pen: #11151a; --pen-2: #7c858f; --wl: #0a9cc4;
   --stop: #c8102e; --on-stop: #ffffff; --stop-ink: #a80a24; --stop-soft: #f8dde0; --stop-flash: #f0304d;
@@ -36,7 +36,7 @@
   --go: #1f8a56; --on-go: #ffffff; --go-ink: #17683f;
   --cursor: #c98f00; --focus: #0b5cad;
   --plate: #efe9d9; --plate-ink: #0d0e10;
-  --hz-hot: #f04a1d; --hz-confined: #14aadf; --hz-height: #f7b500; --hz-blast: #616c77; --on-hz: #12161b;
+  --hz-hot: #f04a1d; --hz-confined: #14aadf; --hz-height: #f7b500; --hz-blast: #616c77; --on-hz: #12161b; --on-blast: #ffffff; --tube: #c58a00;
   --co-1: #c96a12; --co-2: #0f9384; --co-3: #5a5fd0; --co-4: #c2428a; --co-5: #6f8212; --co-6: #9450bb; --co-7: #8c5a2b; --co-8: #1779b4; --co-other: #6b757f;
 }
 
