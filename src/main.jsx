@@ -14,6 +14,7 @@ import './styles/zone.css';
 import './styles/piping.css';
 import './styles/gate.css';
 import './styles/admin.css';
+import './styles/opening.css';
 import App from './App.jsx';
 import { setUpDesktop } from './lib/desktop.js';
 import { applyPalette, readPalette } from './lib/palette.js';

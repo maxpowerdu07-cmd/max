@@ -53,9 +53,6 @@ export const DECK_LAYOUTS = {
 
 export const HULL_PATH = 'M 100 8 C 130 22, 150 46, 152 80 L 152 232 C 152 258, 130 272, 100 274 C 70 272, 48 258, 48 232 L 48 80 C 50 46, 70 22, 100 8 Z';
 
-export const planX = (x, B) => ((x - 100) / 52) * (B / 2);
-export const planZ = (y, L) => ((y - 8) / 266 - 0.5) * L;
-
 // Half-breadth of the hull along its length: [y, halfBreadth 0..1] from bow to stern.
 export function hullStations() {
   const bez = (p0, p1, p2, p3, n) => { const o = []; for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t; o.push([u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0], u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]]); } return o; };
@@ -65,11 +62,3 @@ export function hullStations() {
 export function roomsOf(deck) {
   return deck.aiRooms && deck.aiRooms.length ? deck.aiRooms : (DECK_LAYOUTS[deck.layout] || DECK_LAYOUTS.main);
 }
-
-// Where a zone sits along the ship: 0 = bow, 1 = stern.
-export function zoneSpan(z) {
-  const t = (v) => Math.max(0, Math.min(1, (v * 2.8 - 8) / 266));
-  return [t(z.y), t(z.y + z.h)];
-}
-// A zone on a tank-top deck that reaches outside the beam is on the outer hull (scaffolding).
-export function zoneIsOutboard(z) { const xs = z.x * 2, ws = z.w * 2; return !(xs >= 48 && xs + ws <= 152); }

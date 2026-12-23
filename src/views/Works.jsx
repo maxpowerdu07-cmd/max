@@ -25,7 +25,7 @@ function papers(zi, lang, now) {
 const Paper = ({ p, label }) => (p ? <span className={'wk-p ' + p.kind}><Mark kind={p.kind} />{label && <span className="wk-l">{label}</span>}{p.text}</span> : null);
 
 export default function Works() {
-  const { ship, a, lang, tx, openZone } = useApp();
+  const { a, lang, tx, openZone } = useApp();
   const compact = useIsCompact();
   const [by, setBy] = useState('state');
   const titles = { blocked: tx('Bloqués', 'Blocked'), attention: tx('À régulariser', 'To sort out'), prepare: tx('À préparer', 'To prepare'), ready: tx('Prêts', 'Ready'), done: tx('Terminés', 'Completed') };

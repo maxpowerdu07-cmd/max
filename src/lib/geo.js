@@ -1,7 +1,7 @@
 // Vessels drawn from a real general arrangement: lookups and the mapping between metres and the
 // 200 × 280 deck plan (bow at the top, starboard on the right). Zones stay stored as percentages
 // of the plan, so the same numbers place them on the plan, in the 3D view and on the profile.
-import { DECKS, DECK_KEYS, MAIN, waterline } from './rov1679.js';
+import { DECKS, DECK_KEYS, MAIN } from './rov1679.js';
 import { normKey } from './piping/search.js';
 
 export const GEO = {
@@ -16,11 +16,11 @@ export function geoDeck(deck) {
   return d ? { m, key, d } : null;
 }
 
-export const toPlan = (m, x, y) => [100 + y * m.E, 8 + (m.fwd - x) * K(m)];
+const toPlan = (m, x, y) => [100 + y * m.E, 8 + (m.fwd - x) * K(m)];
 export const fromPlan = (m, px, py) => [m.fwd - (py - 8) / K(m), (px - 100) / m.E];
 
 // A room or zone rectangle in metres, as a plan rectangle in plan units.
-export function planRect(m, x0, x1, y0, y1) {
+function planRect(m, x0, x1, y0, y1) {
   const [px0, py0] = toPlan(m, x1, y0), [px1, py1] = toPlan(m, x0, y1);
   return { x: px0, y: py0, w: px1 - px0, h: py1 - py0 };
 }
@@ -39,11 +39,6 @@ export function zoneMetres(m, z) {
 // Deck outline as a polygon in metres: half-breadths carried to both sides, or the drawn polygon.
 export const bothSides = (half) => [...half.map(([x, h]) => [x, -h]), ...half.slice().reverse().filter(([, h]) => h > 0)];
 export const deckPolygon = (d) => d.outline.pts || bothSides(d.outline.half);
-export const waterlinePolygon = (z, n = 72) => { const wl = waterline(z, n); return [...wl.map(([x, h]) => [x, h]), ...wl.slice().reverse().map(([x, h]) => [x, -h])]; };
-
-export function planPath(m, pts) {
-  return pts.map(([x, y], i) => { const [px, py] = toPlan(m, x, y); return (i ? 'L' : 'M') + px.toFixed(2) + ' ' + py.toFixed(2); }).join(' ') + ' Z';
-}
 
 // Room footprint: bounds in metres, plus the polygon when the room is not a rectangle.
 export function roomBounds(r) {
@@ -119,13 +114,4 @@ export function deckRoomNames(deck, lang) {
   const g = geoDeck(deck);
   const rooms = g ? g.d.rooms.filter((r) => !r.flat && !NOT_COMPARTMENT.has(r.k)) : (deck && deck.aiRooms) || [];
   return [...new Set(rooms.map((r) => (lang === 'bi' ? r.fr || r.en : r.en || r.fr)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-}
-
-// Largest label that fits a w × h box (plan units): font size and orientation, or null.
-export function fitLabel(text, w, h, max = 4.2, min = 2.2) {
-  const n = Math.max(2, text.length), across = Math.min(max, (w - 1.2) / (0.56 * n), (h - 0.8) * 0.72);
-  const along = Math.min(max, (h - 1.2) / (0.56 * n), (w - 0.8) * 0.72);
-  if (across >= min && across >= along * 0.9) return { size: across, v: false };
-  if (along >= min) return { size: along, v: true };
-  return null;
 }

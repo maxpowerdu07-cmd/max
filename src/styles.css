@@ -44,7 +44,7 @@
   --font: "Arimo", "Helvetica Neue", Helvetica, Arial, "Liberation Sans", sans-serif;
   --font-plate: "Jost", "Futura", "Century Gothic", "Arimo", Arial, sans-serif;
   --font-draw: "osifont", "Arimo", Arial, sans-serif;
-  --ease-out: cubic-bezier(.23, 1, .32, 1); --ease-in-out: cubic-bezier(.77, 0, .175, 1);
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
   --fs: 15px; --fs-s: 13px; --fs-l: 17px; --row-h: 52px; --ctl-h: 44px; --pad: 14px;
   --top-h: 48px; --band-h: 46px; --tabs-h: 56px;
   --shadow: 0 10px 34px rgba(0, 0, 0, .42), 0 0 0 1px rgba(0, 0, 0, .3);
@@ -73,7 +73,6 @@ svg { flex: none; }
 .skip:focus-visible { top: 8px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .num { font-variant-numeric: tabular-nums; }
-.nowrap { white-space: nowrap; }
 .dim { color: var(--ink-2); }
 .sub-en { color: var(--ink-3); font-weight: 400; }
 

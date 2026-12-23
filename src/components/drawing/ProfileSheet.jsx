@@ -14,7 +14,7 @@ import { FrameScale, Profile } from './Ship.jsx';
 const PAD = 10;
 
 // The scale and the place of the ship in a W × H sheet (H is worked out when it is not given), and the plates.
-export function layProfile({ ship, items, W, H, size }) {
+function layProfile({ ship, items, W, H, size }) {
   const fr = frameOf(ship), h = size * PLATE_H, len = fr.x1 - fr.x0;
   const low = items.filter((i) => i.place.at[1] < (fr.ga ? 9 : fr.D / 2)), high = items.filter((i) => !low.includes(i));
   const at = (list, s, ox) => list.map((i) => ({ ...i, c: ox + i.place.at[0] * s }));

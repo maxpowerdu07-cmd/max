@@ -7,11 +7,11 @@ import { bothSides } from '../../lib/geo.js';
 import { plainHull } from '../drawing/frame.js';
 
 const N = 84;                     // stations along a waterline
-export const WATER = 5.75;        // the painted water line, and the top of the dark band over it
+const WATER = 5.75;        // the painted water line, and the top of the dark band over it
 const BOOT = 6.2;
 export const CUT = [4.5, 66, 0.45]; // plating taken off the near side: from, to, above (metres)
 
-export const breadthOn = (pts, x) => {
+const breadthOn = (pts, x) => {
   if (x <= pts[0][0]) return pts[0][1];
   for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [a, ha] = pts[i - 1], [b, hb] = pts[i]; return ha + ((hb - ha) * (x - a)) / (b - a || 1); }
   return 0;

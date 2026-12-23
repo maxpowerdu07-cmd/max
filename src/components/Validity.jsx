@@ -10,7 +10,7 @@ import { ZonePlate } from './ui.jsx';
 const HOUR = 3600000;
 
 // The lanes, by zone: [{ zone, deck, zi, lanes: [{ kind, from, to, late, end, open, word, tail }] }]. from null: open to the left.
-export function validityRows(a, lang) {
+function validityRows(a, lang) {
   const tx = (fr, en) => pick(lang, fr, en), out = [];
   a.rows.forEach(({ zone, deck }) => {
     const zi = a.info.get(zone.id), lanes = [], live = zone.status !== 'done';
@@ -25,7 +25,7 @@ export function validityRows(a, lang) {
     a.fw.forEach((x) => {
       if (!x.zone || x.zone.id !== zone.id || !x.f.since) return;
       if (x.end) lanes.push({ kind: 'watch', from: x.f.since, split: zone.doneAt, to: x.end, word: x.state === 'releasable' ? tx('Veille terminée, libérer ', 'Watch over, release ') + x.f.name : tx('Veille de ', 'Watch by ') + x.f.name, end: x.state === 'releasable' ? '' : fmtTime(x.end, lang), free: x.state === 'releasable' });
-      else lanes.push({ kind: 'watch', from: x.f.since, to: a.now, word: 'Fire watch ' + x.f.name, end: '' });
+      else lanes.push({ kind: 'watch', from: x.f.since, to: a.now, word: tx('Fire watch ', 'Fire watch ') + x.f.name, end: '' });
     });
     if (lanes.length) out.push({ zone, deck, zi, lanes });
   });

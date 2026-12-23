@@ -7,7 +7,7 @@ import { pick } from '../../lib/i18n.js';
 import { FLOOR, FRAME, scaffold, scaffoldPlan } from './frame.js';
 import { caps, fitText, textW } from './kit.jsx';
 
-export const FINE = 6;
+const FINE = 6;
 const weight = (s) => Math.max(0.78, Math.min(1.5, Math.sqrt(s / 10.35)));
 function Pen({ d, w, s, dash, className = 'sh-line' }) {
   return d ? <path className={className} d={d} strokeWidth={(w * weight(s)) / s} strokeDasharray={dash ? dash.map((v) => v / s).join(' ') : undefined} /> : null;

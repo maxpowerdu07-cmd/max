@@ -52,45 +52,12 @@ export const UPPER_WL = [
   [15.1, [[40, 8], ...HALF.fcsle.filter(([x]) => x > 42)]],
 ];
 
-const hbOn = (pts, x) => {
-  if (x <= pts[0][0]) return pts[0][1];
-  for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [a, ha] = pts[i - 1], [b, hb] = pts[i]; return ha + (hb - ha) * (x - a) / (b - a || 1); }
-  return 0;
-};
-// Waterline at height z, sampled at n + 1 points from its aft end to the stem: [[x, half-breadth], ...].
-export function waterline(z, n = 64) {
-  const table = z > 9.1 ? UPPER_WL : LOWER_WL;
-  let i = table.findIndex(([h]) => h >= z); if (i < 0) i = table.length - 1; if (i === 0) i = 1;
-  const [za, A] = table[i - 1], [zb, C] = table[i], u = Math.max(0, Math.min(1, (z - za) / (zb - za)));
-  const out = [];
-  for (let k = 0; k <= n; k++) {
-    const t = k / n, xa = A[0][0] + (A[A.length - 1][0] - A[0][0]) * t, xb = C[0][0] + (C[C.length - 1][0] - C[0][0]) * t;
-    out.push([xa + (xb - xa) * u, hbOn(A, xa) + (hbOn(C, xb) - hbOn(A, xa)) * u]);
-  }
-  return out;
-}
-// Half-breadth of the hull at (x, z), 0 outside it.
-export function halfBreadth(x, z) {
-  const wl = waterline(z, 96);
-  if (x < wl[0][0] || x > wl[wl.length - 1][0]) return 0;
-  return hbOn(wl, x);
-}
-
 // Wheelhouse: outer line of the windows and inner wall. Deck houses, extruded between two heights.
 export const WINDOWS = [[43.6, -3.54], [46.56, -4.6], [46.5, -8.0], [52.6, -8.0], [54.1, -5.56], [57.4, -5.56], [60.25, -2.3], [60.25, 2.32], [57.4, 5.58], [54.15, 5.58], [52.7, 8.0], [46.6, 8.0], [46.58, 4.62], [43.6, 3.56]];
 export const WHEELHOUSE = [[44.52, -3.0], [47.5, -4.14], [47.44, -7.12], [52.1, -7.12], [53.76, -4.73], [57.06, -4.73], [59.46, -2.02], [59.46, 2.04], [57.06, 4.74], [53.8, 4.74], [52.16, 7.14], [47.44, 7.14], [47.54, 4.16], [44.5, 3.02]];
 export const HOUSE = [[42.46, -6.24], [63.04, -6.24], [64.72, -3.42], [64.72, 3.44], [63.04, 6.3], [42.46, 6.3]];
 export const BRIDGE = [[42.42, -6.25], [45.48, -6.25], [45.78, -8.37], [52.68, -8.37], [54.02, -6.25], [61.3, -6.25], [63.1, -3.4], [63.1, 3.42], [61.44, 6.26], [54.1, 6.26], [52.9, 8.34], [45.94, 8.34], [45.6, 6.26], [42.42, 6.26]];
 export const TOP03 = [[41.45, -7.95], [65.4, -7.95], [67.25, -7.68], [69.4, -3.3], [69.4, 3.3], [67.25, 7.68], [65.4, 7.95], [41.45, 7.95]];
-export const BLOCKS = [
-  { key: 'house02', z0: 15.1, z1: 18.3, pts: [[47.4, -7.95], [64.9, -7.95], [69.0, -7.16], [70.86, -3.3], [70.86, 3.24], [68.9, 7.14], [64.9, 7.95], [46.2, 7.95], [46.2, -0.56], [47.4, -0.56]] },
-  { key: 'house01', z0: 9.1, z1: 15.1, pts: [[41.4, -7.95], [44, -7.95], [44, 7.95], [41.4, 7.95]] },
-  { key: 'top03', z0: 18.3, z1: 18.5, pts: TOP03 },
-  { key: 'house03', z0: 18.5, z1: 21.2, pts: HOUSE },
-  { key: 'topbridge', z0: 21.2, z1: 21.4, pts: BRIDGE },
-  { key: 'wheelhouse', z0: 21.4, z1: 25.05, pts: WINDOWS },
-  { key: 'ops', z0: 16.9, z1: 20.0, pts: [[32.94, -8.05], [41.36, -8.05], [41.36, -3.36], [32.94, -3.36]] },
-];
 
 // Main dimensions and class.
 export const MAIN = {
@@ -324,6 +291,4 @@ export const THRUSTERS = {
   tunnels: [[66.6, 2.36], [70.2, 3.16]], // x, z of the tunnel centrelines, frames 111 and 117
 };
 export const MOON_POOL = { x0: 33.6, x1: 39.6, y: 2.7 };
-export const TOWER = { x0: 33.05, x1: 40.05, y: 3.6, z0: 9.1, z1: 19.98, head: [34.4, 38.66, 2.35] };
 export const CRANE = { x: 9.4, y: 4.4, r: 1.75, pedestalTop: 15.6 };
-export const MAST = { x: 51.4, z0: 25.05, z1: 36.4 };

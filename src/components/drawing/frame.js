@@ -40,7 +40,7 @@ function letterBox(half, b) {
 let rov = null;
 function gaFrame(g) {
   if (rov) return rov;
-  rov = { ga: true, m: g, x0: -9.2, x1: 81.6, top: 36.6, unit: 'frame', shell: poly(SHELL.map(([x, z]) => [x, -z])), profile: PROFILE, floor: [8, 68] };
+  rov = { ga: true, m: g, x0: -9.2, x1: 81.6, top: 36.6, wl: 5.75, unit: 'frame', shell: poly(SHELL.map(([x, z]) => [x, -z])), profile: PROFILE, floor: [8, 68] };
   return rov;
 }
 const gaDecks = {};
@@ -63,7 +63,7 @@ function plainFrame(ship) {
   const dock = ship.dock || {}, L = dock.shipLength || 100, B = dock.shipWidth || 20, key = L + '×' + B;
   if (plain.has(key)) return plain.get(key);
   const D = Math.max(6, Math.min(0.6 * B, 0.13 * L)), hull = plainHull(L, D).map(([x, z]) => [x, -z]), line = poly(hull);
-  const fr = { ga: false, m: { aft: 0, fwd: L, E: 104 / B }, L, B, D, x0: -1, x1: L + 1, top: D * 1.22 + 3, unit: 'm', shell: line, floor: [0.1 * L, 0.88 * L],
+  const fr = { ga: false, m: { aft: 0, fwd: L, E: 104 / B }, L, B, D, x0: -1, x1: L + 1, top: D * 1.22 + 3, wl: 0.62 * D, unit: 'm', shell: line, floor: [0.1 * L, 0.88 * L],
     profile: { skins: [line], waterline: `M${f2(0.004 * L)} ${f2(-0.62 * D)}H${f2(0.983 * L)}`, edge: `M0 ${f2(-D)}H${f2(0.82 * L)}`, hull: line } };
   plain.set(key, fr);
   return fr;

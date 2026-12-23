@@ -29,11 +29,9 @@ export const issueText = (is, lang) => {
   if (is.code === 'conflict') return pick(lang, 'Conflit avec « ', 'Conflict with “') + zoneTitle(is.other, lang) + pick(lang, ' » : ', '”: ') + pick(lang, is.rule.fr, is.rule.en);
   return pick(lang, ISSUES[is.code].fr, ISSUES[is.code].en);
 };
-const spanIn = { en: (s) => 'in ' + s, bg: (s) => 'след ' + s, fr: (s) => 'dans ' + s };
 const spanAgo = { en: (s) => s + ' ago', bg: (s) => 'преди ' + s, fr: (s) => 'il y a ' + s };
 const spanLeft = { en: (s) => s + ' left', bg: (s) => 'остават ' + s, fr: (s) => 'encore ' + s };
 const by = (table, lang) => table[lang] || table.fr;
 export const ago = (ms, lang) => by(spanAgo, lang)(fmtSpan(ms, lang));
 export const left = (ms, lang) => by(spanLeft, lang)(fmtSpan(ms, lang));
-export const inSpan = (ms, lang) => (ms >= 0 ? by(spanIn, lang)(fmtSpan(ms, lang)) : ago(-ms, lang));
 export const capFirst = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);

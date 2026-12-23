@@ -1,6 +1,7 @@
 // Data model, sample vessels and the analysis that every view reads (readiness, alerts, costs).
 import { DAY, pick } from './i18n.js';
 import { GEO, zoneAt } from './geo.js';
+import { entryPermit, gasTest, hotPermit } from './sampleDocs.js';
 
 const MIN = 60000, HOUR = 3600000;
 
@@ -12,19 +13,19 @@ export const COORD_CODE = 'DRYDOCK2026';
 export function uid() { return Math.random().toString(36).slice(2, 9); }
 
 // Hazard colours: the day values of the --hz-* tokens (styles.css), kept as fallbacks; the drawings and
-// the 3D view read the tokens, so both palettes apply. Every hazard also carries its hatching and a label,
-// so colour is never the only cue.
+// the 3D view read the tokens, so both palettes apply. A zone also carries its plate, and every fill is named
+// in the key of the drawing, so colour is never the only cue.
 export const HAZARDS = {
-  hot: { color: '#c8461e', label: { fr: 'Travaux à chaud', en: 'Hot work' },
+  hot: { color: '#f04a1d', label: { fr: 'Travaux à chaud', en: 'Hot work' },
     epi: [{ fr: 'Masque de soudure', en: 'Welding mask' }, { fr: 'Tablier ignifuge', en: 'Fire-retardant apron' }, { fr: 'Gants de soudeur', en: 'Welding gloves' }, { fr: 'Surveillant incendie', en: 'Fire watch' }],
     permit: { fr: 'Permis de feu obligatoire', en: 'Hot work permit required' } },
-  confined: { color: '#6a4c9c', label: { fr: 'Espace confiné', en: 'Confined space' },
+  confined: { color: '#14aadf', label: { fr: 'Espace confiné', en: 'Confined space' },
     epi: [{ fr: 'Détecteur 4 gaz', en: '4-gas detector' }, { fr: 'Harnais + ligne de vie', en: 'Harness + lifeline' }, { fr: 'Ventilation forcée', en: 'Forced ventilation' }, { fr: 'Surveillant à l’entrée', en: 'Standby attendant' }],
     permit: { fr: 'Permis d’entrée + test gaz', en: 'Entry permit + gas test' } },
-  height: { color: '#e3a600', label: { fr: 'Travail en hauteur', en: 'Working at height' },
+  height: { color: '#f7b500', label: { fr: 'Travail en hauteur', en: 'Working at height' },
     epi: [{ fr: 'Harnais antichute', en: 'Fall-arrest harness' }, { fr: 'Double longe', en: 'Double lanyard' }, { fr: 'Casque à jugulaire', en: 'Chin-strap helmet' }],
     permit: { fr: 'Échafaudage validé (étiquette verte)', en: 'Scaffold validated (green tag)' } },
-  blast: { color: '#23787a', label: { fr: 'Sablage / Peinture', en: 'Blasting / Painting' },
+  blast: { color: '#7a8590', label: { fr: 'Sablage / Peinture', en: 'Blasting / Painting' },
     epi: [{ fr: 'Masque à adduction d’air', en: 'Air-fed respirator' }, { fr: 'Combinaison étanche', en: 'Sealed coverall' }, { fr: 'Gants nitrile', en: 'Nitrile gloves' }, { fr: 'Protection auditive', en: 'Hearing protection' }],
     permit: { fr: 'Zone balisée et ventilée', en: 'Cordoned & ventilated area' } },
 };
@@ -39,10 +40,10 @@ export const STATUS_KEYS = ['planned', 'progress', 'done'];
 
 // Company colours on the plan and the works list: eight hues told apart on both drawing sheets (day and
 // night), none of them a safety colour. The values are tokens (--co-1 … --co-8, --co-other in
-// styles/plan.css) so they follow the palette; these day values are the fallbacks. Past eight, a company
+// styles.css) so they follow the palette; these day values are the fallbacks. Past eight, a company
 // reads as "other". companyColor() returns a CSS colour value.
-export const COMPANY_PALETTE = ['#b65500', '#008e82', '#4d49b1', '#b53c7f', '#5a6d00', '#8a3aa0', '#794400', '#006f9d'];
-export const COMPANY_OTHER = '#6f7774';
+export const COMPANY_PALETTE = ['#c96a12', '#0f9384', '#5a5fd0', '#c2428a', '#6f8212', '#9450bb', '#8c5a2b', '#1779b4'];
+export const COMPANY_OTHER = '#6b757f';
 export function companyList(zones) { const set = []; zones.forEach((z) => { if (z.company && !set.includes(z.company)) set.push(z.company); }); return set; }
 export function companyColor(name, companies) { const i = companies.indexOf(name); return i < 0 || i >= COMPANY_PALETTE.length ? 'var(--co-other, ' + COMPANY_OTHER + ')' : 'var(--co-' + (i + 1) + ', ' + COMPANY_PALETTE[i] + ')'; }
 
@@ -71,24 +72,6 @@ export function zoneConflicts(zones) {
     });
   }
   return out;
-}
-
-function permitSvg() {
-  const rows = ['Date / Date : 08-06-2026', 'Lieu / Location : Pont 1 - proue', 'Duree / Duration : 08:00 - 16:00',
-    'Surveillant incendie / Fire watch : J. Pieters', 'Extincteur verifie / Extinguisher checked : OUI',
-    'Atmosphere testee / Atmosphere tested : OUI', 'Signature coordination : __________'];
-  let y = 250; let body = '';
-  rows.forEach((r) => { body += "<text x='50' y='" + y + "' font-family='Arial' font-size='22' fill='#0A2540'>" + r + "</text>"; y += 55; });
-  const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='760' height='980'><rect width='760' height='980' fill='#ffffff' stroke='#cbd5e1'/><rect x='0' y='0' width='760' height='110' fill='#ef4444'/><text x='40' y='70' font-family='Arial' font-size='38' font-weight='bold' fill='#ffffff'>HOT WORK PERMIT</text><text x='50' y='175' font-family='Arial' font-size='24' font-weight='bold' fill='#0A2540'>Permis de travail a chaud</text>" + body + "<rect x='50' y='820' width='660' height='110' fill='none' stroke='#94a3b8'/><text x='65' y='855' font-family='Arial' font-size='16' fill='#64748b'>Document importe - exemple de demonstration</text></svg>";
-  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
-}
-function atmoSvg() {
-  const rows = ['Heure / Time : 07:45', 'O2 : 20.9 %  (19.5 - 23.5)', 'LEL : 0 %', 'H2S : 0 ppm', 'CO : 0 ppm',
-    'Resultat / Result : SAFE FOR ENTRY', 'Testeur / Tester : M. de Vries', 'Re-test : toutes les 2h'];
-  let y = 250; let body = '';
-  rows.forEach((r) => { body += "<text x='50' y='" + y + "' font-family='Arial' font-size='22' fill='#0A2540'>" + r + "</text>"; y += 55; });
-  const svg = "<svg xmlns='http://www.w3.org/2000/svg' width='760' height='980'><rect width='760' height='980' fill='#ffffff' stroke='#cbd5e1'/><rect x='0' y='0' width='760' height='110' fill='#f97316'/><text x='40' y='70' font-family='Arial' font-size='34' font-weight='bold' fill='#ffffff'>ATMOSPHERIC TEST</text><text x='50' y='175' font-family='Arial' font-size='24' font-weight='bold' fill='#0A2540'>Test atmospherique - espace confine</text>" + body + "<rect x='50' y='820' width='660' height='110' fill='none' stroke='#94a3b8'/><text x='65' y='855' font-family='Arial' font-size='16' fill='#64748b'>Document importe - exemple de demonstration</text></svg>";
-  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
 }
 
 // Résultat d'exemple si l'appel IA échoue (plan type pétrolier)
@@ -143,7 +126,10 @@ export function makeExampleShip() {
   const m = GEO.rov1679, at = (x0, x1, y0, y1) => zoneAt(m, x0, x1, y0, y1);
   const hotId = uid(), wbt1Id = uid(), wbt3Id = uid(), cofferId = uid(), portId = uid(), stbdId = uid(), blastId = uid(), tunnelId = uid(), craneId = uid(), genId = uid();
   const deck = (key, name, zones, extra) => ({ id: uid(), name, geo: 'rov1679:' + key, layout: key === 'hull' || key === 'btt' ? 'technical' : 'main', planImage: null, zones, ...extra });
-  const check = (min, by) => ({ id: uid(), ts: ago(min), by, fileName: 'Test_atmo.svg', data: atmoSvg(), synced: true });
+  const doc = (no, place, company, work, from, until, more) => ({ ship: 'ROV Vessel 1679', coordinator: 'A. Janssen', no, place, company, work, from, until, ...more });
+  const coating = ['WBT 1P', 'TankClean Services', 'WBT 1P coating inspection'], gauging = ['WBT 3P', 'NDT Inspect', 'WBT 3P thickness gauging'];
+  const gas = (no, [place, company, work], min) => gasTest(doc(no, place, company, work, ago(min), null, { tester: 'M. de Vries' }));
+  const check = (no, of, min) => ({ id: uid(), ts: ago(min), by: 'M. de Vries', fileName: 'Test_atmo.svg', data: gas(no, of, min), synced: true });
   return { id: uid(), name: 'ROV Vessel 1679', model: 'rov1679',
     dock: { dockLength: 120, dockWidth: 24, shipLength: 88.8, shipWidth: 16 },
     schedule: { dockIn: day0 - 9 * DAY + 7 * HOUR, undock: day0 + 5 * DAY + 16 * HOUR },
@@ -191,13 +177,13 @@ export function makeExampleShip() {
       ]),
       deck('btt', 'Below tank top', [
         { id: hotId, type: 'hot', ...at(34, 39.6, -2.9, 2.9), company: 'Nordweld Marine', work: 'Moon pool guide rail weld repair', status: 'progress', crew: 3,
-          permit: { name: 'Permis_feu_moon_pool.svg', data: permitSvg(), validUntil: now + 190 * MIN }, atmo: null,
+          permit: { name: 'Permis_feu_moon_pool.svg', data: hotPermit(doc('0114', 'Moon pool, fr. 57–66', 'Nordweld Marine', 'Moon pool guide rail weld repair', ago(170), now + 190 * MIN, { watch: 'J. Pieters' })), validUntil: now + 190 * MIN }, atmo: null,
           entries: [E('K. Ivanov', 160), E('P. Dimitrov', 158)] },
         { id: wbt1Id, type: 'confined', ...at(57, 64.8, -6, -2), company: 'TankClean Services', work: 'WBT 1P coating inspection', status: 'progress', crew: 2,
-          permit: { name: 'Permis_entree_WBT1P.svg', data: permitSvg(), validUntil: now + 6 * 60 * MIN }, atmo: { name: 'Test_atmo_WBT1P.svg', data: atmoSvg() },
-          interval: 4, checks: [check(60, 'M. de Vries')], entries: [E('T. Lemaire', 50), E('B. Okafor', 40)] },
+          permit: { name: 'Permis_entree_WBT1P.svg', data: entryPermit(doc('0087', ...coating, ago(60), now + 6 * 60 * MIN)), validUntil: now + 6 * 60 * MIN }, atmo: { name: 'Test_atmo_WBT1P.svg', data: gas('0231', coating, 60) },
+          interval: 4, checks: [check('0231', coating, 60)], entries: [E('T. Lemaire', 50), E('B. Okafor', 40)] },
         { id: wbt3Id, type: 'confined', ...at(21.5, 33.7, -8, -3.8), company: 'NDT Inspect', work: 'WBT 3P thickness gauging', status: 'progress', crew: 2, permit: null,
-          atmo: { name: 'Test_atmo_WBT3P.svg', data: atmoSvg() }, interval: 4, checks: [check(300, 'M. de Vries')], entries: [E('H. Berg', 330, 240)] },
+          atmo: { name: 'Test_atmo_WBT3P.svg', data: gas('0229', gauging, 300) }, interval: 4, checks: [check('0229', gauging, 300)], entries: [E('H. Berg', 330, 240)] },
         { id: cofferId, type: 'confined', ...at(20.4, 22.2, -8, 8), company: 'TankClean Services', work: 'Cofferdam 1 gas-freeing and inspection', status: 'planned', crew: 2, permit: null, atmo: null },
       ]),
       deck('hull', 'Hull exterior', [
@@ -207,7 +193,7 @@ export function makeExampleShip() {
           entries: [E('F. Haddad', 228), E('G. Marin', 228, 60)] },
         { id: blastId, type: 'blast', ...at(8, 70, -6.2, 6.2), company: 'BlastPro NV', work: 'Hull bottom blasting and painting', status: 'planned', crew: 6, permit: null, atmo: null },
         { id: tunnelId, type: 'hot', ...at(65.5, 67.7, -4.5, 4.5), company: 'Nordweld Marine', work: 'Bow tunnel thruster 1 grid weld', status: 'done', doneAt: ago(72), crew: 2,
-          permit: { name: 'Permis_feu_tunnel.svg', data: permitSvg() }, atmo: null },
+          permit: { name: 'Permis_feu_tunnel.svg', data: hotPermit(doc('0111', 'Tunnel 1, fr. 109–113', 'Nordweld Marine', 'Bow tunnel thruster 1 grid weld', ago(400), ago(72), { watch: 'S. Kowalski' })) }, atmo: null },
       ]),
     ] };
 }

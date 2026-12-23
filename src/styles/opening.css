@@ -1,0 +1,16 @@
+/* The opening (components/Opening.jsx): the dock in section, on the ground of the drawings. The ground of the
+   yard is the solid part, and carries the name. */
+.op { position: fixed; inset: 0; z-index: 200; overflow: hidden; }
+.op-paper { position: absolute; inset: 0; background: var(--paper); }
+.op-draw { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform; }
+.op-draw > *, .op-ship, .op-ship > svg { position: absolute; left: 0; top: 0; }
+.op-in, .op-ship { width: 100%; height: 100%; will-change: transform; }
+.op-ground path { fill: var(--head); stroke: var(--pen); stroke-width: 1.6; }
+/* The gate stands on the sill; open, it lies on the sea bed outside. */
+.op-gate { width: 100%; height: 100%; border: 1.6px solid var(--pen); background: repeating-linear-gradient(0deg, var(--pen) 0 1px, transparent 1px 14px), var(--paper); transform-origin: 0 100%; will-change: transform; }
+.op-sea, .op-water { background: color-mix(in srgb, var(--wl) 17%, transparent); box-shadow: inset 0 1.6px 0 var(--wl); }
+.op-pool { overflow: hidden; } .op-water { width: 100%; height: 100%; will-change: transform; }
+.op-name { position: absolute; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 34px; padding-top: 40px; color: var(--ink); font-size: 18px; }
+.op-brand { display: flex; align-items: center; gap: 16px; font-size: 34px; line-height: 40px; }
+.op-vessel { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; color: var(--ink-2); } .op-vessel .plate { font-size: 24px; }
+@media (max-width: 899px) { .op-name { flex-direction: column; align-items: flex-start; justify-content: flex-start; padding-top: 32px; font-size: 16px; } .op-brand { gap: 13px; font-size: 27px; line-height: 32px; } .op-vessel .plate { font-size: 18px; } }

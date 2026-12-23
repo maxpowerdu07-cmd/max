@@ -4,7 +4,7 @@
 // (dashed), solid (filled). `detail` marks what is dropped when the drawing is too small to carry it.
 import { curve, makePen } from './pen.js';
 
-const { arc, box, disc, h, ladder, lattice, line, rail, rep, shape, slab, spokes, tube, v } = makePen(-1);
+const { arc, box, disc, h, ladder, line, rail, rep, shape, slab, spokes, tube, v } = makePen(-1);
 
 // ---------- shell ----------
 const BOTTOM_AFT = [[-7.95, 10.2], [-7.9, 9.1], [-6.62, 5.32], [-6.36, 5.18], [2.0, 4.44], ...curve([[2.0, 4.44], [2.75, 4.24], [3.3, 3.78], [3.48, 3.2], [3.34, 2.6], [2.86, 2.08]]), [2.86, 1.2], ...curve([[2.86, 1.2], [3.3, 0.72], [4.2, 0.26], [5.3, 0.04], [6.4, 0]])];
@@ -221,9 +221,3 @@ export const PROFILE = {
   innerFine: machinery.fine + bilgeKeel + thinIn,
   hidden, stay: house.stay, ports: house.ports, solid: crane.solid + tower.solid + house.solid, innerSolid: machinery.solid, glass: house.glass, people,
 };
-// Height of the bottom shell at x: flat keel, raised stern over the propulsion units.
-export function bottomAt(x) {
-  if (x >= 6.4) return 0;
-  for (let i = BOTTOM_AFT.length - 1; i > 0; i--) { const [a, za] = BOTTOM_AFT[i - 1], [b, zb] = BOTTOM_AFT[i]; if (a < b && x >= a && x <= b && za < 6) return za + (zb - za) * (x - a) / (b - a); }
-  return 5.3;
-}

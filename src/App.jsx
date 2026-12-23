@@ -699,7 +699,7 @@ export default function App() {
             <nav className="tabbar" aria-label={tx('Sections', 'Sections')}>
               {TABS.map((t) => <button key={t.key} type="button" aria-current={tab === t.key ? 'page' : undefined} onClick={() => go(t.key)}><TabIcon name={t.key} /><span>{tabLabel(t)}</span></button>)}
             </nav>)}
-          {ship && a && <Opening ship={ship} a={a} lang={lang} tx={tx} tab={tab} />}
+          {ship && a && <Opening ship={ship} dayText={dayText} tab={tab} />}
         </div>
       )}
 

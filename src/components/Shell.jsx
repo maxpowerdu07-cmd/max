@@ -29,7 +29,7 @@ export function StatusBar({ note }) {
     <footer className="statusbar">
       <button type="button" onClick={() => go('costs')}>{tx('Cale', 'Dock')} <b>{S.started ? tx('jour ', 'day ') + S.dayNo + tx(' sur ', ' of ') + S.calDays : tx('entrée le ', 'docking on ') + fmtDate(S.dockIn, lang)}</b></button>
       <button type="button" onClick={() => go('crew')}>{tx('En zone', 'In zones')} <b>{a.occupants.length}</b></button>
-      <button type="button" onClick={() => go('crew')}>Fire watch <b>{a.fwPosted} {tx(a.fwPosted > 1 ? 'postés' : 'posté', 'posted')}, {a.fwAvail} {tx(a.fwAvail > 1 ? 'libres' : 'libre', 'free')}</b></button>
+      <button type="button" onClick={() => go('crew')}>{tx('Fire watch', 'Fire watch')} <b>{a.fwPosted} {tx(a.fwPosted > 1 ? 'postés' : 'posté', 'posted')}, {a.fwAvail} {tx(a.fwAvail > 1 ? 'libres' : 'libre', 'free')}</b></button>
       {next && <button type="button" className="sb-next" onClick={() => openZone(next.zone.id)}>{tx('Prochaine échéance', 'Next to expire')} <Plate text={plateOf(next.zone, next.deck)} size="sm" /> {what} <b>{fmtTime(next.ts, lang)}</b></button>}
       <span className="sb-note">{note}</span>
       <time className="sb-time">{capFirst(fmtDate(a.now, lang, { weekday: 'long', day: 'numeric', month: 'long' }))} <b>{fmtTime(a.now, lang)}</b></time>

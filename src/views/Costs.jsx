@@ -79,7 +79,7 @@ export default function Costs() {
                 </tr></thead>
                 <tbody>
                   {T.companies.map((c) => hour(c.company || '_', c.company || tx('Sans entreprise', 'No company'), c.people, c.cost, c.ms))}
-                  {T.fwMs > 0 && hour('_fw', 'Fire watch', T.fwPeople, T.fwCost, T.fwMs)}
+                  {T.fwMs > 0 && hour('_fw', tx('Fire watch', 'Fire watch'), T.fwPeople, T.fwCost, T.fwMs)}
                 </tbody>
                 <tfoot><tr>
                   <th scope="row">{tx('Total', 'Total')}<small className="narrow">{m(T.totalCost)}</small></th><td className="cs-share" /><td className="r wide" />
@@ -93,7 +93,7 @@ export default function Costs() {
           <NumField key={'f' + C.fireWatch} label={tx('Fire watch, par heure', 'Fire watch, per hour')} unit={cur} value={C.fireWatch} canEdit={canEdit} fmt={m} onCommit={(n) => actions.setCosts({ fireWatch: n })} />
           <NumField key={'d' + C.dockDay} label={tx('Une journée de cale', 'One day in dock')} unit={cur} value={C.dockDay} canEdit={canEdit} fmt={m} onCommit={(n) => actions.setCosts({ dockDay: n })} />
           <NumField key={'s' + C.shift} label={tx('Durée d’un poste (heures)', 'Shift length (hours)')} unit="h" value={C.shift} canEdit={canEdit} min={1} fmt={(v) => v + ' h'} onCommit={(n) => actions.setCosts({ shift: Math.max(1, Math.min(24, n)) })} />
-          <NumField key={'c' + C.cooldown} label={tx('Veille après travaux à chaud (minutes)', 'Watch after hot work (minutes)')} unit="min" value={C.cooldown} canEdit={canEdit} fmt={(v) => v + ' min'} onCommit={(n) => actions.setCosts({ cooldown: Math.max(0, Math.min(240, Math.round(n))) })} />
+          <NumField key={'c' + C.cooldown} label={tx('Veille après travaux à chaud (minutes)', 'Watch after hot work (minutes)')} unit={tx('min', 'min')} value={C.cooldown} canEdit={canEdit} fmt={(v) => v + ' ' + tx('min', 'min')} onCommit={(n) => actions.setCosts({ cooldown: Math.max(0, Math.min(240, Math.round(n))) })} />
         </Pane>
       </div>
     </div>);

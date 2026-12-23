@@ -1,7 +1,7 @@
 // Shared interface pieces: sheets, menus, plates, signs, panes and controls.
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowUpFromLine, Flame, Minus, Plus, SprayCan, Wind, X } from 'lucide-react';
+import { Minus, Plus, X } from 'lucide-react';
 import { HAZARDS, ISSUES, STATUS } from '../lib/model.js';
 import { pick } from '../lib/i18n.js';
 import { plateOf, plateTone } from '../lib/plate.js';
@@ -68,7 +68,7 @@ function trapTab(e, el) {
 // footer with the actions. A centred dialog on wide screens, a bottom sheet with a grabber on a phone.
 // `nonmodal` keeps the page usable behind it (phone only); `detent` rests at half height first,
 // or at `detentHeight` (a CSS length) when given. `className` names one kind of sheet for sheets.css.
-export function Sheet({ title, sub, icon, children, footer, onClose, width, nonmodal = false, detent = false, detentHeight, label, closeLabel = 'Fermer', tone, className }) {
+export function Sheet({ title, sub, icon, children, footer, onClose, width, nonmodal = false, detent = false, detentHeight, label, closeLabel = 'Fermer', className }) {
   const compact = useIsCompact();
   // Unmount just after the exit animation of sheets.css (160 ms on a phone, 120 ms for a dialog).
   const [closing, close, st] = useLayer(onClose, compact ? 170 : 130);
@@ -220,8 +220,6 @@ export function Stepper({ value, onChange, min = 1, max = 30, label, lessLabel =
     </span>);
 }
 
-// Lucide pictograms of the hazards, for the few places that need a glyph rather than a swatch (3D labels).
-export const HAZARD_ICON = { hot: Flame, confined: Wind, height: ArrowUpFromLine, blast: SprayCan };
 // The key of a hazard: the fill it has on the drawings, solid in progress, hatched when planned.
 export function HazardTile({ type, large, planned }) {
   return <span className={'hz-sw hz-' + type + (large ? ' lg' : '') + (planned ? ' plan' : '')} aria-hidden="true" />;
