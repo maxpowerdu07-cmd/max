@@ -1,5 +1,6 @@
 // The dock calendar: one column a day from docking to undocking, or to the date the present pace leads to. On
-// it the time in dock, the work done laid on the same days, and each hired item for as long as it is on site.
+// it the time in dock, the work done laid on the same length so that the two compare, and each hired item for as
+// long as it is on site.
 import React from 'react';
 import { useApp } from '../lib/ctx.js';
 import { zoneTitle } from '../lib/model.js';
@@ -22,7 +23,7 @@ export default function DockCalendar() {
   const day = (t, o) => fmtDate(t, lang, o || { weekday: 'short', day: 'numeric', month: 'short' });
   const share = (v) => Math.round(Math.max(0, Math.min(1, v)) * 100) + ' %', used = Math.min(1, S.elapsedDays / S.totalDays);
   const late = S.delayDays > 0, days1 = (n) => fmtNum(n, lang, 1) + ' ' + tx(n > 1 ? 'jours' : 'jour', n > 1 ? 'days' : 'day');
-  const field = (children, label) => <div className="dc-field" role={label ? 'img' : undefined} aria-label={label}>{children}{a.now >= d0 && <i className="dc-now" style={{ left: pct(pos(a.now)) }} />}</div>;
+  const field = (children, label) => <div className="dc-field" role={label ? 'img' : undefined} aria-label={label} title={label}>{children}{a.now >= d0 && <i className="dc-now" style={{ left: pct(pos(a.now)) }} />}</div>;
 
   return (
     <div className={'dc' + (canEdit ? '' : ' ro')} style={{ '--days': days.length }}>
@@ -49,7 +50,7 @@ export default function DockCalendar() {
       </div>
       <div className="dc-row">
         <div className="dc-k"><b>{tx('Travaux réalisés', 'Work completed')}</b><small>{a.counts.done} {tx(a.counts.done > 1 ? 'terminés sur ' : 'terminé sur ', 'finished of ')}{a.rows.length}</small></div>
-        {field(<span className="dc-bar work" style={bar(S.dockIn, S.dockIn + S.completion * (S.undock - S.dockIn))} />, tx('Travaux réalisés : ', 'Work completed: ') + share(S.completion))}
+        {field(<><span className="dc-bar plan" style={bar(S.dockIn, S.undock)} /><span className="dc-bar" style={bar(S.dockIn, S.dockIn + S.completion * (S.undock - S.dockIn))} /></>, tx('Travaux réalisés : ', 'Work completed: ') + share(S.completion))}
         <div className="dc-v">{share(S.completion)}</div>
         <div className="dc-a" />
       </div>
@@ -75,7 +76,7 @@ export default function DockCalendar() {
               <span className="dc-bar hire" style={bar(from, stop)} />
               {r.idle && <span className="dc-bar idle" style={bar(stop, a.now)} />}
               {r.idle && <span className="dc-word" style={{ left: pct(pos(a.now)) }}>{tx('Inactif', 'Idle')}</span>}
-            </>)}
+            </>, tx('Sur site depuis le ', 'On site since ') + day(from))}
             <div className="dc-v">{m(r.cost)}</div>
             <div className="dc-a">{canEdit && <button type="button" className="btn sm" onClick={() => actions.rentalReturn(r.rental.id)}>{tx('Restituer', 'Return')}<span className="sr"> {r.rental.name}</span></button>}</div>
           </div>);

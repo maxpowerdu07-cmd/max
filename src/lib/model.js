@@ -25,7 +25,7 @@ export const HAZARDS = {
   height: { color: '#f7b500', label: { fr: 'Travail en hauteur', en: 'Working at height' },
     epi: [{ fr: 'Harnais antichute', en: 'Fall-arrest harness' }, { fr: 'Double longe', en: 'Double lanyard' }, { fr: 'Casque à jugulaire', en: 'Chin-strap helmet' }],
     permit: { fr: 'Échafaudage validé (étiquette verte)', en: 'Scaffold validated (green tag)' } },
-  blast: { color: '#7a8590', label: { fr: 'Sablage / Peinture', en: 'Blasting / Painting' },
+  blast: { color: '#616c77', label: { fr: 'Sablage / Peinture', en: 'Blasting / Painting' },
     epi: [{ fr: 'Masque à adduction d’air', en: 'Air-fed respirator' }, { fr: 'Combinaison étanche', en: 'Sealed coverall' }, { fr: 'Gants nitrile', en: 'Nitrile gloves' }, { fr: 'Protection auditive', en: 'Hearing protection' }],
     permit: { fr: 'Zone balisée et ventilée', en: 'Cordoned & ventilated area' } },
 };
