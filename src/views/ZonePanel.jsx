@@ -4,8 +4,9 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { useApp } from '../lib/ctx.js';
+import { entryGate } from '../lib/actions.js';
 import { HAZARDS, STATUS, STATUS_KEYS, mergedChecks, zoneTitle } from '../lib/model.js';
-import { fmtClock, fmtSince, fmtSpan, fmtTime, fromLocalInput, pick, toLocalInput } from '../lib/i18n.js';
+import { fmtClock, fmtSince, fmtSpan, fmtTime, fromLocalInput, localeOf, pick, toLocalInput } from '../lib/i18n.js';
 import { HazardName, HazardTile, Mark, Segmented, StateChip, StatusChip, Stepper, ZonePlate } from '../components/ui.jsx';
 import { ago, capFirst, issueText, left } from './text.js';
 import { deckRoomNames, geoDeck, zoneMetres, zoneRoom } from '../lib/geo.js';
@@ -27,9 +28,7 @@ export default function ZonePanel({ zone, deck, inSheet, onClose }) {
   const bi = (fr, en) => (lang === 'bi' ? <>{fr} <span className="sub-en">/ {en}</span></> : pick(lang, fr, en));
   const live = zone.status !== 'done', started = zone.status === 'progress';
 
-  const gate = zone.type === 'confined' && (!zi.atmo || zi.atmo.state !== 'ok')
-    ? (zi.atmo && zi.atmo.state === 'overdue' ? tx('test atmosphérique expiré', 'atmospheric test expired') : tx('aucun test atmosphérique valide', 'no valid atmospheric test'))
-    : zone.type === 'hot' && !zi.fwHere.length ? tx('aucun fire watch posté', 'no fire watch posted') : null;
+  const gate = entryGate(zi);
 
   const permit = zi.permit, atmo = zi.atmo;
   const permitState = permit.state === 'ok' ? <State kind="ok">{tx('Valide', 'Valid')}</State> : permit.state === 'expired' ? <State kind="warn">{tx('Expiré', 'Expired')}</State> : live ? <State kind={started ? 'warn' : 'idle'}>{tx('Manquant', 'Missing')}</State> : null;
@@ -44,7 +43,7 @@ export default function ZonePanel({ zone, deck, inSheet, onClose }) {
 
   // The place in the ship's own terms, when the drawing gives them: frames and size in metres.
   const g = geoDeck(deck), box = g ? zoneMetres(g.m, zone) : null;
-  const metres = (v) => v.toLocaleString(lang === 'en' ? 'en-GB' : lang === 'bg' ? 'bg-BG' : 'fr-FR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const metres = (v) => v.toLocaleString(localeOf(lang), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const where = box ? tx('Couples ', 'Frames ') + Math.round(box.x0 / 0.6) + tx(' à ', ' to ') + Math.round(box.x1 / 0.6) + ', ' + metres(box.x1 - box.x0) + ' × ' + metres(box.y1 - box.y0) + ' m' : null;
 
   function submit(e) {
@@ -151,7 +150,7 @@ export default function ZonePanel({ zone, deck, inSheet, onClose }) {
             {can('entry.out') && <button type="button" className="btn sm" onClick={() => actions.checkOut(zone.id, e.id)}>{tx('Sortie', 'Check out')}</button>}
           </div>))}
         {live && can('entry.in') && (<>
-          {gate && <p className="zp-alert"><Mark kind="stop" /><span>{tx('Entrée bloquée : ', 'Entry blocked: ')}{gate}.</span></p>}
+          {gate && <p className="zp-alert"><Mark kind="stop" /><span>{tx('Entrée bloquée : ', 'Entry blocked: ')}{pick(lang, gate.fr, gate.en).toLowerCase()}.</span></p>}
           <form className="zp-in" onSubmit={submit}>
             <input className="input" value={name} onChange={(e) => { setName(e.target.value); setRefused(null); }} placeholder={tx('Nom de l’intervenant', 'Worker’s name')} aria-label={tx('Nom de l’intervenant', 'Worker’s name')} autoComplete="off" />
             <button type="submit" className="btn" disabled={!name.trim()}>{tx('Entrée', 'Check in')}</button>

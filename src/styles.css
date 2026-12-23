@@ -139,7 +139,7 @@ button.ln { cursor: pointer; }
   .btn.primary:hover:not(:disabled) { background: var(--ink-2); border-color: var(--ink-2); }
   .btn.danger:hover:not(:disabled) { background: #a80c25; border-color: #a80c25; }
   .icon-btn:hover:not(:disabled) { background: var(--hover); color: var(--ink); }
-  button.ln:hover, .tbl tbody tr.go:hover { background: var(--hover); }
+  button.ln:hover, .cr-free:hover, .tbl tbody tr.go:hover { background: var(--hover); }
 }
 
 /* one choice out of a few: touching cells, the chosen one solid */

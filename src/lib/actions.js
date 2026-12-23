@@ -3,7 +3,7 @@
 // straight away, and on the site server, which keeps the reference copy and sends each action it
 // accepts to every connected screen. Ids of new objects come from the device that creates them, the
 // time and the author are stamped by the server, so both sides end up with the same vessel.
-import { HAZARDS, STATUS, analyze, normalize, zoneTitle } from './model.js';
+import { HAZARDS, STATUS, analyze, normalize, zoneName } from './model.js';
 import { fmtMoney } from './i18n.js';
 import { plateOf } from './plate.js';
 
@@ -220,7 +220,7 @@ const HANDLERS = {
     const f = zoneOf(s, a.zoneId), z = f.zone, status = STATUS[a.status] ? a.status : fail('invalid', 'status');
     if (!may(a.by, a.type, z)) fail('forbidden', 'zone');
     if (z.status === status) return s;
-    const t = zoneTitle(z, 'fr'), te = zoneTitle(z, 'en');
+    const t = zoneName(z, 'fr'), te = zoneName(z, 'en');
     const n = withZone(s, z.id, (x) => ({ ...x, status, doneAt: status === 'done' ? a.at : null }));
     if (status === 'done') return addLog(n, a, 'Travaux terminés : ' + t + (z.type === 'hot' ? '. Veille incendie de ' + s.costs.cooldown + ' min.' : ''), 'Work completed: ' + te + (z.type === 'hot' ? '. Fire watch stays ' + s.costs.cooldown + ' min.' : ''), f);
     if (status === 'progress') return addLog(n, a, 'Travaux démarrés : ' + t, 'Work started: ' + te, f);
@@ -230,7 +230,7 @@ const HANDLERS = {
     const f = zoneOf(s, a.zoneId), z = f.zone;
     if (!may(a.by, a.type, z)) fail('forbidden', 'zone');
     const n = freeFw({ ...s, decks: s.decks.map((d) => ({ ...d, zones: d.zones.filter((x) => x.id !== z.id) })) }, a.at, (fw) => fw.zoneId === z.id);
-    return addLog(n, a, 'Zone supprimée : ' + zoneTitle(z, 'fr'), 'Zone removed: ' + zoneTitle(z, 'en'), f);
+    return addLog(n, a, 'Zone supprimée : ' + zoneName(z, 'fr'), 'Zone removed: ' + zoneName(z, 'en'), f);
   },
 
   'permit.set': (s, a) => {

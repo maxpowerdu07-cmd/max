@@ -108,7 +108,7 @@ Object.assign(BG, {
   'Plan importé du pont ': 'Качен план на палуба ',
   'Fermer la fiche': 'Затвори зоната', 'Ponts': 'Палуби', 'zones': 'зони', 'Modifier ce pont': 'Редактирай палубата', 'Photo ou scan du plan de ce pont': 'Снимка или скан на плана на палубата',
   'Crée les ponts à partir du plan général': 'Създава палубите от генералния план', 'Lire un plan avec l’IA': 'Прочети план с ИИ', 'Retirer l’image du plan': 'Премахни изображението на плана',
-  'test atmosphérique expiré': 'изтекъл атмосферен тест', 'aucun test atmosphérique valide': 'няма валиден атмосферен тест', 'aucun fire watch posté': 'няма поставен наблюдател',
+ 
   'Valide': 'Валидно', 'Expiré': 'Изтекло', 'Expiré ': 'Изтекло ', 'Manquant': 'Липсва', 'Valable jusqu’à ': 'Валидно до ', 'Sans échéance': 'Без краен срок', 'Avant de démarrer : ': 'Преди започване: ',
   'Veille incendie après travaux : ': 'Пожарно наблюдение след работа: ', 'Veille terminée : le fire watch peut être libéré.': 'Наблюдението приключи: наблюдателят може да бъде освободен.',
   'Description': 'Описание', 'Sablage de la carène': 'Пясъкоструене на корпуса', 'Effectif prévu': 'Планиран състав', 'Sert au coût d’un arrêt': 'Използва се за разхода при спиране',
@@ -380,5 +380,5 @@ Object.assign(BG, {
   'Sur le plan : glisser la zone pour la déplacer, un coin pour la redimensionner.': 'На плана: плъзнете зоната, за да я преместите, или ъгъл, за да я преоразмерите.', 'avec ': 'с ',
   ' à l’intérieur': ' вътре', 'dernier test à ': 'последен тест в ', ', à refaire avant toute entrée': ', повторете преди всяко влизане',
   'aucune entrée avant le premier test': 'без влизане преди първия тест', 'Conflit avec ': 'Конфликт с ', 'Évacuer : ': 'Изведете: ',
-  'libre': 'свободен', 'libres': 'свободни', 'prête': 'готова', 'prêtes': 'готови', 'terminé sur ': 'приключена от ', 'terminés sur ': 'приключени от ', 'Fire watch': 'Пожарен наблюдател', 'Fire watch ': 'Наблюдател ', 'min': 'мин', 'posté': 'поставен', 'pointées': 'отчетени', 'compartiment': 'отсек', 'zone proposée': 'предложена зона', 'fire watch postés': 'поставени наблюдатели',
+  'libre': 'свободен', 'libres': 'свободни', 'prête': 'готова', 'prêtes': 'готови', 'terminé sur ': 'приключена от ', 'terminés sur ': 'приключени от ', 'Fire watch': 'Пожарен наблюдател', 'Fire watch ': 'Наблюдател ', 'min': 'мин', 'posté': 'поставен', 'pointées': 'отчетени', 'compartiment': 'отсек', 'Zones vides': 'Празни зони', 'Personne': 'Никой', 'zone proposée': 'предложена зона', 'fire watch postés': 'поставени наблюдатели',
 });

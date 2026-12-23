@@ -103,15 +103,20 @@
 /* ---------- crew: the tally board ---------- */
 .cr-zone { border-bottom: 1px solid var(--rule); padding: 13px var(--pad) 14px; }
 .cr-zone.crit { background: var(--stop-soft); }
+.cr-free { display: block; width: 100%; border-bottom: 1px solid var(--rule); }
 .cr-head { display: flex; align-items: center; gap: 12px; width: 100%; }
-.cr-head .tx { min-width: 0; font-weight: 700; text-wrap: balance; } .cr-head small { display: block; font-size: var(--fs-s); font-weight: 400; color: var(--ink-2); }
+.cr-head .tx { min-width: 0; font-weight: 700; text-wrap: pretty; } .cr-head small { display: block; font-size: var(--fs-s); font-weight: 400; color: var(--ink-2); }
 .cr-risk { margin-left: auto; color: var(--stop-ink); font-weight: 700; }
-/* a tally: the name tag hung under the plate while its owner is inside */
+/* a tally: the name tag hung beside the plate while its owner is inside */
 .cr-tallies { display: grid; grid-template-columns: repeat(auto-fill, minmax(252px, 1fr)); gap: 6px; margin-top: 11px; }
 .cr-tally { position: relative; display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 4px 5px 4px 28px; background: var(--field); }
 .cr-tally::before { content: ""; position: absolute; left: 10px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; background: var(--pane); box-shadow: inset 0 0 0 1px var(--edge); }
 .cr-tally b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cr-tally .num { text-align: right; line-height: 16px; } .cr-tally small { display: block; font-size: var(--fs-s); color: var(--ink-2); }
+/* a hook without a tally: nobody inside, or what keeps the entry shut */
+.cr-slot { position: relative; display: flex; align-items: center; gap: 9px; min-height: 32px; padding: 5px 10px 5px 28px; box-shadow: inset 0 0 0 1px var(--rule); color: var(--ink-2); line-height: 1.3; }
+.cr-slot::before { content: ""; position: absolute; left: 10px; top: 50%; width: 9px; height: 9px; margin-top: -4.5px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--edge); }
+.cr-slot.shut { padding-left: 8px; color: var(--stop-ink); font-weight: 700; } .cr-slot.shut::before { display: none; }
 .cr-at { flex: none; }
 .add { gap: 8px; } .add .input { flex: 1; }
 @media (min-width: 900px) {
@@ -120,10 +125,11 @@
   .cr-zone { display: grid; grid-template-columns: minmax(300px, 430px) minmax(0, 1fr); column-gap: 14px; align-items: center; padding: 10px var(--pad); }
   .cr-head { display: grid; grid-template-columns: 204px minmax(0, 1fr); align-items: center; gap: 0 12px; } .cr-head .plate { justify-self: start; font-size: 19px; } .cr-risk { grid-column: 1 / -1; margin: 5px 0 0; }
   .cr-tallies { grid-template-columns: repeat(auto-fill, minmax(228px, 1fr)); margin: 0; } .cr-tally { min-height: 48px; padding-right: 8px; } .cr-tally b { font-size: var(--fs-l); }
-  .cr-side { display: flex; flex-direction: column; min-height: 0; background: var(--pane); overflow: auto; }
-  .cr-side > .pane { flex: none; }
+  .cr-free { display: grid; padding: 7px var(--pad); } .cr-free .cr-head .plate { font-size: 14px; }
+  .cr-main, .cr-side { display: flex; flex-direction: column; min-height: 0; background: var(--pane); overflow: auto; }
+  .cr-main > .pane, .cr-side > .pane { flex: none; }
 }
-@media (max-width: 899px) { .crew .pane { margin-top: 10px; } .crew > .pane:first-child { margin-top: 0; } .cr-head { flex-wrap: wrap; align-items: flex-start; } .cr-head .tx { flex: 1 1 0; } .cr-risk { flex-basis: 100%; margin: 0; } .cr-tallies { grid-template-columns: 1fr; } .cr-tally { min-height: 48px; } .cr-fw { flex-wrap: wrap; } .cr-fw .tx { flex: 1 1 45%; } }
+@media (max-width: 899px) { .crew .pane { margin-top: 10px; } .cr-slot { margin-top: 9px; min-height: 36px; } .cr-main > .pane:first-child { margin-top: 0; } .cr-head { flex-wrap: wrap; align-items: flex-start; } .cr-head .tx { flex: 1 1 0; } .cr-risk { flex-basis: 100%; margin: 0; } .cr-tallies { grid-template-columns: 1fr; } .cr-tally { min-height: 48px; } .cr-fw { flex-wrap: wrap; } .cr-fw .tx { flex: 1 1 45%; } }
 
 /* ---------- costs ---------- */
 .cs-risk { display: flex; align-items: flex-start; gap: 11px; padding: 12px var(--pad); border-bottom: 1px solid var(--rule); line-height: 1.4; }

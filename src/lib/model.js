@@ -285,7 +285,9 @@ export const ISSUES = {
   permit: { sev: 1, fr: 'Permis manquant', en: 'Missing permit', sfr: 'Permis manquant', sen: 'No permit' },
 };
 
-export const zoneTitle = (z, lang) => z.work || pick(lang, HAZARDS[z.type].label.fr, HAZARDS[z.type].label.en);
+export const zoneName = (z, lang) => z.work || pick(lang, HAZARDS[z.type].label.fr, HAZARDS[z.type].label.en);
+// The same name on screen: a range of frames ("fr. 20–95") is never cut at the end of a line.
+export const zoneTitle = (z, lang) => zoneName(z, lang).replace(/\bfr\. (?=\d)/g, 'fr.\u00a0').replace(/(\d)–(?=\d)/g, '$1\u2060–\u2060');
 const startOfDay = (ts) => { const d = new Date(ts); d.setHours(0, 0, 0, 0); return d.getTime(); };
 const PROGRESS_WEIGHT = { planned: 0, progress: 0.5, done: 1 };
 
