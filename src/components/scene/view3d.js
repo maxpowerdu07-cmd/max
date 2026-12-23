@@ -100,6 +100,26 @@ export class View3D {
     tmp.copy(p).project(this.camera);
     return tmp.z < 1 ? [((tmp.x + 1) / 2) * this.w, ((1 - tmp.y) / 2) * this.h] : null;
   }
+  // Where to stand to see these points from `dir`: as close as the margins allow (pixels left free above, below
+  // and on each side), with what is seen in the middle of the space between them.
+  fit(pts, dir, { top = 0, bottom = 0, side = 13, near = 0.1, far = 900 } = {}) {
+    const target = new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3()), cam = this.camera.clone(), q = new THREE.Vector3();
+    const t = (top / this.h) * 2, b = (bottom / this.h) * 2, m = Math.min(0.1, (side / this.w) * 2), tan = Math.tan((this.camera.fov * Math.PI) / 360);
+    const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize(), up = new THREE.Vector3().crossVectors(dir, right);
+    let r = far;
+    for (let turn = 0; turn < 3; turn++) {
+      let a = near, z = far, mx = 0, my = 0;
+      for (let i = 0; i < 26; i++) {
+        r = (a + z) / 2; cam.position.copy(target).addScaledVector(dir, r); cam.up.set(0, 1, 0); cam.lookAt(target); cam.updateMatrixWorld();
+        let x0 = 9, x1 = -9, y0 = 9, y1 = -9, front = true;
+        pts.forEach((p) => { q.copy(p).project(cam); if (q.z >= 1) front = false; x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); });
+        if (front && x1 - x0 <= 2 - 2 * m && y1 - y0 <= 2 - t - b - 0.04) { z = r; mx = (x0 + x1) / 2; my = (y0 + y1) / 2 - (b - t) / 2; } else a = r;
+      }
+      r = z;
+      target.addScaledVector(right, mx * r * tan * this.camera.aspect).addScaledVector(up, my * r * tan);
+    }
+    return { pos: target.clone().addScaledVector(dir, r), target, r };
+  }
   flyTo(pos, target, ms) {
     if (this.reduced || !ms) {
       this.anim = null;

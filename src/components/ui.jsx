@@ -40,16 +40,21 @@ function useLayer(onClose, exitMs) {
   return [closing, close, state];
 }
 
-function useFocusReturn(ref, grab) {
+// What each open menu gives the focus back to. A sheet opened from a menu outlives it: when the sheet closes,
+// the focus goes to the button of the menu, not to the item that is gone.
+const openers = new WeakMap();
+function useFocusReturn(ref, grab, opener) {
   useEffect(() => {
-    const before = document.activeElement;
-    const el = ref.current;
+    const el = ref.current, on = document.activeElement, before = on && on !== document.body ? on : opener;
+    const menu = before && before.closest && before.closest('[role="menu"]'), back = [before, menu && openers.get(menu)];
+    if (el) openers.set(el, before);
     if (el && grab) { const auto = el.querySelector('[data-autofocus]'); (auto || el).focus({ preventScroll: true }); }
     return () => {
       // Give focus back only if it is still ours: a sheet opened from a menu keeps its focus.
       const now = document.activeElement;
       const ours = !now || now === document.body || (el && el.contains(now));
-      if (ours && before && before.focus && document.contains(before)) { try { before.focus({ preventScroll: true }); } catch (e) {} }
+      const to = back.find((n) => n && n.focus && document.contains(n));
+      if (ours && to) { try { to.focus({ preventScroll: true }); } catch (e) {} }
     };
   }, []);
 }
@@ -153,7 +158,7 @@ export function Menu({ anchor, onClose, children, align = 'end', label }) {
   const [closing, close] = useLayer(onClose, compact ? 210 : 110);
   const ref = useRef(null);
   const [pos, setPos] = useState(null);
-  useFocusReturn(ref, true);
+  useFocusReturn(ref, true, anchor);
   useLayoutEffect(() => {
     const el = ref.current; if (!el || !anchor || !anchor.getBoundingClientRect) return;
     const r = anchor.getBoundingClientRect(), h = el.offsetHeight, w = el.offsetWidth, vw = window.innerWidth, vh = window.innerHeight;

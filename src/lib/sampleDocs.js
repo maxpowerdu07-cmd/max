@@ -35,7 +35,7 @@ export const hotPermit = (d) => form({
   signs: [['Coordination', d.coordinator], ['Entreprise / Company', d.company], ['Fire watch', d.watch]],
 });
 export const entryPermit = (d) => form({
-  colour: '#14aadf', fr: 'Permis d’entrée en espace confiné', en: 'Confined space entry permit', no: 'CS ' + d.no,
+  colour: '#0f9fd2', fr: 'Permis d’entrée en espace confiné', en: 'Confined space entry permit', no: 'CS ' + d.no,
   rows: [...place(d), [['Valable du / Valid from', stamp(d.from), 0.42], ['au / until', stamp(d.until), 0.58]]],
   body: checks('Avant d’entrer / Before entry', [
     ['Test de gaz valide, refait toutes les 4 h', 'Valid gas test, repeated every 4 h'], ['Ventilation forcée en marche', 'Forced ventilation running'],
@@ -44,7 +44,7 @@ export const entryPermit = (d) => form({
   signs: [['Coordination', d.coordinator], ['Entreprise / Company', d.company], ['Surveillant / Attendant', '']],
 });
 export const gasTest = (d) => form({
-  colour: '#14aadf', fr: 'Test de gaz', en: 'Gas test', no: 'GT ' + d.no,
+  colour: '#0f9fd2', fr: 'Test de gaz', en: 'Gas test', no: 'GT ' + d.no,
   rows: [...place(d), [['Heure du test / Time of test', stamp(d.from), 0.42], ['Testeur / Tester', d.tester, 0.29], ['Refaire / Repeat', '4 h', 0.29]]],
   body: (y) => {
     const X = [L, L + 118, L + 292, L + 427, L + 562, R], head = ['Gaz / Gas', 'Limites / Limits', 'Haut / Top', 'Milieu / Mid', 'Bas / Bottom'];

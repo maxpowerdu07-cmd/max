@@ -291,19 +291,10 @@ export class ShipViewer extends View3D {
     this.shown = name; this.touched = false;
     // A tall view (a phone held upright) takes the ship more from the bow, so she fills it better.
     const v = name === 'quarter' && this.w < this.h ? [0.96, 0.62, 0.66] : VIEWS[name] || VIEWS.quarter, dir = new THREE.Vector3(v[0], v[1], v[2] * this.side).normalize();
-    const target = new THREE.Vector3(0, 7, 0), cam = this.camera.clone(), pts = [];
+    const pts = [];
     this.masses.forEach(([x0, x1, y0, y1, z0, z1]) => [x0, x1].forEach((x) => [y0, y1].forEach((y) => [z0, z1].forEach((z) => pts.push(new THREE.Vector3(x - this.xc, z, y))))));
-    const pos = new THREE.Vector3(), q = new THREE.Vector3(), t = (this.room.top / this.h) * 2, b = (this.room.bottom / this.h) * 2, m = Math.min(0.1, 26 / this.w);
-    let near = 10, far = 900, shift = 0;
-    for (let i = 0; i < 26; i++) {
-      const r = (near + far) / 2; pos.copy(target).addScaledVector(dir, r); cam.position.copy(pos); cam.up.set(0, 1, 0); cam.lookAt(target); cam.updateMatrixWorld();
-      let x = 0, up = -9, dn = 9; pts.forEach((p) => { q.copy(p).project(cam); x = Math.max(x, Math.abs(q.x)); up = Math.max(up, q.y); dn = Math.min(dn, q.y); });
-      if (x <= 1 - m && up - dn <= 2 - t - b - 0.04) { far = r; shift = (up + dn) / 2 - (b - t) / 2; } else near = r;
-    }
-    // Centre what is seen between the margins.
-    const right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), dir).normalize(), upv = new THREE.Vector3().crossVectors(dir, right), k = shift * far * Math.tan((this.camera.fov * Math.PI) / 360);
-    target.addScaledVector(upv, k);
-    this.flyTo(target.clone().addScaledVector(dir, far), target, ms);
+    const { pos, target } = this.fit(pts, dir, { top: this.room.top, bottom: this.room.bottom, near: 10 });
+    this.flyTo(pos, target, ms);
   }
 
   // ---------- frames ----------

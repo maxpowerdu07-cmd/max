@@ -2,6 +2,7 @@
 // it lit up from end to end on the ship's 3D model, with what the site's safety data says about
 // the places it goes through. Loaded only when the user opens it (React.lazy in Plan.jsx).
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Pause, Play, Search, SkipBack, SkipForward, SlidersHorizontal, X } from 'lucide-react';
 import { useApp } from '../lib/ctx.js';
 import { usePalette } from '../lib/palette.js';
@@ -122,7 +123,8 @@ function marksFor(view, shapeFor) {
   return [a && { text: 'A', pos: a, tone: 'a' }, z && run.length > 1 && { text: 'Z', pos: z, tone: 'z' }].filter(Boolean);
 }
 
-export default function PipingView() {
+/** `bar` and `side`: where the search and the panel go on a wide screen (the bar and the inspector of the plan). */
+export default function PipingView({ bar = null, side = null }) {
   const { ship, a, lang, tx, canEdit, actions, openZone } = useApp();
   const compact = useIsCompact();
   const palette = usePalette();
@@ -265,21 +267,27 @@ export default function PipingView() {
   const tourStep = tour ? model && model.byId.get(tour.steps[tour.i].id) : null;
   const panelProps = { view, report, model, lang, tx, canEdit, actions, openZone, curId, focusItem, focusIds, onSelect: (s) => { setSel(s); setQuery(s.kind === 'line' || s.kind === 'system' ? s.id : ''); }, startTour, tour, tol: settings.tol };
 
+  // What is shown: in the bar on a phone, in the corner of the view on a wide screen.
+  const name = <p className="pp-src">{source ? (source.demo ? tx('Démo : tronçon de navire fictif', 'Demo: fictitious hull section') : source.name) : '…'}{source && source.scaled !== 1 ? <small>{tx('Modèle en millimètres, affiché en mètres.', 'Model in millimetres, shown in metres.')}</small> : null}</p>;
+  const search = (
+    <>
+      <SearchBox index={index} value={query} onChange={(v) => { setQuery(v); if (!v) setSel(null); }} onPick={choose} lang={lang} tx={tx} />
+      {compact ? name : <span className="grow" />}
+      <button type="button" className="btn" onClick={() => fileRef.current && fileRef.current.click()} disabled={busy}>{tx('Importer un modèle', 'Import a model')}</button>
+      <button type="button" className="icon-btn" onClick={() => setShowSettings(true)} aria-label={tx('Réglages du module', 'Module settings')}><SlidersHorizontal size={16} aria-hidden="true" /></button>
+      <input ref={fileRef} type="file" hidden multiple accept=".glb,.gltf,.bin,.png,.jpg,.jpeg,.webp,model/gltf-binary,model/gltf+json" onChange={onFiles} />
+    </>);
+
   return (
     <div className={'pp' + (compact && view ? ' with-sel' : '')}>
       <div className="pp-main">
-        <div className="pp-bar" ref={searchRef}>
-          <SearchBox index={index} value={query} onChange={(v) => { setQuery(v); if (!v) setSel(null); }} onPick={choose} lang={lang} tx={tx} />
-          <p className="pp-src">{source ? (source.demo ? tx('Démo : tronçon de navire fictif', 'Demo: fictitious hull section') : source.name) : '…'}{source && source.scaled !== 1 ? <small>{tx('Modèle en millimètres, affiché en mètres.', 'Model in millimetres, shown in metres.')}</small> : null}</p>
-          <button type="button" className="btn" onClick={() => fileRef.current && fileRef.current.click()} disabled={busy}>{tx('Importer un modèle', 'Import a model')}</button>
-          <button type="button" className="icon-btn" onClick={() => setShowSettings(true)} aria-label={tx('Réglages du module', 'Module settings')}><SlidersHorizontal size={16} aria-hidden="true" /></button>
-          <input ref={fileRef} type="file" hidden multiple accept=".glb,.gltf,.bin,.png,.jpg,.jpeg,.webp,model/gltf-binary,model/gltf+json" onChange={onFiles} />
-        </div>
+        {compact ? <div className="pp-bar" ref={searchRef}>{search}</div> : bar && createPortal(search, bar)}
         {errText && <div className="pp-note stop" role="alert"><Mark kind="stop" /><div><strong>{tx('Import impossible', 'Import failed')}</strong><p>{errText}</p></div></div>}
         {empty && <div className="pp-note" role="status"><Mark kind="warn" /><div><strong>{tx('Aucune ligne ni tôle reconnue', 'No line or plate recognised')}</strong><p>{tx('Vérifiez les attributs des objets, ou le format des noms dans les réglages.', 'Check the objects’ attributes, or the name format in the settings.')}</p></div></div>}
         <div className="v3-view pp-stage">
           <div className="scene" ref={mountRef} role="img" aria-label={view ? tx('Vue 3D : ', '3D view: ') + view.title + tx(' en surbrillance', ' highlighted') : tx('Vue 3D du modèle', '3D view of the model')} />
           {failed && <div className="scene-fail">{tx('La vue 3D n’est pas disponible sur cet appareil. La recherche et le panneau de sécurité restent utilisables.', '3D isn’t available on this device. Search and the safety panel still work.')}</div>}
+          {!compact && name}
           {!failed && (
             <div className="v3-tools">
               <button type="button" className="btn" onClick={() => { const v = viewer.current; if (!v) return; if (view) v.focusItems(view.items); else v.fitAll(); }}>{tx('Recentrer', 'Recentre')}</button>
@@ -300,10 +308,7 @@ export default function PipingView() {
         {compact && !view && model && <LinesPanel model={model} lang={lang} tx={tx} onSelect={panelProps.onSelect} />}
       </div>
 
-      {!compact && (
-        <aside className="pl-insp pane" aria-label={tx('Lignes et tôles', 'Lines and plates')}>
-          <div className="pane-b">{view ? <SelectionPanel {...panelProps} onClose={clearSel} /> : model ? <LinesPanel model={model} lang={lang} tx={tx} onSelect={panelProps.onSelect} /> : null}</div>
-        </aside>)}
+      {!compact && side && createPortal(<div className="pane-b">{view ? <SelectionPanel {...panelProps} onClose={clearSel} /> : model ? <LinesPanel model={model} lang={lang} tx={tx} onSelect={panelProps.onSelect} /> : null}</div>, side)}
 
       {compact && view && (
         <Sheet nonmodal detent detentHeight="40dvh" className="pp-sheet" icon={<SelPlate view={view} report={report} size="md" />} label={selTitle(view, lang)} title={<span className="zp-t">{selSub(view, lang, tx)}</span>}

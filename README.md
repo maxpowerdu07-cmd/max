@@ -2,9 +2,9 @@
 
 Coordination sécurité d'un navire en cale sèche (bêta) : zones de travaux par pont, permis, tests
 atmosphériques, fire watch, registre d'accès, et ce que coûtent les arrêts, la cale et le matériel.
-React 18 + three.js, en français (consignes aussi en anglais), anglais et bulgare. L'interface reprend
-les documents du chantier : plans sur papier à dessin, panneaux de sécurité ; palettes jour et nuit
-(`docs/design.md`).
+React 18 + three.js, en français (consignes aussi en anglais), anglais et bulgare. L'interface est celle
+d'un logiciel naval : le plan général du navire au centre, les lieux nommés par leur plaque gravée, les
+états par les panneaux de sécurité ; palettes nuit et jour (`docs/design.md`).
 
 Trois façons de l'utiliser :
 
@@ -33,16 +33,18 @@ npm run lint
 
 ## Écrans
 
-- **Aperçu** : profil du navire avec toutes les zones, points à traiter, échéances (tests gaz,
-  permis, fin de veille incendie, sortie de cale), journal, rapport journalier exportable.
-- **Plan** : pont par pont, ajout et déplacement des zones, fiche de zone (statut, accès, permis,
-  tests gaz, fire watch, EPI), vue 3D du navire, module Tuyauterie & Tôlerie 3D. Lecture d'un plan
-  général par l'IA.
-- **Travaux** : par état (bloqués, à régulariser, à préparer, prêts, terminés) ou par entreprise.
-- **Équipe** : fire watch (en poste, veille après travaux, à libérer), personnes à bord.
-- **Coûts** : main-d'œuvre exposée à un arrêt, actions qui font économiser, jours de cale et retard
-  projeté, heures pointées par entreprise (export CSV), matériel en location inactif, hypothèses de
-  tarifs modifiables.
+- **Aperçu** : profil du navire avec toutes les zones, points à traiter, validités (tests gaz, permis,
+  fire watch) sur l'horloge, personnes en zone, journal, rapport journalier exportable et imprimable.
+- **Plan** : le plan général, profil puis ponts, sur la même échelle de couples ; ajout et déplacement
+  des zones, fiche de zone (statut, accès, permis, tests gaz, fire watch, EPI), navire en 3D ouvert ou
+  fermé, module Tuyauterie & Tôlerie 3D. Lecture d'un plan général par l'IA.
+- **Travaux** : registre des permis, par état (bloqués, à régulariser, à préparer, prêts, terminés) ou
+  par entreprise.
+- **Équipe** : tableau des entrées (qui est où, depuis quand, et ce qui bloque l'accès des zones vides),
+  fire watch (en poste, veille après travaux, à libérer), coordination.
+- **Coûts** : calendrier de cale (temps passé, travaux réalisés, retard projeté, matériel en location),
+  main-d'œuvre exposée à un arrêt, actions qui font économiser, heures pointées par entreprise (export
+  CSV), hypothèses de tarifs modifiables.
 
 ## Code
 
@@ -55,7 +57,9 @@ npm run lint
 - `src/lib/desktop.js` : ce que l'app installée fait autrement (requêtes, enregistrement de fichiers).
   `src/lib/platform.js` : export de fichiers et lecture IA (via `window.claude` dans un artifact).
 - `src/App.jsx` : état, démarrage (démo ou serveur), actions. `src/views/*` : les écrans.
-  `src/components/*` : écrans de connexion, comptes, feuilles, menus, profil du navire, vue 3D.
+  `src/components/*` : écrans de connexion, comptes, feuilles, menus, ouverture ;
+  `src/components/drawing/` : le plan du navire (profil, ponts, zones, plaques) ;
+  `src/components/scene/` : le navire en 3D.
 - `server/` : le serveur du chantier, en Node.js sans dépendance (`node:sqlite`, `node:http`).
 - `src-tauri/` : l'app installée (Tauri 2). `.github/workflows/desktop.yml` : ses installateurs.
 - `src/styles.css` : palettes, typographie et composants partagés ; `src/styles/*.css` : une feuille par

@@ -1,6 +1,7 @@
 // The ship in 3D: the solid model of scene/ship3d.js, the plates of the active zones over it, and the tools that
 // cut her open, turn her and hide a hazard. A plate, or the zone itself, opens the zone. Loaded with its view.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { HAZARDS, HAZARD_KEYS, ISSUES, zoneTitle } from '../lib/model.js';
 import { pick, localeOf } from '../lib/i18n.js';
 import { usePalette } from '../lib/palette.js';
@@ -35,7 +36,8 @@ function openRooms(ship, lang, size) {
   return out;
 }
 
-export default function Vessel3D({ ship, a, lang, tx, selectedId, deckId, onSelect }) {
+/** `bar`: where the tools go on a wide screen (the bar of the plan, views/Plan.jsx); without it they lie over the view. */
+export default function Vessel3D({ ship, a, lang, tx, selectedId, deckId, onSelect, bar = null }) {
   const mount = useRef(null), over = useRef(null), viewer = useRef(null), marks = useRef(null), open = useRef(onSelect);
   open.current = onSelect;
   const compact = useIsCompact(), palette = usePalette();
@@ -64,7 +66,7 @@ export default function Vessel3D({ ship, a, lang, tx, selectedId, deckId, onSele
     if (import.meta.env.DEV) window.__ship3d = v;
     return () => { marks.current = null; viewer.current = null; v.dispose(); };
   }, []);
-  useEffect(() => { const v = viewer.current; if (v) v.room = compact ? { top: 104, bottom: 44 } : { top: 92, bottom: 48 }; }, [compact]);
+  useEffect(() => { const v = viewer.current; if (v) v.room = compact ? { top: 104, bottom: 44 } : { top: 48, bottom: 48 }; }, [compact]);
   // She is first seen from the side where something is wrong.
   useEffect(() => {
     const v = viewer.current; if (!v) return;
@@ -83,12 +85,15 @@ export default function Vessel3D({ ship, a, lang, tx, selectedId, deckId, onSele
     });
   });
 
+  const tools = (
+    <>
+      <Segmented value={closed ? 'out' : 'in'} onChange={(v) => setClosed(v === 'out')} label={tx('Coque', 'Hull')} options={[{ value: 'in', label: tx('Écorché', 'Cutaway') }, { value: 'out', label: tx('Extérieur', 'Outside') }]} />
+      <Segmented value={null} onChange={(v) => viewer.current && viewer.current.view(v, 420)} label={tx('Point de vue', 'Viewpoint')} options={[{ value: 'quarter', label: tx('Trois quarts', 'Three-quarter') }, { value: 'side', label: tx('Profil', 'Side') }, { value: 'top', label: tx('Dessus', 'Above') }, { value: 'below', label: tx('Dessous', 'Below') }]} />
+    </>);
+
   return (
     <div className="v3">
-      <div className="v3-tools">
-        <Segmented value={closed ? 'out' : 'in'} onChange={(v) => setClosed(v === 'out')} label={tx('Coque', 'Hull')} options={[{ value: 'in', label: tx('Écorché', 'Cutaway') }, { value: 'out', label: tx('Extérieur', 'Outside') }]} />
-        <Segmented value={null} onChange={(v) => viewer.current && viewer.current.view(v, 420)} label={tx('Point de vue', 'Viewpoint')} options={[{ value: 'quarter', label: tx('Trois quarts', 'Three-quarter') }, { value: 'side', label: tx('Profil', 'Side') }, { value: 'top', label: tx('Dessus', 'Above') }, { value: 'below', label: tx('Dessous', 'Below') }]} />
-      </div>
+      {bar ? createPortal(tools, bar) : <div className="v3-tools">{tools}</div>}
       <div className="v3-view">
         <div className="scene" ref={mount} role="img" aria-label={tx('Vue 3D de ', '3D view of ') + ship.name + ', ' + all.length + tx(' zones actives : ', ' active zones: ') + all.map(({ zone }) => zoneTitle(zone, lang)).join(', ')} />
         {failed && <div className="scene-fail">{tx('La vue 3D n’est pas disponible sur cet appareil. Le plan 2D reste complet.', '3D isn’t available on this device. The 2D plan has everything.')}</div>}

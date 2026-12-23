@@ -11,7 +11,7 @@
   color-scheme: dark;
   --bar: #1a1f27; --bar-2: #2a313c; --bar-line: #333b48; --bar-ink: #eef1f5; --bar-ink-2: #aab4c2;
   --frame: #20262f; --desk: #1e232c; --pane: #2e3540; --head: #394250; --hover: #3a4351; --press: #465060; --sel: #465162; --field: #21272f;
-  --rule: #1d232b; --edge: #727e92;
+  --rule: #1d232b; --edge: #727e92; --edge-2: #8390a5;
   --ink: #eef1f5; --ink-2: #bcc5d1; --ink-3: #a5afbe;
   --solid: #e9edf2; --on-solid: #171b22;
   --paper: #323a46; --pen: #dfe5ec; --pen-2: #8b97a8; --wl: #25d3e8;
@@ -27,16 +27,16 @@
   color-scheme: light;
   --bar: #262c37; --bar-2: #363e4b; --bar-line: #414a59; --bar-ink: #f4f6f8; --bar-ink-2: #b6bfcb;
   --frame: #aeb5bc; --desk: #959ca3; --pane: #f5f6f7; --head: #e2e6ea; --hover: #e8ebee; --press: #d6dbe0; --sel: #cfd7e0; --field: #ffffff;
-  --rule: #d2d7dc; --edge: #848e99;
+  --rule: #d2d7dc; --edge: #848e99; --edge-2: #79838e;
   --ink: #14181d; --ink-2: #454e58; --ink-3: #545e69;
   --solid: #262c37; --on-solid: #ffffff;
   --paper: #ffffff; --pen: #11151a; --pen-2: #7c858f; --wl: #0a9cc4;
   --stop: #c8102e; --on-stop: #ffffff; --stop-ink: #a80a24; --stop-soft: #f8dde0; --stop-flash: #f0304d;
   --warn: #f7b500; --on-warn: #14181d; --warn-ink: #7a5600; --warn-soft: #fbecc4;
   --go: #1f8a56; --on-go: #ffffff; --go-ink: #17683f;
-  --cursor: #c98f00; --focus: #0b5cad;
+  --cursor: #b07c00; --focus: #0b5cad;
   --plate: #efe9d9; --plate-ink: #0d0e10;
-  --hz-hot: #f04a1d; --hz-confined: #14aadf; --hz-height: #f7b500; --hz-blast: #616c77; --on-hz: #12161b; --on-blast: #ffffff; --tube: #c58a00;
+  --hz-hot: #f04a1d; --hz-confined: #0f9fd2; --hz-height: #f7b500; --hz-blast: #616c77; --on-hz: #12161b; --on-blast: #ffffff; --tube: #bd8400;
   --co-1: #c96a12; --co-2: #0f9384; --co-3: #5a5fd0; --co-4: #c2428a; --co-5: #6f8212; --co-6: #9450bb; --co-7: #8c5a2b; --co-8: #1779b4; --co-other: #6b757f;
 }
 
@@ -88,6 +88,9 @@ svg { flex: none; }
    The window is divided in panes that touch, one line between them; each has a head and scrolls alone. */
 .pane { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--pane); }
 .pane-h { position: relative; display: flex; align-items: center; gap: 8px; flex: none; min-height: 32px; padding: 3px 6px 3px var(--pad); background: var(--head); font-weight: 700; }
+/* Controls on a head, and captions on a selected row, keep their contrast. */
+.pane-h, .pl-bar, .pl-legend, .pp-bar, .v3-tools, .v3-keys { --edge: var(--edge-2); }
+.ln.on, button.ln:active, .pp-opt[aria-selected="true"], .role-pick label:has(input:checked) { --ink-3: var(--ink-2); }
 .pane-h h2, .pane-h h3 { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pane-h .n { font-weight: 400; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .pane-h .aside { margin-left: auto; padding-right: calc(var(--pad) - 6px); font-weight: 400; color: var(--ink-2); font-variant-numeric: tabular-nums; }

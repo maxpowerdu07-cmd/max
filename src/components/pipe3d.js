@@ -198,18 +198,18 @@ export class PipeViewer extends View3D {
     if (box.isEmpty()) return;
     this.frameBox(box, { animate, minRadius: close ? Math.max(0.9, this.diag * 0.012) : this.diag * 0.02 });
   }
-  frameBox(box, { animate = true, minRadius = 0.3, dir = null, margin = 1.12 } = {}) {
+  frameBox(box, { animate = true, minRadius = 0.3, dir = null } = {}) {
     if (!box || box.isEmpty()) return;
-    const s = box.getBoundingSphere(new THREE.Sphere()), r = Math.max(s.radius, minRadius);
-    const vfov = THREE.MathUtils.degToRad(this.camera.fov), hfov = 2 * Math.atan(Math.tan(vfov / 2) * this.camera.aspect);
-    const d = (r * margin) / Math.sin(Math.min(vfov, hfov) / 2);
     const v = dir ? dir.clone() : this.camera.position.clone().sub(this.controls.target);
     if (v.lengthSq() < 1e-9) v.copy(HOME);
     v.normalize();
-    // The buttons lie over the top of the view: what is framed sits a little lower.
-    const c = s.center.clone(), lift = Math.min(0.12, 30 / Math.max(this.h, 1)) * 2 * d * Math.tan(vfov / 2);
-    c.y += lift * Math.sqrt(Math.max(0, 1 - v.y * v.y));
-    this.flyTo(c.clone().addScaledVector(v, d), c, animate ? 680 : 0);
+    // A small piece is seen with what stands around it.
+    const s = box.getBoundingSphere(new THREE.Sphere()), b = s.radius < minRadius ? new THREE.Box3().setFromCenterAndSize(s.center, new THREE.Vector3(1, 1, 1).multiplyScalar(1.155 * minRadius)) : box;
+    const pts = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z));
+    // The buttons lie over the top of the view, and the ends of a line carry their letters.
+    const buttons = 10 + (parseFloat(cssVar('--ctl-h', '30px')) || 30);
+    const { pos, target } = this.fit(pts, v, { top: buttons + 30, bottom: 30, side: 34, near: minRadius, far: Math.max(60, this.diag * 6) });
+    this.flyTo(pos, target, animate ? 680 : 0);
   }
   fitAll(animate = true) { if (this.modelBox) this.frameBox(this.modelBox, { animate, dir: HOME }); }
 

@@ -25,6 +25,8 @@ export default function PlanView() {
   const [zoom, setZoom] = useState(1);
   const [viewId, setViewId] = useState(null);
   const [picked, setPicked] = useState(null);
+  const [bar, setBar] = useState(null);
+  const [side, setSide] = useState(null);
 
   const companies = useMemo(() => companyList(a.rows.map((r) => r.zone)), [a.rows]);
   const colorOf = useCallback((z) => (colorMode === 'company' ? companyColor(z.company, companies) : null), [colorMode, companies]);
@@ -108,8 +110,10 @@ export default function PlanView() {
     </div>);
 
   const wait = <div className="pl-wait" role="status">{tx('Chargement…', 'Loading…')}</div>;
-  const pipes = planMode === 'pipes' && <Suspense fallback={wait}><Piping /></Suspense>;
-  const three = planMode === '3d' && <Suspense fallback={wait}><Vessel3D ship={ship} a={a} lang={lang} tx={tx} selectedId={zoneId} deckId={curDeck.id} onSelect={focusZone} /></Suspense>;
+  // On a wide screen the 3D ship and the piping module put their tools in the bar, beside the switch between the
+  // views, which stays in place and keeps the keyboard focus; piping puts its panel in the inspector.
+  const pipes = planMode === 'pipes' && <Suspense fallback={wait}><Piping bar={bar} side={side} /></Suspense>;
+  const three = planMode === '3d' && <Suspense fallback={wait}><Vessel3D ship={ship} a={a} lang={lang} tx={tx} selectedId={zoneId} deckId={curDeck.id} onSelect={focusZone} bar={bar} /></Suspense>;
 
   if (compact) {
     const i = decks.findIndex((d) => d.id === deck.id);
@@ -145,16 +149,15 @@ export default function PlanView() {
       <div className="pl-main">
         <div className="pl-bar">
           {modes}
-          {planMode === '2d' && deckButton}
-          {tools}
-          <span className="grow" />
-          {planMode === '2d' && (<>
+          {planMode !== '2d' ? <div className="pl-slot" ref={setBar} /> : <>
+            {deckButton}{tools}
+            <span className="grow" />
             <div className="pl-zoom" role="group" aria-label={tx('Échelle', 'Scale')}>
               <button type="button" className="icon-btn" disabled={z <= 0} onClick={() => setZoom(ZOOMS[z - 1])} aria-label={tx('Réduire', 'Zoom out')}><Minus size={16} aria-hidden="true" /></button>
               <button type="button" className="icon-btn" disabled={z >= ZOOMS.length - 1} onClick={() => setZoom(ZOOMS[z + 1])} aria-label={tx('Agrandir', 'Zoom in')}><Plus size={16} aria-hidden="true" /></button>
               <button type="button" className="icon-btn" disabled={z === 0} onClick={() => setZoom(1)} aria-label={tx('Toute la largeur', 'Fit the width')}><Maximize2 size={15} aria-hidden="true" /></button>
             </div>
-          </>)}
+          </>}
         </div>
         {planMode === '2d' && (<>
           {hint}
@@ -163,10 +166,11 @@ export default function PlanView() {
         </>)}
         {three}{pipes}
       </div>
-      {planMode !== 'pipes' && (
-        <aside className="pl-insp pane" aria-label={tx('Zones de travaux', 'Work zones')}>
+      {planMode === 'pipes'
+        ? <aside key="pipes" className="pl-insp pane" ref={setSide} aria-label={tx('Lignes et tôles', 'Lines and plates')} />
+        : <aside key="zones" className="pl-insp pane" aria-label={tx('Zones de travaux', 'Work zones')}>
           {selF ? <div className="pane-b"><ZonePanel key={selF.zone.id} zone={selF.zone} deck={selF.deck} onClose={() => setZoneId(null)} /></div> : register}
-        </aside>)}
+        </aside>}
       {menu}
     </div>);
 }

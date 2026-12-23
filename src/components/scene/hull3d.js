@@ -82,7 +82,7 @@ const onSide = (pts, z, s) => pts.map(([x, h]) => [x, s * h, z]);
 
 // ---------- the ROV vessel ----------
 // S gathers the flat parts, `ink` the lines on the plating, which the cut takes away with it.
-export function rovHull({ xc, S, ink, finish, pen }) {
+export function rovHull({ xc, S, ink, finish }) {
   const group = new THREE.Group(), pool = [[MOON_POOL.x0, -MOON_POOL.y], [MOON_POOL.x1, -MOON_POOL.y], [MOON_POOL.x1, MOON_POOL.y], [MOON_POOL.x0, MOON_POOL.y]];
   // Flat of bottom, with the moon pool through it; the raised stern and the transom between the two halves.
   S.extrude('anti', bothSides(LOW[0][1]), 'z', 0, 0.001, { holes: [pool], pen: null });
@@ -127,7 +127,7 @@ export function rovHull({ xc, S, ink, finish, pen }) {
     for (let x = xa; x <= xb + 0.01; x += (xb - xa) / 60) if (rovBreadth(x, zc) > 0.02) low.push([x, s * rovBreadth(x, zc), zc]);
     edge[s] = [zs(9.1, zc).map((z) => [xa, s * rovBreadth(xa, z), z]).filter((p) => Math.abs(p[1]) > 0.02), low, zs(zc, 15.1).map((z) => [xb, s * rovBreadth(xb, z), z])];
   });
-  return { group, edge, breadth: rovBreadth, ink: pen };
+  return { group, edge, breadth: rovBreadth };
 }
 
 // ---------- any other vessel ----------
