@@ -143,11 +143,16 @@ export const DeckNames = memo(function DeckNames({ deck, st, lang, names, cover,
   const plates = taken ? taken.split(';').map((t) => { const [x, y, w, h] = t.split(' ').map(Number); return { x, y, w, h }; }) : [];
   const meets = (q, x, y, hw, hh) => x + hw > q.x - 2 && x - hw < q.x + q.w + 2 && y + hh > q.y - 2 && y - hh < q.y + q.h + 2;
   const put = (key, f, cx, cy) => {
-    const lh = f.size * LEAD, y0 = cy - ((f.lines.length - 1) * lh) / 2;
+    const lh = f.size * LEAD, y0 = cy - ((f.lines.length - 1) * lh) / 2, turn = f.v ? `rotate(-90 ${cx.toFixed(1)} ${cy.toFixed(1)})` : undefined;
+    // Paper behind the words: a line of the drawing seen between two of them would read as a hyphen.
+    const gaps = f.lines.map((l, i) => { const w = textW(l, f.size) - 2; return l.includes(' ') ? `M${(cx - w / 2).toFixed(1)} ${(y0 + i * lh).toFixed(1)}h${w.toFixed(1)}` : ''; }).join('');
     out.push(
-      <text key={key} x={cx.toFixed(1)} y={y0.toFixed(1)} fontSize={f.size} strokeWidth={f.size * 0.34} transform={f.v ? `rotate(-90 ${cx.toFixed(1)} ${cy.toFixed(1)})` : undefined}>
-        {f.lines.map((l, i) => <tspan key={i} x={cx.toFixed(1)} dy={i ? lh : 0}>{l}</tspan>)}
-      </text>);
+      <g key={key} transform={turn}>
+        {gaps && <path className="sh-mask" d={gaps} strokeWidth={f.size * 0.88} />}
+        <text x={cx.toFixed(1)} y={y0.toFixed(1)} fontSize={f.size} strokeWidth={f.size * 0.4}>
+          {f.lines.map((l, i) => <tspan key={i} x={cx.toFixed(1)} dy={i ? lh : 0}>{l}</tspan>)}
+        </text>
+      </g>);
   };
   names.forEach(({ i, f, x, y, hw, hh, b }) => {
     const at = [[x, y], [b.x + hw + 4, y], [b.x + b.w - hw - 4, y], [x, b.y + hh + 4], [x, b.y + b.h - hh - 4]].find((c) => !plates.some((q) => meets(q, c[0], c[1], hw, hh)));

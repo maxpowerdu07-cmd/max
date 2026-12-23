@@ -4,7 +4,7 @@
 .sh-line { fill: none; stroke: var(--pen); }
 .sh-soft { stroke: var(--pen-2); }
 .sh-wl { fill: none; stroke: var(--wl); }
-.sh-glass { fill: none; stroke: var(--paper); }
+.sh-glass, .sh-mask { fill: none; stroke: var(--paper); }
 .sh-ink { fill: var(--pen); }
 .sh-paper { fill: var(--paper); }
 .sh-block { fill: var(--paper); stroke: var(--pen); }
