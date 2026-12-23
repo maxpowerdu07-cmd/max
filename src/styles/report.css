@@ -51,9 +51,9 @@
 @media print {
   body { padding: 0 !important; background: #fff !important; }
   .paper { max-width: none; margin: 0; padding: 0; line-height: 1.3; zoom: .9; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .paper h3 { margin-top: 15px; padding-bottom: 4px; break-after: avoid; }
-  .rp-draw { margin-top: 10px; } .rp-draw .prof { width: 718px; margin: 0 auto; } .rp-keys { margin-bottom: 8px; } .rp-figs { padding: 7px 0; }
+  .paper h3 { margin-top: 13px; padding-bottom: 4px; break-after: avoid; }
+  .rp-draw { margin-top: 10px; } .rp-draw .prof { width: 718px; margin: 0 auto; } .rp-keys { margin-bottom: 7px; } .rp-figs { padding: 5px 0; }
   .rp-list li, .rp-kv > div, .rp-log li { padding: 3.5px 0; }
-  .rp-sign { margin-top: 26px; } .paper .note { margin-top: 10px; }
+  .rp-sign { margin-top: 24px; } .paper .note { margin-top: 9px; break-before: avoid; }
   .rp-list li, .rp-kv > div, .rp-log li, .rp-draw, .rp-sign { break-inside: avoid; }
 }
