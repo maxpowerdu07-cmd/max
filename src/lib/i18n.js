@@ -297,7 +297,9 @@ Object.assign(BG, {
   'Les 30 premières lignes. Les autres se trouvent par la recherche.': 'Първите 30 тръбопровода. Останалите се намират чрез търсенето.',
 });
 
-export function pick(lang, fr, en) { if (lang === 'en') return en; if (lang === 'bg') return BG[fr] || en; return fr; }
+// French has a space inside « » and before : ; ? !, where a line must not break.
+const bind = (s) => (typeof s === 'string' ? s.replace(/ ([:;?!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0') : s);
+export function pick(lang, fr, en) { if (lang === 'en') return en; if (lang === 'bg') return BG[fr] || en; return bind(fr); }
 export const mkTx = (lang) => (fr, en) => pick(lang, fr, en);
 export const localeOf = (lang) => (lang === 'en' ? 'en-GB' : lang === 'bg' ? 'bg-BG' : 'fr-FR');
 

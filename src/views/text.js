@@ -3,7 +3,7 @@ import { ISSUES, zoneTitle } from '../lib/model.js';
 import { fmtSpan, fmtTime, pick } from '../lib/i18n.js';
 import { plateOf } from '../lib/plate.js';
 
-export const colon = (lang) => (lang === 'bi' ? ' : ' : ': ');
+export const colon = (lang) => (lang === 'bi' ? '\u00a0: ' : ': ');
 export const alertLabel = (al, lang) => pick(lang, ISSUES[al.code].fr, ISSUES[al.code].en);
 // What is behind an alert, in a few words after its name: the other zone of a conflict, the time of the last
 // test, who is inside. The plate beside it already says where.
