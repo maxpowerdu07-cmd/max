@@ -65,7 +65,6 @@ export function ReportSheet({ onClose }) {
   const C = ship.costs, m = (v) => fmtMoney(v, lang, C.currency);
   const date = capFirst(fmtDate(a.now, lang, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
   const logs = (ship.log || []).filter((l) => l.ts >= sod(a.now)).slice().reverse();
-  const fwActive = a.fw.filter((x) => x.state === 'active' || x.state === 'cooldown').length;
   const idle = a.rentals.filter((r) => r.idle).reduce((s, r) => s + r.rental.dayRate, 0);
   const S = a.schedule, none = tx('Non renseigné', 'Not set');
 
@@ -83,7 +82,7 @@ export function ReportSheet({ onClose }) {
 
   const figs = [
     [a.counts.progress, tx('travaux en cours', 'works in progress')], [a.occupants.length, tx('personnes en zone', 'people in zones')], [a.checksToday, tx('contrôles gaz du jour', 'gas checks today')],
-    [fwActive + ' / ' + ship.crew.fireWatch.length, tx('fire watch en poste', 'fire watch posted')], [fmtHours(a.timesheet.totalMs, lang), tx('heures pointées', 'hours booked')],
+    [a.fwPosted + ' / ' + ship.crew.fireWatch.length, tx('fire watch postés', 'fire watch posted')], [fmtHours(a.timesheet.totalMs, lang), tx('pointées', 'booked')],
   ];
   const W = wide || !compact ? PAGE_W : size.w;
   return (

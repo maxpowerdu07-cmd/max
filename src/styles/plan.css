@@ -17,6 +17,7 @@
 
 @media (min-width: 900px) {
   .pl { display: grid; height: 100%; gap: 1px; background: var(--rule); grid-template-columns: minmax(0, 1fr) clamp(340px, 26vw, 400px); }
+  .pl.mpipes { grid-template-columns: minmax(0, 1fr); }
   .pl-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--pane); }
   .pl-bar { min-height: 44px; padding: 6px 10px; background: var(--head); }
   .pl-legend { display: flex; align-items: center; gap: 8px 16px; flex: none; min-height: 38px; padding: 5px 10px 5px var(--pad); background: var(--head); } .pl-legend .legend { flex: 1; } .pl-legend .seg { flex: none; }

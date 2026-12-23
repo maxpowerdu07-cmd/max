@@ -5,19 +5,20 @@
 import React, { useId, useMemo, useRef, useState } from 'react';
 import { useApp } from '../../lib/ctx.js';
 import { HAZARDS, ISSUES, zoneTitle } from '../../lib/model.js';
-import { pick } from '../../lib/i18n.js';
+import { localeOf, pick } from '../../lib/i18n.js';
 import { PLATE_H, plateOf, plateTone, plateWidth } from '../../lib/plate.js';
 import { zoneMetres } from '../../lib/geo.js';
 import { ZonePlate } from '../ui.jsx';
 import { deckOf, frameOf, insideShell } from './frame.js';
 import { beside, between } from './layout.js';
-import { DeckBody, DeckLines, DeckNames, HazardArea, ScaffoldPlan } from './Ship.jsx';
+import { DeckBody, DeckLines, DeckNames, HazardArea, ScaffoldPlan, layNames } from './Ship.jsx';
 import { deckStage, moveZone, sizeZone, stageOf } from './stage.js';
 
 const CORNERS = ['nw', 'ne', 'sw', 'se'];
 
-// Where each plate goes: on its zone when it fits, along it when the zone is narrow, else beside it.
-function layPlates(list, W, H, sizes) {
+// Where each plate goes: on its zone when it fits, along it when the zone is narrow, else beside it, off the
+// names of the rooms where it can.
+function layPlates(list, W, H, sizes, names) {
   const px = (q) => ({ x: q.l, y: q.t, w: q.w, h: q.h }), full = list.map(({ b }) => px(b)), boxes = list.map(({ v }) => px(v)), out = [];
   list.forEach((it, i) => {
     const b = boxes[i], text = it.plate, opt = { tone: plateTone(it.zi), count: it.zi ? it.zi.occupants.length : 0 };
@@ -25,14 +26,19 @@ function layPlates(list, W, H, sizes) {
     for (const size of sizes) {
       const w = plateWidth(text, size, opt), h = size * PLATE_H;
       if (b.w >= w + 8 && b.h >= h * 0.62) { out[i] = { size, w, h, x: cx - w / 2, y: cy - h / 2 }; return; }
-      if (b.h >= w + 8 && b.w >= h * 0.62) { out[i] = { size, w, h, x: cx - h / 2, y: cy - w / 2, v: true }; return; }
+      if (b.h >= w + 8 && b.w >= h * 0.62) {
+        // Along a narrow zone: its middle, or the end that no other zone shares.
+        const free = (y) => boxes.every((q, k) => k === i || cx + h / 2 < q.x - 6 || cx - h / 2 > q.x + q.w + 6 || y + w < q.y - 6 || y > q.y + q.h + 6);
+        const y = [cy - w / 2, b.y + b.h - w - 4, b.y + 4].find(free);
+        if (y !== undefined) { out[i] = { size, w, h, x: cx - h / 2, y, v: true }; return; }
+      }
     }
   });
   const taken = full.concat(out.filter(Boolean).map((p) => (p.v ? { x: p.x, y: p.y, w: p.h, h: p.w } : p)));
   list.forEach((it, i) => {
     if (out[i]) return;
     const size = sizes[0], w = plateWidth(it.plate, size, { tone: plateTone(it.zi), count: it.zi ? it.zi.occupants.length : 0 }), h = size * PLATE_H;
-    const p = beside(full[i], w, h, W, H, taken.filter((q) => q !== full[i]), boxes[i]);
+    const p = beside(full[i], w, h, W, H, taken.filter((q) => q !== full[i]), boxes[i], names);
     out[i] = { size, w, h, ...p }; taken.push({ x: p.x, y: p.y, w, h });
   });
   return out;
@@ -52,17 +58,24 @@ export default function DeckStage({ deck, o, W, H, s, ox, oy, tool, onPlaced, co
     if (!img) { const f = insideShell(d, zoneMetres(fr.m, p)), [xa, ya] = st.xy(f.x0, f.y0), [xb, yb] = st.xy(f.x1, f.y1); v = { l: Math.min(xa, xb), t: Math.min(ya, yb), w: Math.abs(xb - xa), h: Math.abs(yb - ya) }; }
     return { z, p, zi: a.info.get(z.id), b, v, plate: plateOf(z, deck), color: colorOf(z) };
   });
-  const plates = layPlates(list, W, H, o === 'v' ? [12, 11] : [13, 11.5, 10.5]);
   const cover = useMemo(() => deck.zones.filter((z) => z.status !== 'done').map((z) => st.box(z)), [deck.zones, st]);
-  // A zone is cut by the shell, except the scaffolding and other work standing outside it.
-  const cut = (f) => !d.exterior || Math.max(-f.y0, f.y1) <= d.hb + 0.1;
+  const names = useMemo(() => (img ? [] : layNames(d, st, lang, cover)), [img, d, st, lang, cover]);
+  const plates = layPlates(list, W, H, o === 'v' ? [12, 11] : [13, 11.5, 10.5], names.map((n) => ({ x: n.x - n.hw, y: n.y - n.hh, w: 2 * n.hw, h: 2 * n.hh })));
+  // The plates as text: the names are laid out again only when a plate has moved.
+  const taken = plates.map((p) => [p.x, p.y, p.v ? p.h : p.w, p.v ? p.w : p.h].map(Math.round).join(' ')).join(';');
   // Two works that must not run side by side: the distance between them, dimensioned in crimson.
   const clashes = a.conflicts.filter((c) => c.deck.id === deck.id).map((c) => {
     const p = list.find((l) => l.z.id === c.z1.id), q = list.find((l) => l.z.id === c.z2.id); if (!p || !q) return null;
     const [f, t] = between(p.b, q.b), gap = img ? null : Math.hypot(t[0] - f[0], t[1] - f[1]) / s;
-    return { id: c.z1.id + c.z2.id, f, t, text: tx('Conflit', 'Conflict') + (gap ? ' ' + gap.toLocaleString(lang === 'en' ? 'en-GB' : 'fr-FR', { maximumFractionDigits: 1 }) + ' m' : '') };
+    const text = tx('Conflit', 'Conflict') + (gap ? ' ' + gap.toLocaleString(localeOf(lang), { maximumFractionDigits: 1 }) + ' m' : '');
+    // The dimension stands on its line, or just beside it when a plate is there.
+    const hw = text.length * 3.1 + 7, x = (f[0] + t[0]) / 2, y = (f[1] + t[1]) / 2, off = [[0, 0], [hw, 0], [0, 15], [0, -15], [-hw, 0], [hw, 15], [hw, -15]];
+    const at = off.find(([dx, dy]) => !plates.some((p) => { const [w, h] = p.v ? [p.h, p.w] : [p.w, p.h]; return x + dx + hw > p.x && x + dx - hw < p.x + w && y + dy + 9 > p.y && y + dy - 9 < p.y + h; })) || off[0];
+    return { id: c.z1.id + c.z2.id, f, t, x: x + at[0], y: y + at[1], text };
   }).filter(Boolean);
 
+  // A zone is cut by the shell, except the scaffolding and other work standing outside it.
+  const cut = (f) => !d.exterior || Math.max(-f.y0, f.y1) <= d.hb + 0.1;
   function onStage(e) {
     if (moved.current) { moved.current = false; return; }
     if (!tool || !can('zone.add')) { setDeckId(deck.id); return; }
@@ -119,12 +132,12 @@ export default function DeckStage({ deck, o, W, H, s, ox, oy, tool, onPlaced, co
             {fills}
             <DeckLines art={d.art} s={s} />
           </g>
-          <DeckNames deck={d} st={st} lang={lang} cover={cover} />
+          <DeckNames deck={d} st={st} lang={lang} names={names} cover={cover} taken={taken} />
         </>)}
         {clashes.map((c) => <path key={c.id} className="sh-clash" d={`M${c.f.map((v) => v.toFixed(1)).join(' ')}L${c.t.map((v) => v.toFixed(1)).join(' ')}`} />)}
         {plates.map((p, i) => (p.to ? <React.Fragment key={list[i].z.id}><path className="sh-leader" d={`M${p.from[0].toFixed(1)} ${p.from[1].toFixed(1)}L${p.to[0].toFixed(1)} ${p.to[1].toFixed(1)}`} /><circle className="sh-dot" cx={p.to[0]} cy={p.to[1]} r="2.6" /></React.Fragment> : null))}
       </svg>
-      {clashes.map((c) => <span key={c.id} className="clash" style={{ left: (c.f[0] + c.t[0]) / 2, top: (c.f[1] + c.t[1]) / 2 }} aria-hidden="true">{c.text}</span>)}
+      {clashes.map((c) => <span key={c.id} className="clash" style={{ left: c.x, top: c.y }} aria-hidden="true">{c.text}</span>)}
       {list.map(({ z, zi, b, plate }, i) => {
         const sel = zoneId === z.id, q = plates[i], is = zi && zi.issues.length ? ISSUES[zi.issues[0].code] : null, editable = can('zone.update', z);
         const label = plate + ', ' + zoneTitle(z, lang) + ', ' + pick(lang, HAZARDS[z.type].label.fr, HAZARDS[z.type].label.en) + (z.company ? ', ' + z.company : '') + (is ? ', ' + pick(lang, is.fr, is.en) : '');

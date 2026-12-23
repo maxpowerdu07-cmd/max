@@ -12,7 +12,7 @@ import { FLOOR, deckOf, decksDown, frameOf, profilePlace } from './frame.js';
 import { useBox } from './kit.jsx';
 import { FrameScale, Profile, SideScale } from './Ship.jsx';
 
-const SIDE = 128, PAD = 14, RULER = 26, SKY = 14, ROOM = 24; // ROOM: clear height above and below a deck
+const SIDE = 128, PAD = 14, RULER = 26, SKY = 14, ROOM = 30; // ROOM: clear height above and below a deck
 
 // The level of a deck above the base line, as on the drawing: +9,10 m.
 export const levelText = (d, lang) => (d.z0 == null || d.exterior ? '' : (d.z0 > 0 ? '+' : '') + d.z0.toLocaleString(localeOf(lang), { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' m');

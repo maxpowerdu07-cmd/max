@@ -69,7 +69,7 @@ export default function ProfileSheet({ ship, a, lang, W, H, compact, onOpen, bar
           ? <button key={zone.id} type="button" className="plate-btn" style={at} aria-label={label} title={label} onClick={() => onOpen(zone.id)}>{plate}</button>
           : <span key={zone.id} className="plate-btn still" style={at}>{plate}</span>;
       })}
-      {!bare && !compact && <span className="draw-name prof-name">PROFILE</span>}
+      {!bare && !compact && <span className="draw-name prof-name">{pick(lang, 'Profil', 'Profile')}</span>}
       {!bare && !compact && <HazardKeys lang={lang} className="prof-key legend" />}
     </div>);
 }

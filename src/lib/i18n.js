@@ -381,5 +381,5 @@ Object.assign(BG, {
   'Sur le plan : glisser la zone pour la déplacer, un coin pour la redimensionner.': 'На плана: плъзнете зоната, за да я преместите, или ъгъл, за да я преоразмерите.', 'avec ': 'с ',
   ' à l’intérieur': ' вътре', 'dernier test à ': 'последен тест в ', ', à refaire avant toute entrée': ', повторете преди всяко влизане',
   'aucune entrée avant le premier test': 'без влизане преди първия тест', 'Conflit avec ': 'Конфликт с ', 'Évacuer : ': 'Изведете: ',
-  'libre': 'свободен', 'libres': 'свободни', 'prête': 'готова', 'prêtes': 'готови', 'terminé sur ': 'приключена от ', 'terminés sur ': 'приключени от ', 'Fire watch': 'Пожарен наблюдател', 'Fire watch ': 'Наблюдател ', 'min': 'мин', 'posté': 'поставен',
+  'libre': 'свободен', 'libres': 'свободни', 'prête': 'готова', 'prêtes': 'готови', 'terminé sur ': 'приключена от ', 'terminés sur ': 'приключени от ', 'Fire watch': 'Пожарен наблюдател', 'Fire watch ': 'Наблюдател ', 'min': 'мин', 'posté': 'поставен', 'pointées': 'отчетени', 'fire watch postés': 'поставени наблюдатели',
 });

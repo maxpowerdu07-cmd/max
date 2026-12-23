@@ -116,38 +116,55 @@ export const DeckLines = memo(function DeckLines({ art, s }) {
 // it or stay out; a name on an open deck stands clear of the gear and of the centreline. `cover` holds the
 // boxes (px) of the work zones, whose plates already name the place.
 const LETTERED = new Set(['room', 'cabin', 'tank', 'void', 'trunk', 'mach', 'equip', 'open']);
-export const DeckNames = memo(function DeckNames({ deck, st, lang, cover }) {
-  const px = (b) => { const [xa, ya] = st.xy(b.x0, b.y0), [xb, yb] = st.xy(b.x1, b.y1); return { x: Math.min(xa, xb), y: Math.min(ya, yb), w: Math.abs(xb - xa), h: Math.abs(yb - ya) }; };
-  const sizes = st.s >= 26 ? [14, 13, 12, 11, 10] : st.s >= 15 ? [12.5, 11.5, 10.5, 9.5] : [11, 10, 9];
-  const H = st.o === 'h', out = [], solid = [], open = [];
-  const hidden = (r) => cover.some((c) => r.x + r.w / 2 > c.l && r.x + r.w / 2 < c.l + c.w && r.y + r.h / 2 > c.t && r.y + r.h / 2 < c.t + c.h);
+const boxOf = (st, b) => { const [xa, ya] = st.xy(b.x0, b.y0), [xb, yb] = st.xy(b.x1, b.y1); return { x: Math.min(xa, xb), y: Math.min(ya, yb), w: Math.abs(xb - xa), h: Math.abs(yb - ya) }; };
+const lettering = (st) => (st.s >= 26 ? [14, 13, 12, 11, 10] : st.s >= 15 ? [12.5, 11.5, 10.5, 9.5] : [11, 10, 9]);
+const namesOf = (r, lang) => [pick(lang, r.fr, r.en), r.sn].filter(Boolean).map((n) => caps(n, lang));
+const LEAD = 1.1; // line spacing of a name on two lines
+
+// The names of the closed rooms, each in the middle of its room: [{ i, f, x, y, hw, hh, b }] in pixels, with
+// half its width and height. A name whose room a work zone covers (`cover`) is left out.
+export function layNames(deck, st, lang, cover) {
+  const sizes = lettering(st), out = [];
+  deck.rooms.forEach((r, i) => {
+    if (r.k === 'open' || !LETTERED.has(r.k)) return;
+    const b = boxOf(st, r.box), x = b.x + b.w / 2, y = b.y + b.h / 2;
+    if (cover.some((c) => x > c.l && x < c.l + c.w && y > c.t && y < c.t + c.h)) return;
+    const f = fitText(namesOf(r, lang), b.w, b.h, sizes); if (!f) return;
+    const along = Math.max(...f.lines.map((l) => textW(l, f.size))) / 2, over = (f.lines.length * f.size * LEAD) / 2;
+    out.push({ i, f, x, y, hw: f.v ? over : along, hh: f.v ? along : over, b });
+  });
+  return out;
+}
+
+// The names on a deck. A name under a plate (`taken`: "x y w h;…" in pixels) moves aside in its room, or is
+// left out rather than cut. The open decks are lettered last, on whatever room is left along the centreline.
+export const DeckNames = memo(function DeckNames({ deck, st, lang, names, cover, taken }) {
+  const H = st.o === 'h', sizes = lettering(st), out = [];
+  const plates = taken ? taken.split(';').map((t) => { const [x, y, w, h] = t.split(' ').map(Number); return { x, y, w, h }; }) : [];
+  const meets = (q, x, y, hw, hh) => x + hw > q.x - 2 && x - hw < q.x + q.w + 2 && y + hh > q.y - 2 && y - hh < q.y + q.h + 2;
   const put = (key, f, cx, cy) => {
-    const lh = f.size * 1.1, y0 = cy - ((f.lines.length - 1) * lh) / 2;
+    const lh = f.size * LEAD, y0 = cy - ((f.lines.length - 1) * lh) / 2;
     out.push(
       <text key={key} x={cx.toFixed(1)} y={y0.toFixed(1)} fontSize={f.size} strokeWidth={f.size * 0.34} transform={f.v ? `rotate(-90 ${cx.toFixed(1)} ${cy.toFixed(1)})` : undefined}>
         {f.lines.map((l, i) => <tspan key={i} x={cx.toFixed(1)} dy={i ? lh : 0}>{l}</tspan>)}
       </text>);
   };
-  const names = (r) => [pick(lang, r.fr, r.en), r.sn].filter(Boolean).map((n) => caps(n, lang));
-  deck.rooms.forEach((r, i) => {
-    const b = px(r.box);
-    if (r.k === 'open') { open.push([i, r, b]); return; }
-    solid.push(b);
-    if (!LETTERED.has(r.k) || hidden(b)) return;
-    const f = fitText(names(r), b.w, b.h, sizes); if (f) put(i, f, b.x + b.w / 2, b.y + b.h / 2);
+  names.forEach(({ i, f, x, y, hw, hh, b }) => {
+    const at = [[x, y], [b.x + hw + 4, y], [b.x + b.w - hw - 4, y], [x, b.y + hh + 4], [x, b.y + b.h - hh - 4]].find((c) => !plates.some((q) => meets(q, c[0], c[1], hw, hh)));
+    if (at) put(i, f, at[0], at[1]);
   });
-  open.forEach(([i, r, b]) => {
-    const f = fitText(names(r), b.w, b.h, sizes); if (!f || f.v) return;
-    const tw = Math.max(...f.lines.map((l) => textW(l, f.size))) + 6, th = f.lines.length * f.size * 1.1 + 4, cl = H ? st.oy : st.ox;
+  const full = deck.rooms.filter((r) => r.k !== 'open').map((r) => boxOf(st, r.box)).concat(cover.map((c) => ({ x: c.l, y: c.t, w: c.w, h: c.h })), plates);
+  deck.rooms.forEach((r, i) => {
+    if (r.k !== 'open') return;
+    const b = boxOf(st, r.box), f = fitText(namesOf(r, lang), b.w, b.h, sizes); if (!f || f.v) return;
+    const tw = Math.max(...f.lines.map((l) => textW(l, f.size))) + 6, th = f.lines.length * f.size * LEAD + 4, cl = H ? st.oy : st.ox;
     const ha = (H ? tw : th) / 2, hc = (H ? th : tw) / 2, [a0, a1, c0, c1] = H ? [b.x, b.x + b.w, b.y, b.y + b.h] : [b.y, b.y + b.h, b.x, b.x + b.w], span = c1 - c0;
-    const boxes = solid.concat(cover.map((c) => ({ x: c.l, y: c.t, w: c.w, h: c.h })));
-    const hits = (ca, cc) => { const [x, y, bw, bh] = H ? [ca, cc, ha, hc] : [cc, ca, hc, ha]; return boxes.some((q) => x + bw > q.x - 2 && x - bw < q.x + q.w + 2 && y + bh > q.y - 2 && y - bh < q.y + q.h + 2); };
     const across = [hc + 5, span / 4, span / 2 - hc - 4].flatMap((o) => [cl - o, cl + o]).concat(cl), steps = [0];
     for (let q = 6; q <= (a1 - a0) / 2; q += 6) steps.push(q, -q);
     for (const cc of across) for (const q of steps) {
-      const ca = (a0 + a1) / 2 + q;
-      if (cc - hc < c0 || cc + hc > c1 || ca - ha < a0 || ca + ha > a1 || hits(ca, cc)) continue;
-      put(i, f, H ? ca : cc, H ? cc : ca); return;
+      const ca = (a0 + a1) / 2 + q, x = H ? ca : cc, y = H ? cc : ca;
+      if (cc - hc < c0 || cc + hc > c1 || ca - ha < a0 || ca + ha > a1 || full.some((o) => meets(o, x, y, H ? ha : hc, H ? hc : ha))) continue;
+      put(i, f, x, y); return;
     }
   });
   return <g className="sh-names" textAnchor="middle" dominantBaseline="central">{out}</g>;

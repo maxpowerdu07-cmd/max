@@ -5,7 +5,7 @@ import { useApp } from '../lib/ctx.js';
 import { zoneTitle } from '../lib/model.js';
 import { fmtDate, fmtMoney, fmtTime, pick } from '../lib/i18n.js';
 import { plateOf } from '../lib/plate.js';
-import ProfileSheet from '../components/drawing/ProfileSheet.jsx';
+import ProfileSheet, { HazardKeys } from '../components/drawing/ProfileSheet.jsx';
 import { useBox } from '../components/drawing/kit.jsx';
 import Validity from '../components/Validity.jsx';
 import { Mark, Pane, Plate, ZonePlate, useIsCompact } from '../components/ui.jsx';
@@ -80,6 +80,7 @@ export default function Overview() {
     <div className="ov">
       <section className="ov-ship" ref={ref} aria-label={tx('Profil du navire', 'Ship profile')}>
         {box.w > 0 && <ProfileSheet ship={ship} a={a} lang={lang} W={box.w} H={compact ? 0 : box.h} compact={compact} onOpen={openZone} />}
+        {compact && <HazardKeys lang={lang} className="ov-keys legend" />}
         {tally.length > 0 && <ul className="ov-tally">{tally.map(([k, c, w]) => <li key={k}><Mark kind={k} /><b>{c}</b> {w}</li>)}</ul>}
       </section>
       <Pane id="ov-valid" className="ov-valid" title={tx('Validités', 'Validity')}><Validity a={a} lang={lang} compact={compact} onOpen={openZone} /></Pane>
