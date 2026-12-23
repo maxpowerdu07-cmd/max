@@ -1,9 +1,10 @@
 // Everything about one work zone, set out as its permit is: the plate of the place, the state of the work and
 // what stops it, the three papers it needs, the access register, the work itself, protective equipment, and
 // its place on the plan. In the inspector of a wide screen, or in a sheet on a phone.
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { useApp } from '../lib/ctx.js';
+import { useKept } from '../lib/hot.js';
 import { entryGate } from '../lib/actions.js';
 import { HAZARDS, STATUS, STATUS_KEYS, mergedChecks, zoneTitle } from '../lib/model.js';
 import { fmtClock, fmtSince, fmtSpan, fmtTime, fromLocalInput, localeOf, pick, toLocalInput } from '../lib/i18n.js';
@@ -19,9 +20,8 @@ export default function ZonePanel({ zone, deck, inSheet, onClose }) {
   const { a, lang, tx, canEdit, can, actions, ship, pending, go } = useApp();
   const zi = a.info.get(zone.id);
   const h = HAZARDS[zone.type];
-  const [name, setName] = useState('');
+  const [name, setName] = useKept('entry:' + zone.id, '');
   const [refused, setRefused] = useState(null);
-  useEffect(() => { setName(''); setRefused(null); }, [zone.id]);
   if (!zi) return null;
   // A company account works on its own zones; the coordination on all of them.
   const canStatus = can('zone.status', zone), canWork = can('zone.update', zone), canCheck = can('check.add', zone);

@@ -1,7 +1,8 @@
 // The permit register: every work on board, its place, and the state of the three things it needs before
 // anyone starts: a permit, a gas test, a fire watch. Grouped by state, or by company with its hours.
-import React, { useState } from 'react';
+import React from 'react';
 import { useApp } from '../lib/ctx.js';
+import { useKept } from '../lib/hot.js';
 import { HAZARDS, companyColor, companyList, zoneTitle } from '../lib/model.js';
 import { fmtHours, fmtSpan, fmtTime, pick } from '../lib/i18n.js';
 import { HazardTile, Mark, Segmented, StatusChip, ZonePlate, useIsCompact } from '../components/ui.jsx';
@@ -27,7 +28,7 @@ const Paper = ({ p, label }) => (p ? <span className={'wk-p ' + p.kind}><Mark ki
 export default function Works() {
   const { a, lang, tx, openZone } = useApp();
   const compact = useIsCompact();
-  const [by, setBy] = useState('state');
+  const [by, setBy] = useKept('worksBy', 'state');
   const titles = { blocked: tx('Bloqués', 'Blocked'), attention: tx('À régulariser', 'To sort out'), prepare: tx('À préparer', 'To prepare'), ready: tx('Prêts', 'Ready'), done: tx('Terminés', 'Completed') };
   const companies = companyList(a.rows.map((r) => r.zone));
   const hoursOf = new Map(a.timesheet.companies.map((c) => [c.company, c]));

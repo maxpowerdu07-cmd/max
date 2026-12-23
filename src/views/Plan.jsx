@@ -3,6 +3,7 @@
 import React, { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronDown, ChevronUp, Maximize2, Minus, Plus } from 'lucide-react';
 import { useApp } from '../lib/ctx.js';
+import { useKept } from '../lib/hot.js';
 import { HAZARDS, HAZARD_KEYS, companyColor, companyList, zoneTitle } from '../lib/model.js';
 import { pick } from '../lib/i18n.js';
 import { plateOf } from '../lib/plate.js';
@@ -20,7 +21,7 @@ export default function PlanView() {
   const { ship, a, deck, zoneId, setZoneId, setDeckId, focusZone, findZone, planMode, setPlanMode, lang, tx, canEdit, can, actions, openSheet } = useApp();
   const compact = useIsCompact();
   const [tool, setTool] = useState(null);
-  const [colorMode, setColorMode] = useState('hazard');
+  const [colorMode, setColorMode] = useKept('colorMode', 'hazard');
   const [deckMenu, setDeckMenu] = useState(null);
   const [zoom, setZoom] = useState(1);
   const [viewId, setViewId] = useState(null);

@@ -56,6 +56,8 @@ npm run lint
   copie gardée sur l'appareil). `src/lib/api.js` : requêtes et session.
 - `src/lib/desktop.js` : ce que l'app installée fait autrement (requêtes, enregistrement de fichiers).
   `src/lib/platform.js` : export de fichiers et lecture IA (via `window.claude` dans un artifact).
+  `src/lib/hot.js` : quand une nouvelle version de l'artifact remplace la page ouverte, la vue et les
+  champs saisis restent en place (`useKept` au lieu de `useState`).
 - `src/App.jsx` : état, démarrage (démo ou serveur), actions. `src/views/*` : les écrans.
   `src/components/*` : écrans de connexion, comptes, feuilles, menus, ouverture ;
   `src/components/drawing/` : le plan du navire (profil, ponts, zones, plaques) ;

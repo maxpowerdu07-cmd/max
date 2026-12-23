@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import { useApp } from '../lib/ctx.js';
+import { useKept } from '../lib/hot.js';
 import { zoneTitle } from '../lib/model.js';
 import { entryGate } from '../lib/actions.js';
 import { fmtMoney, fmtSince, fmtTime, pick } from '../lib/i18n.js';
@@ -27,7 +28,7 @@ function LineField({ label, value, canEdit, onCommit, placeholder }) {
 
 export default function Crew() {
   const { ship, a, lang, tx, canEdit, can, actions, openZone } = useApp();
-  const [fwName, setFwName] = useState('');
+  const [fwName, setFwName] = useKept('fwName', '');
   const hotZones = a.rows.filter(({ zone }) => zone.type === 'hot' && zone.status !== 'done');
   const rate = fmtMoney(ship.costs.fireWatch, lang, ship.costs.currency), out = can('entry.out');
 

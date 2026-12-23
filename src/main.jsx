@@ -18,7 +18,8 @@ import './styles/opening.css';
 import App from './App.jsx';
 import { setUpDesktop } from './lib/desktop.js';
 import { applyPalette, readPalette } from './lib/palette.js';
+import { resume } from './lib/hot.js';
 
 setUpDesktop();
 applyPalette(readPalette(), false);
-createRoot(document.getElementById('root')).render(<App />);
+resume(() => createRoot(document.getElementById('root')).render(<App />));

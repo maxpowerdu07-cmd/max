@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { LoaderCircle } from 'lucide-react';
 import { useApp } from '../lib/ctx.js';
+import { useKept } from '../lib/hot.js';
 import { COORD_CODE, HAZARDS, zoneTitle } from '../lib/model.js';
 import { DAY, fmtDate, fmtHours, fmtMoney, fmtNum, fmtTime, fromLocalInput, pick, toLocalInput } from '../lib/i18n.js';
 import { plateOf } from '../lib/plate.js';
@@ -173,11 +174,11 @@ export function AiSheet({ phase, result, onApply, onCancel, onClose }) {
 
 export function VesselSheet({ isNew, onClose }) {
   const { ship, tx, actions } = useApp();
-  const [name, setName] = useState(ship.name);
-  const [dockIn, setDockIn] = useState(toLocalInput(ship.schedule.dockIn, true));
-  const [undock, setUndock] = useState(toLocalInput(ship.schedule.undock, true));
-  const [len, setLen] = useState(String(ship.dock.shipLength || ''));
-  const [beam, setBeam] = useState(String(ship.dock.shipWidth || ''));
+  const [name, setName] = useKept('vessel.name', ship.name);
+  const [dockIn, setDockIn] = useKept('vessel.dockIn', () => toLocalInput(ship.schedule.dockIn, true));
+  const [undock, setUndock] = useKept('vessel.undock', () => toLocalInput(ship.schedule.undock, true));
+  const [len, setLen] = useKept('vessel.length', String(ship.dock.shipLength || ''));
+  const [beam, setBeam] = useKept('vessel.beam', String(ship.dock.shipWidth || ''));
   const [err, setErr] = useState(null);
   function save(close) {
     const di = fromLocalInput(dockIn + 'T07:00'), ud = fromLocalInput(undock + 'T17:00');
@@ -211,8 +212,8 @@ export function VesselSheet({ isNew, onClose }) {
 export function DeckSheet({ deckId, onClose }) {
   const { ship, tx, actions } = useApp();
   const deck = ship.decks.find((d) => d.id === deckId) || ship.decks[0];
-  const [name, setName] = useState(deck.name);
-  const [layout, setLayout] = useState(deck.layout || 'main');
+  const [name, setName] = useKept('deck.name', deck.name);
+  const [layout, setLayout] = useKept('deck.layout', deck.layout || 'main');
   return (
     <Sheet title={tx('Pont', 'Deck')} sub={deck.name} closeLabel={tx('Fermer', 'Close')} width={420} onClose={onClose}
       footer={(close) => <><button type="button" className="btn" onClick={close}>{tx('Annuler', 'Cancel')}</button><button type="submit" form="deck-form" className="btn primary">{tx('Enregistrer', 'Save')}</button></>}>
@@ -234,10 +235,10 @@ export function DeckSheet({ deckId, onClose }) {
 
 export function RentalSheet({ onClose }) {
   const { ship, a, lang, tx, actions } = useApp();
-  const [name, setName] = useState('');
-  const [rate, setRate] = useState('');
-  const [zoneId, setZoneId] = useState('');
-  const [since, setSince] = useState(toLocalInput(a.now, true));
+  const [name, setName] = useKept('rental.name', '');
+  const [rate, setRate] = useKept('rental.rate', '');
+  const [zoneId, setZoneId] = useKept('rental.zone', '');
+  const [since, setSince] = useKept('rental.since', () => toLocalInput(a.now, true));
   const [err, setErr] = useState(null);
   return (
     <Sheet title={tx('Matériel en location', 'Hired equipment')} closeLabel={tx('Fermer', 'Close')} width={440} onClose={onClose}

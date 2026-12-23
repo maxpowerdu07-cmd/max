@@ -9,6 +9,7 @@ import { createLink } from './lib/sync.js';
 import { kvGet, kvSet } from './lib/idb.js';
 import { analysePlan, readImage, saveFile, warmCapabilities } from './lib/platform.js';
 import { applyPalette, usePalette } from './lib/palette.js';
+import { useKept } from './lib/hot.js';
 import { BrandMark, ConfirmSheet, Mark, Menu, MenuItem, MenuLabel, MenuSep, Segmented } from './components/ui.jsx';
 import AlarmBar from './components/AlarmBar.jsx';
 import { StatusBar, TabIcon } from './components/Shell.jsx';
@@ -43,6 +44,8 @@ const HTML_LANG = { bi: 'fr', en: 'en', bg: 'bg' };
 const readHash = () => { try { const h = window.location.hash.slice(1); return TAB_KEYS.includes(h) ? h : 'overview'; } catch (e) { return 'overview'; } };
 const readLang = () => { try { const v = localStorage.getItem(LANG_KEY); if (v === 'bi' || v === 'en' || v === 'bg') return v; } catch (e) {} return 'bi'; };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+// The sheets that open again by themselves when a new version of the page takes over (lib/hot.js).
+const keptSheet = (s) => (s && ['login', 'report', 'vessel', 'deck', 'rental'].includes(s.kind) ? s : null);
 const slug = (s) => (s || 'navire').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || 'navire';
 
 // Why a change was not made, for the person who tried to make it.
@@ -58,11 +61,11 @@ function errorText(code, tx) {
 
 export default function App() {
   const [ships, setShips] = useState([]);
-  const [activeId, setActiveId] = useState(null);
-  const [deckId, setDeckIdState] = useState(null);
-  const [zoneId, setZoneId] = useState(null);
-  const [tab, setTabState] = useState(readHash);
-  const [planMode, setPlanMode] = useState('2d');
+  const [activeId, setActiveId] = useKept('ship', null);
+  const [deckId, setDeckIdState] = useKept('deck', null);
+  const [zoneId, setZoneId] = useKept('zone', null);
+  const [tab, setTabState] = useKept('tab', readHash);
+  const [planMode, setPlanMode] = useKept('planMode', '2d');
   const [loaded, setLoaded] = useState(false);
   // 'boot' until we know whether a site server answers, then 'server', or 'demo': no server, the data
   // stays in this browser and a shared code unlocks the coordination.
@@ -73,15 +76,15 @@ export default function App() {
   const [presence, setPresence] = useState([]);
   const [linkStatus, setLinkStatus] = useState('connecting');
   const [waiting, setWaiting] = useState(0);
-  const [role, setRole] = useState('viewer');
+  const [role, setRole] = useKept('role', 'viewer');
   const [lang, setLangState] = useState(readLang);
   const [online, setOnline] = useState(1);
   const [synced, setSynced] = useState(false);
-  const [simOffline, setSimOffline] = useState(false);
+  const [simOffline, setSimOffline] = useKept('simOffline', false);
   const [netOnline, setNetOnline] = useState(true);
   const [pending, setPending] = useState([]);
   const [tick, setTick] = useState(0);
-  const [sheet, setSheet] = useState(null);
+  const [sheet, setSheet] = useKept('sheet', null, keptSheet);
   const [menu, setMenu] = useState(null);
   const [confirm, setConfirm] = useState(null);
   const [toast, setToast] = useState(null);
@@ -138,7 +141,7 @@ export default function App() {
     const f = () => setTabState(readHash());
     window.addEventListener('hashchange', f);
     return () => window.removeEventListener('hashchange', f);
-  }, []);
+  }, [setTabState]);
   function setLang(v) { setLangState(v); try { localStorage.setItem(LANG_KEY, v); } catch (e) {} }
   useEffect(() => { document.documentElement.lang = HTML_LANG[lang] || 'fr'; }, [lang]);
   function setDeckId(id) { setDeckIdState(id); setZoneId(null); }
@@ -158,7 +161,7 @@ export default function App() {
   // The vessel shown is gone (deleted here or by someone else): show the first one.
   useEffect(() => {
     if (ships.length && !ships.some((s) => s.id === activeId)) { setActiveId(ships[0].id); setDeckIdState(null); setZoneId(null); }
-  }, [ships, activeId]);
+  }, [ships, activeId, setActiveId, setDeckIdState, setZoneId]);
 
   // ---------- start: the site server, or the demo ----------
   useEffect(() => {
@@ -204,7 +207,7 @@ export default function App() {
       applyingRemote.current = true;
       const list = data.ships.map(normalize);
       shipsRef.current = list;
-      setShips(list); setActiveId(list[0].id); setSynced(true); setLoaded(true);
+      setShips(list); setActiveId((id) => (list.some((s) => s.id === id) ? id : list[0].id)); setSynced(true); setLoaded(true);
       return;
     }
     knownRev.current = data && data.rev ? data.rev : 0;
