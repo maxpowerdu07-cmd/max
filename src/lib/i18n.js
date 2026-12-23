@@ -148,7 +148,7 @@ Object.assign(BG, {
   'Une journée de cale': 'Един ден в дока', 'Durée d’un poste (heures)': 'Продължителност на смяна (часове)', 'Veille après travaux à chaud (minutes)': 'Наблюдение след огневи работи (минути)',
   'La coordination modifie les zones, les permis, les équipes et les coûts. Tout le monde peut consulter le chantier et pointer les entrées en zone.': 'Координацията редактира зоните, разрешителните, екипите и разходите. Всеки може да преглежда обекта и да отбелязва входове в зоните.',
   'Code d’accès': 'Код за достъп', 'Code incorrect. Vérifiez-le auprès de la coordination.': 'Грешен код. Проверете го при координацията.', 'Démo : le code est ': 'Демо: кодът е ',
-  'rapport-securite': 'otchet-bezopasnost', 'Rapport exporté': 'Отчетът е експортиран', 'travaux en cours': 'текущи дейности', 'personnes en zone': 'души в зоните',
+  'rapport-securite': 'otchet-bezopasnost', 'Rapport exporté': 'Отчетът е експортиран', 'travaux en cours': 'текущи дейности', 'travail en cours': 'текуща дейност', 'personne en zone': 'човек в зоната', 'contrôle gaz du jour': 'газов контрол днес', 'personnes en zone': 'души в зоните',
   'contrôles gaz du jour': 'газови контроли днес', 'heures pointées': 'отчетени часове', 'assistant': 'асистент', 'Points de vigilance': 'Точки за внимание',
   'Aucun point de vigilance : chantier conforme au moment du rapport.': 'Няма точки за внимание: обектът е съответен към момента на отчета.', ' par heure (': ' на час (', ' personnes sur ': ' души на ',
   'Heures pointées': 'Отчетени часове', ', soit ': ', или ', 'Cale': 'Док', 'entrée le ': 'влизане на ', 'Retard projeté': 'Прогнозно закъснение',
@@ -317,19 +317,18 @@ export function fmtDate(ts, lang, opts) {
 }
 // A length of time: "25 min", "1 h 05", "3 j".
 export function fmtSpan(ms, lang) {
-  const abs = Math.abs(ms);
-  if (abs >= 2 * DAY) return Math.round(abs / DAY) + (lang === 'en' ? ' d' : lang === 'bg' ? ' д' : ' j');
+  const abs = Math.abs(ms), nb = '\u00a0'; // a figure never leaves its unit at the end of a line
+  if (abs >= 2 * DAY) return Math.round(abs / DAY) + nb + (lang === 'en' ? 'd' : lang === 'bg' ? 'д' : 'j');
   const h = Math.floor(abs / HOUR), m = Math.floor((abs % HOUR) / MIN);
-  const hu = lang === 'bg' ? ' ч ' : ' h ', mu = lang === 'bg' ? ' мин' : ' min';
-  if (h > 0) return h + hu + String(m).padStart(2, '0');
-  if (m < 1) return lang === 'en' ? 'under 1 min' : lang === 'bg' ? 'под 1 мин' : 'moins d’1 min';
-  return m + mu;
+  if (h > 0) return h + nb + (lang === 'bg' ? 'ч' : 'h') + nb + String(m).padStart(2, '0');
+  if (m < 1) return (lang === 'en' ? 'under 1' : lang === 'bg' ? 'под 1' : 'moins d’1') + nb + (lang === 'bg' ? 'мин' : 'min');
+  return m + nb + (lang === 'bg' ? 'мин' : 'min');
 }
 export const fmtSince = (since, lang) => (since ? fmtSpan(Date.now() - since, lang) : '');
 // Decimal hours for timesheets: 4,5 h.
 export function fmtHours(ms, lang) {
   const h = ms / HOUR;
-  return h.toLocaleString(localeOf(lang), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + (lang === 'bg' ? ' ч' : ' h');
+  return h.toLocaleString(localeOf(lang), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + '\u00a0' + (lang === 'bg' ? 'ч' : 'h');
 }
 export function fmtMoney(n, lang, currency) {
   const v = Math.round(n || 0);
@@ -381,5 +380,5 @@ Object.assign(BG, {
   'Sur le plan : glisser la zone pour la déplacer, un coin pour la redimensionner.': 'На плана: плъзнете зоната, за да я преместите, или ъгъл, за да я преоразмерите.', 'avec ': 'с ',
   ' à l’intérieur': ' вътре', 'dernier test à ': 'последен тест в ', ', à refaire avant toute entrée': ', повторете преди всяко влизане',
   'aucune entrée avant le premier test': 'без влизане преди първия тест', 'Conflit avec ': 'Конфликт с ', 'Évacuer : ': 'Изведете: ',
-  'libre': 'свободен', 'libres': 'свободни', 'prête': 'готова', 'prêtes': 'готови', 'terminé sur ': 'приключена от ', 'terminés sur ': 'приключени от ', 'Fire watch': 'Пожарен наблюдател', 'Fire watch ': 'Наблюдател ', 'min': 'мин', 'posté': 'поставен', 'pointées': 'отчетени', 'fire watch postés': 'поставени наблюдатели',
+  'libre': 'свободен', 'libres': 'свободни', 'prête': 'готова', 'prêtes': 'готови', 'terminé sur ': 'приключена от ', 'terminés sur ': 'приключени от ', 'Fire watch': 'Пожарен наблюдател', 'Fire watch ': 'Наблюдател ', 'min': 'мин', 'posté': 'поставен', 'pointées': 'отчетени', 'compartiment': 'отсек', 'zone proposée': 'предложена зона', 'fire watch postés': 'поставени наблюдатели',
 });

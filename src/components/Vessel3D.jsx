@@ -2,7 +2,7 @@
 // cut her open, turn her and hide a hazard. A plate, or the zone itself, opens the zone. Loaded with its view.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { HAZARDS, HAZARD_KEYS, ISSUES, zoneTitle } from '../lib/model.js';
-import { pick } from '../lib/i18n.js';
+import { pick, localeOf } from '../lib/i18n.js';
 import { usePalette } from '../lib/palette.js';
 import { prefersReducedMotion } from '../lib/platform.js';
 import { PLATE_H, plateOf, plateTone, plateWidth } from '../lib/plate.js';
@@ -54,7 +54,7 @@ export default function Vessel3D({ ship, a, lang, tx, selectedId, deckId, onSele
   const fr = frameOf(ship);
   const clashes = a.conflicts.filter((c) => !hide[c.z1.type] && !hide[c.z2.type]).map((c) => {
     const d = deckOf(ship, c.deck), box = (z) => { const f = zoneMetres(fr.m, z); return { l: f.x0, t: f.y0, w: f.x1 - f.x0, h: f.y1 - f.y0 }; }, [f, t] = between(box(c.z1), box(c.z2)), z = (d.z0 || 0) + 1.2, gap = Math.hypot(t[0] - f[0], t[1] - f[1]);
-    return { id: c.z1.id + c.z2.id, from: [...f, z], to: [...t, z], text: tx('Conflit', 'Conflict') + (gap ? ' ' + gap.toLocaleString(lang === 'en' ? 'en-GB' : 'fr-FR', { maximumFractionDigits: 1 }) + ' m' : '') };
+    return { id: c.z1.id + c.z2.id, from: [...f, z], to: [...t, z], text: tx('Conflit', 'Conflict') + (gap ? ' ' + gap.toLocaleString(localeOf(lang), { maximumFractionDigits: 1 }) + ' m' : '') };
   });
 
   useEffect(() => {

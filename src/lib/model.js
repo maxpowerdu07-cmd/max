@@ -76,7 +76,7 @@ export function zoneConflicts(zones) {
 
 // Résultat d'exemple si l'appel IA échoue (plan type pétrolier)
 export const AI_FALLBACK = { demo: true, decks: [
-  { name: 'Pont principal — Citernes cargo', layout: 'technical',
+  { name: 'Pont principal, citernes cargo', layout: 'technical',
     compartments: [
       { fr: 'Pic avant', en: 'Forepeak', x: 25, y: 1, w: 50, h: 7 },
       { fr: 'COT 1 BB', en: 'COT 1 P', x: 6, y: 10, w: 42, h: 13 }, { fr: 'COT 1 TB', en: 'COT 1 S', x: 52, y: 10, w: 42, h: 13 },

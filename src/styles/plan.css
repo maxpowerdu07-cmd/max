@@ -52,7 +52,7 @@
 /* ---------- the zones, deck by deck ---------- */
 .pl-reg { display: contents; }
 .pl-reg-d { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 12px var(--pad) 5px; border-bottom: 1px solid var(--rule); } .pl-reg-d .num { font-weight: 400; font-size: var(--fs-s); color: var(--ink-2); }
-.pl-z { align-items: flex-start; } .pl-z.old .tx { color: var(--ink-2); }
+.pl-reg .ln { align-items: flex-start; } .pl-reg .ln > .mk { margin-top: 3px; } .pl-z.old .tx { color: var(--ink-2); }
 
 /* ---------- one deck on a phone ---------- */
 @media (max-width: 899px) {

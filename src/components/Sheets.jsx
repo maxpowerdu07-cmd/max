@@ -73,7 +73,7 @@ export function ReportSheet({ onClose }) {
     flushSync(() => setWide(true));
     const page = ref.current.outerHTML;
     setWide(false);
-    const css = (await reportFonts(lang === 'bg')) + 'body{margin:0;padding:24px 0;background:#d4d9de}' + signsCss + drawingCss + reportCss;
+    const css = (await reportFonts(lang === 'bg')) + '*,*::before,*::after{box-sizing:border-box}body{margin:0;padding:24px 0;background:#d4d9de}' + signsCss + drawingCss + reportCss;
     const html = '<!doctype html><html lang="' + (lang === 'en' ? 'en' : lang === 'bg' ? 'bg' : 'fr') + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'
       + tx('Rapport journalier', 'Daily report') + ', ' + ship.name.replace(/</g, '&lt;') + '</title><style>' + css + '</style></head><body>' + page + '</body></html>';
     const name = tx('rapport-securite', 'safety-report') + '-' + ship.name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, '-').toLowerCase() + '-' + toLocalInput(a.now, true) + '.html';
@@ -81,7 +81,9 @@ export function ReportSheet({ onClose }) {
   }
 
   const figs = [
-    [a.counts.progress, tx('travaux en cours', 'works in progress')], [a.occupants.length, tx('personnes en zone', 'people in zones')], [a.checksToday, tx('contrôles gaz du jour', 'gas checks today')],
+    [a.counts.progress, a.counts.progress === 1 ? tx('travail en cours', 'work in progress') : tx('travaux en cours', 'works in progress')],
+    [a.occupants.length, a.occupants.length === 1 ? tx('personne en zone', 'person in a zone') : tx('personnes en zone', 'people in zones')],
+    [a.checksToday, a.checksToday === 1 ? tx('contrôle gaz du jour', 'gas check today') : tx('contrôles gaz du jour', 'gas checks today')],
     [a.fwPosted + ' / ' + ship.crew.fireWatch.length, tx('fire watch postés', 'fire watch posted')], [fmtHours(a.timesheet.totalMs, lang), tx('pointées', 'booked')],
   ];
   const W = wide || !compact ? PAGE_W : size.w;
@@ -139,6 +141,7 @@ export function DocSheet({ docKind, obj, onClose }) {
 export function AiSheet({ phase, result, onApply, onCancel, onClose }) {
   const { tx, lang } = useApp();
   const loading = phase === 'loading';
+  const count = (list, fr, en) => { const n = (list || []).length, k = n > 1 ? 1 : 0; return n + ' ' + tx(fr[k], en[k]); };
   return (
     <Sheet title={tx('Lecture du plan par l’IA', 'AI plan reading')} closeLabel={tx('Fermer', 'Close')} width={520}
       onClose={() => { if (loading) onCancel(); onClose(); }}
@@ -158,7 +161,7 @@ export function AiSheet({ phase, result, onApply, onCancel, onClose }) {
               <section key={i} className="ai-deck">
                 <div className="ai-deck-head">
                   <h3>{d.name}</h3>
-                  <p>{(d.compartments || []).length} {tx('compartiments', 'compartments')}, {(d.suggestedZones || []).length} {tx('zones proposées', 'suggested zones')}</p>
+                  <p>{count(d.compartments, ['compartiment', 'compartiments'], ['compartment', 'compartments'])}, {count(d.suggestedZones, ['zone proposée', 'zones proposées'], ['suggested zone', 'suggested zones'])}</p>
                 </div>
                 {(d.suggestedZones || []).length > 0 && <ul>{d.suggestedZones.filter((z) => HAZARDS[z.type]).map((z, j) => <li key={j}><HazardTile type={z.type} />{pick(lang, z.workFr || z.workEn, z.workEn || z.workFr)}</li>)}</ul>}
               </section>))}
