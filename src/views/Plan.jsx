@@ -8,11 +8,11 @@ import { pick } from '../lib/i18n.js';
 import { plateOf } from '../lib/plate.js';
 import PlanSheet, { PlanUpright, levelText } from '../components/drawing/PlanSheet.jsx';
 import { deckOf, decksDown } from '../components/drawing/frame.js';
-import Vessel3D from '../components/Vessel3D.jsx';
 import ZonePanel from './ZonePanel.jsx';
 import { HazardTile, Mark, Menu, MenuItem, MenuLabel, MenuSep, Segmented, Sheet, ZonePlate, useIsCompact } from '../components/ui.jsx';
 
-// Piping & plating 3D: loaded only when its view is opened.
+// The two 3D views are loaded only when they are opened.
+const Vessel3D = lazy(() => import('../components/Vessel3D.jsx'));
 const Piping = lazy(() => import('./Piping.jsx'));
 const ZOOMS = [1, 1.35, 1.8, 2.4, 3];
 
@@ -107,8 +107,9 @@ export default function PlanView() {
       </div>
     </div>);
 
-  const pipes = planMode === 'pipes' && <Suspense fallback={<div className="scene pp-wait" role="status">{tx('Chargement…', 'Loading…')}</div>}><Piping /></Suspense>;
-  const three = planMode === '3d' && <Vessel3D ship={ship} lang={lang} tx={tx} selectedId={zoneId} deckId={curDeck.id} onSelect={focusZone} />;
+  const wait = <div className="pl-wait" role="status">{tx('Chargement…', 'Loading…')}</div>;
+  const pipes = planMode === 'pipes' && <Suspense fallback={wait}><Piping /></Suspense>;
+  const three = planMode === '3d' && <Suspense fallback={wait}><Vessel3D ship={ship} a={a} lang={lang} tx={tx} selectedId={zoneId} deckId={curDeck.id} onSelect={focusZone} /></Suspense>;
 
   if (compact) {
     const i = decks.findIndex((d) => d.id === deck.id);

@@ -40,7 +40,12 @@ export function layProfile({ ship, items, W, H, size }) {
   return { fr, s, ox, oy, floor, W, H: height, plates };
 }
 
-export default function ProfileSheet({ ship, a, lang, W, H, compact, onOpen, title = true }) {
+// The fills of the drawing and what they mean.
+export const HazardKeys = ({ lang, className }) => (
+  <div className={className}>{HAZARD_KEYS.map((k) => <span key={k}><HazardTile type={k} />{pick(lang, HAZARDS[k].label.fr, HAZARDS[k].label.en)}</span>)}</div>);
+
+// `bare`: the drawing alone, for a page that gives its title and its keys itself.
+export default function ProfileSheet({ ship, a, lang, W, H, compact, onOpen, bare }) {
   const uid = useId().replace(/:/g, ''), size = compact ? 11 : W < 760 ? 11.5 : 13;
   const zones = useMemo(() => a.rows.map(({ zone, deck }) => ({ zone, deck, zi: a.info.get(zone.id), place: profilePlace(ship, deck, zone) })), [ship, a]);
   const items = useMemo(() => zones.filter(({ zone, zi }) => zone.status !== 'done' && (!compact || zi.issues.length > 0)).map((z) => {
@@ -64,7 +69,7 @@ export default function ProfileSheet({ ship, a, lang, W, H, compact, onOpen, tit
           ? <button key={zone.id} type="button" className="plate-btn" style={at} aria-label={label} title={label} onClick={() => onOpen(zone.id)}>{plate}</button>
           : <span key={zone.id} className="plate-btn still" style={at}>{plate}</span>;
       })}
-      {title && !compact && <span className="draw-name prof-name">PROFILE</span>}
-      {!compact && <div className="prof-key legend">{HAZARD_KEYS.map((k) => <span key={k}><HazardTile type={k} />{pick(lang, HAZARDS[k].label.fr, HAZARDS[k].label.en)}</span>)}</div>}
+      {!bare && !compact && <span className="draw-name prof-name">PROFILE</span>}
+      {!bare && !compact && <HazardKeys lang={lang} className="prof-key legend" />}
     </div>);
 }

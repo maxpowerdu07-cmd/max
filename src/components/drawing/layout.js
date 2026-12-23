@@ -38,3 +38,10 @@ export function beside(b, w, h, W, H, obstacles, seen = b) {
   const clamp = (v, a, z) => Math.max(a, Math.min(z, v)), to = [clamp(x + w / 2, seen.x + 3, seen.x + seen.w - 3), clamp(y + h / 2, seen.y + Math.min(5, seen.h / 2), seen.y + seen.h - Math.min(5, seen.h / 2))];
   return { x, y, from: [clamp(to[0], x + 4, x + w - 4), clamp(to[1], y, y + h)], to };
 }
+
+// The shortest way between two boxes, corner to corner or straight across: [[x, y], [x, y]].
+export function between(p, q) {
+  const axis = (a0, a1, b0, b1) => (a1 < b0 ? [a1, b0] : b1 < a0 ? [a0, b1] : [(Math.max(a0, b0) + Math.min(a1, b1)) / 2, (Math.max(a0, b0) + Math.min(a1, b1)) / 2]);
+  const [x0, x1] = axis(p.l, p.l + p.w, q.l, q.l + q.w), [y0, y1] = axis(p.t, p.t + p.h, q.t, q.t + q.h);
+  return [[x0, y0], [x1, y1]];
+}

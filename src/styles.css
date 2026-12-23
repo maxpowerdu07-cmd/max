@@ -96,7 +96,7 @@ svg { flex: none; }
 .pane-h .btn + .btn { margin-left: 0; }
 .pane-b { flex: 1 1 auto; min-height: 0; }
 @media (min-width: 900px) { .pane-b { overflow: auto; overscroll-behavior: contain; } }
-.pane-note { padding: 9px var(--pad) 11px; font-size: var(--fs-s); line-height: 1.4; color: var(--ink-3); max-width: 76ch; }
+.pane-note { padding: 9px var(--pad) 11px; font-size: var(--fs-s); line-height: 1.4; color: var(--ink-3); max-width: 100ch; }
 .empty { padding: 14px var(--pad); line-height: 1.45; color: var(--ink-2); max-width: 60ch; }
 
 /* a register line */

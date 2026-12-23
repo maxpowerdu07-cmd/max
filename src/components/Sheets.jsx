@@ -6,7 +6,7 @@ import { COORD_CODE, HAZARDS, zoneTitle } from '../lib/model.js';
 import { DAY, fmtDate, fmtHours, fmtMoney, fmtNum, fmtTime, fromLocalInput, pick, toLocalInput } from '../lib/i18n.js';
 import { plateOf } from '../lib/plate.js';
 import { HazardTile, Mark, Plate, Sheet, useIsCompact } from './ui.jsx';
-import ProfileSheet from './drawing/ProfileSheet.jsx';
+import ProfileSheet, { HazardKeys } from './drawing/ProfileSheet.jsx';
 import { useBox } from './drawing/kit.jsx';
 import { alertReason, capFirst, colon } from '../views/text.js';
 import signsCss from '../styles/signs.css?raw';
@@ -97,7 +97,7 @@ export function ReportSheet({ onClose }) {
           <div><dt>{tx('Coordinateur', 'Coordinator')}</dt><dd>{ship.crew.coordinator || none}</dd></div>
           <div><dt>{tx('Assistant', 'Assistant')}</dt><dd>{ship.crew.assistant || none}</dd></div>
         </dl>
-        <div className="rp-draw" ref={box}>{W > 0 && <ProfileSheet ship={ship} a={a} lang={lang} W={W} compact={compact && !wide} title={false} />}</div>
+        <div className="rp-draw" ref={box}>{W > 0 && <ProfileSheet ship={ship} a={a} lang={lang} W={W} compact={compact && !wide} bare />}<HazardKeys lang={lang} className="rp-keys" /></div>
         <dl className="rp-figs">{figs.map(([v, k]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
         <h3>{tx('Points de vigilance', 'Attention points')}</h3>
         {a.alerts.length === 0

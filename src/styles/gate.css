@@ -38,9 +38,9 @@
 }
 @media (max-width: 899px) {
   .gate { grid-template-rows: auto 1fr; padding-top: var(--safe-t); background: var(--bar); }
-  .gate-ship { position: relative; inset: auto; height: 190px; background: var(--paper); } .gate-ship:empty { display: none; }
+  .gate-ship { position: relative; inset: auto; height: 184px; margin-top: 46px; background: var(--paper); }
   .gate-sheet { grid-row: 2; padding-bottom: var(--safe-b); }
-  .gate-head { position: absolute; left: 0; right: 0; top: -190px; background: none; color: var(--ink); } .gate-lang { border-color: var(--edge); } .gate-lang button { min-height: 38px; min-width: 42px; color: var(--ink-2); } .gate-lang button + button { border-color: var(--edge); } .gate-lang button[aria-pressed="true"] { background: var(--solid); color: var(--on-solid); }
+  .gate-head { position: absolute; left: 0; right: 0; top: -230px; padding: 0 4px 0 16px; } .gate-lang button { min-height: 36px; min-width: 44px; }
   .gate-title-cell { padding: 20px 16px 0; } .gate-body { padding: 12px 16px 0; } .gate-actions { padding: 18px 16px 22px; } .gate-cell, .gate-note { margin-left: 16px; margin-right: 16px; } .gate-link { min-height: 44px; }
 }
 @media (max-width: 519px) { .gate-body .field-row { grid-template-columns: 1fr; gap: 12px; } }

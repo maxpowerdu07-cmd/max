@@ -1,6 +1,6 @@
 /* Site server sheets (Admin.jsx): the register of accounts, the account form, the server's journal. */
 .adm-list, .adm-journal { margin: -16px -16px -20px; }
-.adm-th, .adm-acct { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 12em) 14px; gap: 12px; align-items: center; }
+.adm-th, .adm-acct { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 160px) 14px; gap: 12px; align-items: center; }
 .adm-th { min-height: 28px; padding: 0 16px; border-bottom: 1px solid var(--rule); font-size: var(--fs-s); color: var(--ink-2); }
 .adm-acct { padding: 8px 16px; } .adm-acct .tx > span { font-weight: 700; } .adm-acct svg { color: var(--ink-3); }
 .adm-acct.off .tx > span, .adm-acct.off .adm-role { color: var(--ink-2); font-weight: 400; }
@@ -23,4 +23,4 @@
 .jr-row { padding: 7px 16px; min-height: 0; align-items: baseline; } .jr-row time { flex: none; width: 42px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .adm-err { margin-top: 14px; } .adm-more { margin-top: 34px; }
 .adm-intro { margin-bottom: 26px; }
-@media (max-width: 899px) { .adm-th, .adm-acct { grid-template-columns: minmax(0, 1fr) minmax(0, 8.5em) 14px; gap: 10px; } }
+@media (max-width: 899px) { .adm-th, .adm-acct { grid-template-columns: minmax(0, 1fr) minmax(0, 124px) 14px; gap: 10px; } }

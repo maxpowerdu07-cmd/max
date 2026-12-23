@@ -51,7 +51,7 @@ export const ProfileLines = memo(function ProfileLines({ fr, s }) {
 // sel}] with the places of frame.js; level: [z0, z1], the deck being shown.
 export const Profile = memo(function Profile({ uid, fr, s, ox, oy, zones = [], level }) {
   const tubes = (side) => zones.filter((z) => z.place.kind === 'scaffold' && z.place.side === side).map(({ zone, place, color }) => (
-    <path key={zone.id} className="hz-tubes" d={scaffold(place.x0, place.x1, place.z1)} stroke={color || `var(--hz-${zone.type})`} strokeWidth={(s >= FINE ? 1.15 : 0.7) / s} strokeDasharray={zone.status === 'planned' ? `${5 / s} ${3 / s}` : undefined} opacity={zone.status === 'done' ? 0.35 : 1} />));
+    <path key={zone.id} className="hz-tubes" d={scaffold(place.x0, place.x1, place.z1)} stroke={color || `var(--hz-${zone.type})`} strokeWidth={(s >= FINE ? 0.9 : 0.6) / s} strokeDasharray={zone.status === 'planned' ? `${5 / s} ${3 / s}` : undefined} opacity={zone.status === 'done' ? 0.35 : 1} />));
   const areas = (loose) => zones.filter((z) => z.place.kind === 'area' && !!z.place.loose === loose).map(({ zone, place: p, color }) => (
     <HazardArea key={zone.id} uid={uid} zone={zone} color={color} s={s} x={p.x0} y={-p.z1} w={p.x1 - p.x0} h={p.z1 - p.z0} />));
   return (

@@ -10,7 +10,7 @@ import { PLATE_H, plateOf, plateTone, plateWidth } from '../../lib/plate.js';
 import { zoneMetres } from '../../lib/geo.js';
 import { ZonePlate } from '../ui.jsx';
 import { deckOf, frameOf, insideShell } from './frame.js';
-import { beside } from './layout.js';
+import { beside, between } from './layout.js';
 import { DeckBody, DeckLines, DeckNames, HazardArea, ScaffoldPlan } from './Ship.jsx';
 import { deckStage, moveZone, sizeZone, stageOf } from './stage.js';
 
@@ -36,13 +36,6 @@ function layPlates(list, W, H, sizes) {
     out[i] = { size, w, h, ...p }; taken.push({ x: p.x, y: p.y, w, h });
   });
   return out;
-}
-
-// The shortest way between two boxes, corner to corner or straight across: [[x, y], [x, y]].
-function between(p, q) {
-  const axis = (a0, a1, b0, b1) => (a1 < b0 ? [a1, b0] : b1 < a0 ? [a0, b1] : [(Math.max(a0, b0) + Math.min(a1, b1)) / 2, (Math.max(a0, b0) + Math.min(a1, b1)) / 2]);
-  const [x0, x1] = axis(p.l, p.l + p.w, q.l, q.l + q.w), [y0, y1] = axis(p.t, p.t + p.h, q.t, q.t + q.h);
-  return [[x0, y0], [x1, y1]];
 }
 
 export default function DeckStage({ deck, o, W, H, s, ox, oy, tool, onPlaced, colorOf }) {

@@ -68,12 +68,20 @@
 .pu-deck { position: relative; overflow: hidden; } .pu-scale { position: absolute; left: 0; top: 0; }
 
 /* ---------- 3D ---------- */
+.pl-wait { flex: 1; min-height: 340px; display: grid; place-items: center; background: var(--paper); color: var(--ink-2); }
 .v3 { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--paper); }
-.v3 .scene { flex: 1; min-height: 0; } .scene { position: relative; overflow: hidden; touch-action: none; }
+.v3-view { position: relative; flex: 1; min-height: 0; }
+.scene { position: absolute; inset: 0; overflow: hidden; touch-action: none; }
 .scene canvas { display: block; cursor: grab; } .scene canvas:active { cursor: grabbing; }
-.scene-fail { padding: 40px 24px; text-align: center; color: var(--ink-2); }
+.scene-fail { position: relative; padding: 90px 24px 40px; text-align: center; color: var(--ink-2); }
+/* plates, leaders and room names over the picture (components/scene/callouts.js puts them in place) */
+.v3-over { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.v3-over > * { position: absolute; left: 0; top: 0; visibility: hidden; }
+.v3-over > .v3-lead { visibility: visible; width: 100%; height: 100%; }
+.v3-over > .plate-btn { pointer-events: auto; } .v3-over > .plate-btn[aria-pressed="true"] { outline: 2px solid var(--ink); outline-offset: 2px; }
+.v3-name { font-family: var(--font-draw); font-size: 10.5px; line-height: 12px; color: #171c22; white-space: nowrap; text-shadow: 0 0 2px #dfe4e9, 0 0 2px #dfe4e9; }
 .v3-tools { position: absolute; z-index: 2; left: 12px; right: 12px; top: 10px; display: flex; flex-wrap: wrap; gap: 8px; pointer-events: none; } .v3-tools > * { pointer-events: auto; background: var(--pane); }
 .v3-keys { flex: none; display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; padding: 5px 10px; background: var(--head); }
-.v3-key { display: inline-flex; align-items: center; gap: 7px; min-height: 26px; padding: 0 8px; border: 1px solid transparent; border-radius: 2px; background: none; color: var(--ink); font-size: var(--fs-s); cursor: pointer; }
+.v3-key { display: inline-flex; align-items: center; gap: 7px; min-height: 26px; padding: 0 9px; border: 1px solid var(--edge); border-radius: 2px; background: none; color: var(--ink); font-size: var(--fs-s); cursor: pointer; }
 .v3-key[aria-pressed="false"] { color: var(--ink-3); text-decoration: line-through; } .v3-key[aria-pressed="false"] .hz-sw { background: none; box-shadow: inset 0 0 0 1px var(--ink-3); }
-@media (max-width: 899px) { .v3 .scene { height: 62dvh; min-height: 340px; flex: none; } .v3-tools { gap: 6px; } .v3-key { min-height: 40px; } }
+@media (max-width: 899px) { .v3-view { height: 62dvh; min-height: 340px; flex: none; } .v3-tools { gap: 6px; } .v3-key { min-height: 40px; } }

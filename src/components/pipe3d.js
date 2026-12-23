@@ -1,14 +1,11 @@
-// 3D viewer of the piping and plating module. It shows a model with three.js, turns, pans and
-// zooms with the mouse or the fingers, highlights a selection (the rest of the ship turns to grey
-// glass), flies the camera to it, and follows a line from A to Z piece by piece.
-// It draws only when something changes (camera, selection, animation), to spare tablet batteries.
-// Its colours are the palette's drawing tokens (docs/design.md), read again by setPalette().
+// 3D viewer of the piping and plating module, on the window of scene/view3d.js: it shows a model, lights up a
+// selection (the rest of the ship turns to grey glass), flies the camera to it, and follows a line from A to Z
+// piece by piece. Its colours are those of the palette (docs/design.md), read again by setPalette().
 import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { cssVar, currentPalette } from '../lib/palette.js';
+import { View3D } from './scene/view3d.js';
 
-const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
 const HOME = new THREE.Vector3(0.62, 0.5, 0.6).normalize(); // three-quarter view from above
 const vec = (p) => (p && p.isVector3 ? p.clone() : new THREE.Vector3(p[0], p[1], p[2]));
 const tmp = new THREE.Vector3();
@@ -24,25 +21,16 @@ function outlineMaterial() {
   });
 }
 
-export class PipeViewer {
+export class PipeViewer extends View3D {
   /**
    * @param {HTMLElement} el container (positioned); the canvas and the labels go inside
    * @param {{onPick?: (item:object) => void, onTourStep?: (i:number) => void, onTourState?: (playing:boolean) => void, reducedMotion?: boolean}} opts
    */
   constructor(el, opts = {}) {
-    this.el = el;
+    super(el, opts);
     this.opts = opts;
-    this.reduced = !!opts.reducedMotion;
-    // Throws when WebGL is not available: the screen catches it.
-    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.toneMapping = THREE.NeutralToneMapping;
-    this.renderer = renderer;
-    this.canvas = renderer.domElement;
-    el.appendChild(this.canvas);
-
-    this.scene = new THREE.Scene();
-    const pmrem = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment();
+    this.renderer.toneMapping = THREE.NeutralToneMapping;
+    const pmrem = new THREE.PMREMGenerator(this.renderer), room = new RoomEnvironment();
     this.envTex = pmrem.fromScene(room, 0.04).texture;
     room.dispose(); pmrem.dispose();
     this.scene.environment = this.envTex;
@@ -52,17 +40,7 @@ export class PipeViewer {
     this.scene.add(sun);
     this.overlay = new THREE.Group(); // contours, kept out of the model's own scene graph
     this.scene.add(this.overlay);
-
-    this.camera = new THREE.PerspectiveCamera(45, 1, 0.05, 2000);
     this.camera.position.set(14, 10, 18);
-    const c = new OrbitControls(this.camera, this.canvas);
-    c.enableDamping = true;
-    c.dampingFactor = 0.12;
-    c.screenSpacePanning = true;
-    c.zoomToCursor = true;
-    c.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN };
-    c.addEventListener('change', () => this.request());
-    this.controls = c;
 
     this.mat = {
       ghost: new THREE.MeshLambertMaterial({ transparent: true, depthWrite: false }),
@@ -76,85 +54,35 @@ export class PipeViewer {
     this.hiMeshes = new Set();
     this.curMeshes = new Set();
     this.outlines = new Map();
-    this.anim = null;
     this.tour = null;
-    this.raf = 0;
-    this.last = 0;
     this.diag = 30;
-    this.ray = new THREE.Raycaster();
-    this.ndc = new THREE.Vector2();
 
     this.marksEl = document.createElement('div');
     this.marksEl.className = 'pp-marks';
     this.marksEl.setAttribute('aria-hidden', 'true');
     el.appendChild(this.marksEl);
     this.marks = [];
-
-    this.onDown = (e) => {
-      this.down = { x: e.clientX, y: e.clientY, t: performance.now(), primary: e.isPrimary && (e.button === 0 || e.pointerType !== 'mouse') };
-      this.anim = null;
-      if (this.tour && this.tour.playing) this.pauseTour();
-    };
-    this.onUp = (e) => {
-      const d = this.down; this.down = null;
-      if (!d || !d.primary || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 6 || performance.now() - d.t > 600) return;
-      const it = this.pick(e.clientX, e.clientY);
-      if (it && this.opts.onPick) this.opts.onPick(it);
-    };
-    this.canvas.addEventListener('pointerdown', this.onDown);
-    this.canvas.addEventListener('pointerup', this.onUp);
-    this.ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => this.resize()) : null;
-    if (this.ro) this.ro.observe(el);
-    this.frame = this.frame.bind(this);
     this.setPalette();
     this.resize();
   }
+  held() { if (this.tour && this.tour.playing) this.pauseTour(); }
+  tap(x, y) { const it = this.pick(x, y); if (it && this.opts.onPick) this.opts.onPick(it); }
+  drawn() { this.drawMarks(); }
 
-  // The scene in the palette's colours: the drawing ground, the rest of the ship as thin grey glass,
-  // the selection in the selection blue, the current piece in ink with a contour in the line colour.
-  // Called again when the palette changes; the model's own colours stay as the file gives them.
+  // The scene in the palette's colours: the ground of the drawings, the rest of the ship as thin grey glass, the
+  // selection in the cyan of the water line, the piece in hand in ink with a contour in the line colour. Called
+  // again when the palette changes; the model's own colours stay as the file gives them.
   setPalette() {
     const col = (name, fallback) => new THREE.Color().setStyle(cssVar(name, fallback));
-    const night = currentPalette() === 'night';
-    this.renderer.setClearColor(col('--draw-bg', '#fbfbf8'));
-    this.mat.ghost.color.copy(col('--draw-thin', '#8a928f'));
+    this.renderer.setClearColor(col('--paper', '#ffffff'));
+    this.mat.ghost.color.copy(col('--pen-2', '#7c858f'));
     // Grey glass shows less against the dark ground: more of it is needed there.
-    this.mat.ghost.opacity = night ? 0.14 : 0.1;
-    const sel = col('--sel', '#1d5b98'), ink = col('--ink', '#1d2225');
+    this.mat.ghost.opacity = currentPalette() === 'night' ? 0.14 : 0.1;
+    const sel = col('--wl', '#0a9cc4'), ink = col('--ink', '#14181d');
     this.mat.hi.color.copy(sel); this.mat.hi.emissive.copy(sel);
     this.mat.cur.color.copy(ink); this.mat.cur.emissive.copy(ink);
-    this.mat.outline.uniforms.color.value.copy(col('--draw-line', '#1d2225'));
+    this.mat.outline.uniforms.color.value.copy(col('--pen', '#11151a'));
     this.request();
-  }
-
-  resize() {
-    const w = Math.max(200, this.el.clientWidth), h = Math.max(200, this.el.clientHeight);
-    this.renderer.setSize(w, h);
-    this.camera.aspect = w / h;
-    this.camera.updateProjectionMatrix();
-    this.request();
-  }
-
-  request() { if (!this.raf && !this.disposed) this.raf = requestAnimationFrame(this.frame); }
-
-  frame(now) {
-    this.raf = 0;
-    const dt = this.last ? Math.min(0.05, (now - this.last) / 1000) : 1 / 60;
-    this.last = now;
-    let more = false;
-    const A = this.anim;
-    if (A) {
-      const k = Math.min(1, (now - A.start) / A.ms), e = ease(k);
-      this.camera.position.lerpVectors(A.p0, A.p1, e);
-      this.controls.target.lerpVectors(A.t0, A.t1, e);
-      if (k >= 1) this.anim = null;
-      more = true;
-    }
-    if (this.tick(dt)) more = true;
-    this.controls.update();
-    this.renderer.render(this.scene, this.camera);
-    this.drawMarks();
-    if (more) this.request(); else this.last = 0;
   }
 
   // ---------- model ----------
@@ -233,10 +161,7 @@ export class PipeViewer {
   // Which item a tap hits: the selection first, then pipe pieces seen through glass, then plates.
   pick(x, y) {
     if (!this.root) return null;
-    const r = this.canvas.getBoundingClientRect();
-    this.ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
-    this.ray.setFromCamera(this.ndc, this.camera);
-    const hits = this.ray.intersectObject(this.root, true);
+    const hits = this.aim(x, y).intersectObject(this.root, true);
     let plate = null;
     for (const h of hits) {
       const o = h.object;
@@ -276,17 +201,6 @@ export class PipeViewer {
     this.flyTo(s.center.clone().addScaledVector(v, d), s.center, animate ? 680 : 0);
   }
   fitAll(animate = true) { if (this.modelBox) this.frameBox(this.modelBox, { animate, dir: HOME }); }
-  flyTo(pos, target, ms) {
-    if (this.reduced || !ms) {
-      this.anim = null;
-      this.camera.position.copy(pos);
-      this.controls.target.copy(target);
-      this.request();
-      return;
-    }
-    this.anim = { p0: this.camera.position.clone(), t0: this.controls.target.clone(), p1: pos.clone(), t1: target.clone(), start: performance.now(), ms };
-    this.request();
-  }
 
   // ---------- labels ----------
   /** Small labels pinned to points of the model: [{text, pos:[x,y,z], tone}] */
@@ -403,21 +317,13 @@ export class PipeViewer {
   emitState() { if (this.opts.onTourState) this.opts.onTourState(!!(this.tour && this.tour.playing)); }
 
   dispose() {
-    this.disposed = true;
-    if (this.raf) cancelAnimationFrame(this.raf);
-    if (this.ro) this.ro.disconnect();
-    this.canvas.removeEventListener('pointerdown', this.onDown);
-    this.canvas.removeEventListener('pointerup', this.onUp);
     this.tour = null;
     this.clearOutlines();
     this.orig.forEach((m, o) => { o.material = m; });
     if (this.root) this.scene.remove(this.root);
-    this.controls.dispose();
     Object.values(this.mat).forEach((m) => m.dispose());
     this.envTex.dispose();
-    this.renderer.dispose();
-    this.renderer.forceContextLoss();
-    if (this.canvas.parentNode) this.canvas.parentNode.removeChild(this.canvas);
+    super.dispose();
     if (this.marksEl.parentNode) this.marksEl.parentNode.removeChild(this.marksEl);
   }
 }
