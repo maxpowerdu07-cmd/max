@@ -2,14 +2,14 @@
 // it lit up from end to end on the ship's 3D model, with what the site's safety data says about
 // the places it goes through. Loaded only when the user opens it (React.lazy in Plan.jsx).
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Expand, Pause, Play, Search, SkipBack, SkipForward, SlidersHorizontal, X } from 'lucide-react';
+import { Pause, Play, Search, SkipBack, SkipForward, SlidersHorizontal, X } from 'lucide-react';
 import { useApp } from '../lib/ctx.js';
 import { usePalette } from '../lib/palette.js';
 import { BG, fmtClock, fmtNum, pick } from '../lib/i18n.js';
 import { STATUS, zoneTitle } from '../lib/model.js';
 import { roomKindByName, zoneCompartmentNames } from '../lib/geo.js';
 import { prefersReducedMotion } from '../lib/platform.js';
-import { Chip, HazardTile, Mark, Sheet, useIsCompact } from '../components/ui.jsx';
+import { Chip, HazardTile, Mark, Plate, Sheet, useIsCompact } from '../components/ui.jsx';
 import { colon } from './text.js';
 import { PipeViewer } from '../components/pipe3d.js';
 import { DEFAULT_LINE_PATTERN, DEFAULT_PLATE_PATTERN, classifyModel, patternError } from '../lib/piping/attrs.js';
@@ -93,6 +93,15 @@ function tourSteps(view, shapeFor) {
     jump = false; prev = s;
   });
   return out;
+}
+
+// Before a selection, the name of each line on its longest pipe, up to a dozen lines.
+function lineMarks(model, shapeFor) {
+  if (!model || model.lines.size > 12) return [];
+  return [...model.lines.values()].map((l) => {
+    const best = l.items.filter((it) => it.type === 'pipe').map(shapeFor).filter(Boolean).sort((a, b) => b.length - a.length)[0];
+    return best ? { text: l.id, pos: best.center } : null;
+  }).filter(Boolean);
 }
 
 // Labels on the model: A and Z at the ends of a line, the name of each line of a system.
@@ -187,10 +196,10 @@ export default function PipingView() {
     if (!v) return;
     v.stopTour();
     v.resize();
-    v.highlight(vw ? vw.items : null);
+    v.highlight(vw ? vw.items : null, vw && vw.sys ? vw.sys.color : null);
     if (vw) v.focusItems(vw.items);
   }, [selKey, model]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { const v = viewer.current; if (v) v.setMarks(view ? marksFor(view, shapeFor) : []); }, [view]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { const v = viewer.current; if (v) v.setMarks(view ? marksFor(view, shapeFor) : lineMarks(model, shapeFor)); }, [view, model]); // eslint-disable-line react-hooks/exhaustive-deps
   const curId = tour ? tour.steps[tour.i].id : cur;
   useEffect(() => {
     const v = viewer.current;
@@ -257,50 +266,47 @@ export default function PipingView() {
   const panelProps = { view, report, model, lang, tx, canEdit, actions, openZone, curId, focusItem, focusIds, onSelect: (s) => { setSel(s); setQuery(s.kind === 'line' || s.kind === 'system' ? s.id : ''); }, startTour, tour, tol: settings.tol };
 
   return (
-    <div className={'plan-wrap pp' + (compact && view ? ' with-sel' : '')}>
-      <div className="plan-col">
-        <div className="pp-bar">
-          <p className="pp-src"><span className="lbl">{tx('Modèle', 'Model')}</span><span className="nm">{source ? (source.demo ? tx('Démo : tronçon de navire fictif', 'Demo: fictitious hull section') : source.name) : '…'}</span></p>
-          <button type="button" className="btn sm" onClick={() => fileRef.current && fileRef.current.click()} disabled={busy}>{tx('Importer un modèle', 'Import a model')}</button>
-          <button type="button" className="icon-btn sm" onClick={() => setShowSettings(true)} aria-label={tx('Réglages du module', 'Module settings')}><SlidersHorizontal size={16} aria-hidden="true" /></button>
+    <div className={'pp' + (compact && view ? ' with-sel' : '')}>
+      <div className="pp-main">
+        <div className="pp-bar" ref={searchRef}>
+          <SearchBox index={index} value={query} onChange={(v) => { setQuery(v); if (!v) setSel(null); }} onPick={choose} lang={lang} tx={tx} />
+          <p className="pp-src">{source ? (source.demo ? tx('Démo : tronçon de navire fictif', 'Demo: fictitious hull section') : source.name) : '…'}{source && source.scaled !== 1 ? <small>{tx('Modèle en millimètres, affiché en mètres.', 'Model in millimetres, shown in metres.')}</small> : null}</p>
+          <button type="button" className="btn" onClick={() => fileRef.current && fileRef.current.click()} disabled={busy}>{tx('Importer un modèle', 'Import a model')}</button>
+          <button type="button" className="icon-btn" onClick={() => setShowSettings(true)} aria-label={tx('Réglages du module', 'Module settings')}><SlidersHorizontal size={16} aria-hidden="true" /></button>
           <input ref={fileRef} type="file" hidden multiple accept=".glb,.gltf,.bin,.png,.jpg,.jpeg,.webp,model/gltf-binary,model/gltf+json" onChange={onFiles} />
         </div>
-        <SearchBox boxRef={searchRef} index={index} value={query} onChange={(v) => { setQuery(v); if (!v) setSel(null); }} onPick={choose} lang={lang} tx={tx} />
         {errText && <div className="pp-note stop" role="alert"><Mark kind="stop" /><div><strong>{tx('Import impossible', 'Import failed')}</strong><p>{errText}</p></div></div>}
-        {empty && <div className="pp-note warn" role="status"><Mark kind="warn" /><div><strong>{tx('Aucune ligne ni tôle reconnue', 'No line or plate recognised')}</strong><p>{tx('Vérifiez les attributs des objets, ou le format des noms dans les réglages.', 'Check the objects’ attributes, or the name format in the settings.')}</p></div></div>}
-        <div className="pp-stage">
-          <div className="scene" ref={mountRef} role="img" aria-label={view ? tx('Vue 3D : ', '3D view: ') + view.title + tx(' en surbrillance', ' highlighted') : tx('Vue 3D du modèle', '3D view of the model')}>
-            {failed && <div className="scene-fail">{tx('La vue 3D n’est pas disponible sur cet appareil. La recherche et le panneau de sécurité restent utilisables.', '3D isn’t available on this device. Search and the safety panel still work.')}</div>}
-          </div>
+        {empty && <div className="pp-note" role="status"><Mark kind="warn" /><div><strong>{tx('Aucune ligne ni tôle reconnue', 'No line or plate recognised')}</strong><p>{tx('Vérifiez les attributs des objets, ou le format des noms dans les réglages.', 'Check the objects’ attributes, or the name format in the settings.')}</p></div></div>}
+        <div className="v3-view pp-stage">
+          <div className="scene" ref={mountRef} role="img" aria-label={view ? tx('Vue 3D : ', '3D view: ') + view.title + tx(' en surbrillance', ' highlighted') : tx('Vue 3D du modèle', '3D view of the model')} />
+          {failed && <div className="scene-fail">{tx('La vue 3D n’est pas disponible sur cet appareil. La recherche et le panneau de sécurité restent utilisables.', '3D isn’t available on this device. Search and the safety panel still work.')}</div>}
           {!failed && (
-            <div className="pp-tools">
-              <button type="button" className="btn sm" onClick={() => { const v = viewer.current; if (!v) return; if (view) v.focusItems(view.items); else v.fitAll(); }}>{tx('Recentrer', 'Recentre')}</button>
-              {view && <button type="button" className="icon-btn sm" onClick={() => viewer.current && viewer.current.fitAll()} aria-label={tx('Tout le modèle', 'Whole model')} title={tx('Tout le modèle', 'Whole model')}><Expand size={15} aria-hidden="true" /></button>}
+            <div className="v3-tools">
+              <button type="button" className="btn" onClick={() => { const v = viewer.current; if (!v) return; if (view) v.focusItems(view.items); else v.fitAll(); }}>{tx('Recentrer', 'Recentre')}</button>
+              {view && <button type="button" className="btn" onClick={() => viewer.current && viewer.current.fitAll()}>{tx('Tout le modèle', 'Whole model')}</button>}
             </div>)}
           {busy && <div className="pp-busy" role="status">{tx('Lecture du modèle…', 'Reading the model…')}</div>}
           {tour && (
             <div className="pp-tour" role="group" aria-label={tx('Parcours A→Z', 'A→Z walk-through')}>
-              <button type="button" className="icon-btn sm" onClick={() => viewer.current.stepTour(-1)} disabled={tour.i === 0} aria-label={tx('Pièce précédente', 'Previous piece')}><SkipBack size={15} aria-hidden="true" /></button>
+              <button type="button" className="icon-btn" onClick={() => viewer.current.stepTour(-1)} disabled={tour.i === 0} aria-label={tx('Pièce précédente', 'Previous piece')}><SkipBack size={15} aria-hidden="true" /></button>
               <button type="button" className="icon-btn" onClick={() => (tour.playing ? viewer.current.pauseTour() : viewer.current.resumeTour())} aria-label={tour.playing ? tx('Pause', 'Pause') : tx('Reprendre', 'Resume')}>{tour.playing ? <Pause size={17} aria-hidden="true" /> : <Play size={17} aria-hidden="true" />}</button>
-              <button type="button" className="icon-btn sm" onClick={() => viewer.current.stepTour(1)} disabled={tour.i >= tour.steps.length - 1} aria-label={tx('Pièce suivante', 'Next piece')}><SkipForward size={15} aria-hidden="true" /></button>
-              <span className="tx">{tourStep ? tourStep.name : ''}<small><span className="num">{tour.i + 1}/{tour.steps.length}</span>{tourStep && place(tourStep, tx) ? ', ' + place(tourStep, tx) : ''}</small></span>
-              <button type="button" className="icon-btn sm" onClick={stopTour} aria-label={tx('Arrêter le parcours', 'Stop the walk-through')}><X size={15} aria-hidden="true" /></button>
+              <button type="button" className="icon-btn" onClick={() => viewer.current.stepTour(1)} disabled={tour.i >= tour.steps.length - 1} aria-label={tx('Pièce suivante', 'Next piece')}><SkipForward size={15} aria-hidden="true" /></button>
+              <span className="tx"><b>{tourStep ? tourStep.name : ''}</b><small>{tourStep ? place(tourStep, tx) : ''}</small></span>
+              <span className="num">{tour.i + 1}/{tour.steps.length}</span>
+              <button type="button" className="icon-btn" onClick={stopTour} aria-label={tx('Arrêter le parcours', 'Stop the walk-through')}><X size={15} aria-hidden="true" /></button>
+              <i className="pp-run" style={{ transform: `scaleX(${(tour.i + 1) / tour.steps.length})` }} aria-hidden="true" />
             </div>)}
         </div>
-        <p className="hint pp-hint">
-          {tx('Glissez pour tourner, pincez ou faites défiler pour zoomer, deux doigts ou clic droit pour déplacer. Touchez une pièce pour la choisir.', 'Drag to turn, pinch or scroll to zoom, two fingers or right-click to pan. Tap a piece to pick it.')}
-          {source && source.scaled !== 1 ? ' ' + tx('Modèle en millimètres, affiché en mètres.', 'Model in millimetres, shown in metres.') : ''}
-        </p>
-        {compact && !view && model && <div className="card pp-card"><LinesPanel model={model} lang={lang} tx={tx} onSelect={panelProps.onSelect} /></div>}
+        {compact && !view && model && <LinesPanel model={model} lang={lang} tx={tx} onSelect={panelProps.onSelect} />}
       </div>
 
       {!compact && (
-        <div className="insp-col card pp-col">
-          {view ? <SelectionPanel {...panelProps} onClose={clearSel} /> : model ? <LinesPanel model={model} lang={lang} tx={tx} onSelect={panelProps.onSelect} /> : null}
-        </div>)}
+        <aside className="pl-insp pane" aria-label={tx('Lignes et tôles', 'Lines and plates')}>
+          <div className="pane-b">{view ? <SelectionPanel {...panelProps} onClose={clearSel} /> : model ? <LinesPanel model={model} lang={lang} tx={tx} onSelect={panelProps.onSelect} /> : null}</div>
+        </aside>)}
 
       {compact && view && (
-        <Sheet nonmodal detent detentHeight="40dvh" className="pp-sheet" icon={<SelKey view={view} />} title={view.kind === 'system' ? sysName(lang, view.sys.code) : view.title} sub={selSub(view, lang, tx)}
+        <Sheet nonmodal detent detentHeight="40dvh" className="pp-sheet" icon={<SelPlate view={view} report={report} size="md" />} label={selTitle(view, lang)} title={<span className="zp-t">{selSub(view, lang, tx)}</span>}
           closeLabel={tx('Fermer', 'Close')} onClose={clearSel}>
           <SelectionPanel {...panelProps} inSheet />
         </Sheet>)}
@@ -312,30 +318,34 @@ export default function PipingView() {
 
 // Deck, compartment and frame of a piece, for one line of text.
 function place(it, tx) {
-  return [it.compartment, it.deck, it.frame ? tx('couple ', 'frame ') + it.frame : null].filter(Boolean).join(', ');
+  return [...new Set([it.compartment, it.deck])].concat(it.frame ? tx('couple ', 'frame ') + it.frame : null).filter(Boolean).join(', ');
 }
 function selSub(view, lang, tx) {
   if (view.kind === 'line') return sysName(lang, view.sys.code) + (view.sys.sensitive ? ', ' + tx('ligne sensible', 'sensitive line') : '');
-  if (view.kind === 'system') return view.sys.code + ', ' + view.lines.length + ' ' + tx(view.lines.length > 1 ? 'lignes' : 'ligne', view.lines.length > 1 ? 'lines' : 'line');
+  if (view.kind === 'system') return sysName(lang, view.sys.code) + ', ' + view.lines.length + ' ' + tx(view.lines.length > 1 ? 'lignes' : 'ligne', view.lines.length > 1 ? 'lines' : 'line');
   return [view.item.type === 'stiffener' ? tx('Renfort', 'Stiffener') : tx('Tôle', 'Plate'), view.item.compartment].filter(Boolean).join(', ');
 }
 
-// The legend key of a piping system: its pipe marking after ISO 14726 (systems.js), the main colour
-// with the additional colour band in the middle where the system has one.
-function BandKey({ code, large }) {
+const selTitle = (view, lang) => (view.kind === 'system' ? sysName(lang, view.sys.code) : view.title);
+
+// The key of a piping system: its pipe marking after ISO 14726 (systems.js), the main colour with the
+// additional colour band in the middle where the system has one. `run`: across the panel, as round the pipe.
+function BandKey({ code, run }) {
   const s = systemInfo(code);
-  return <span className={'pp-band' + (large ? ' lg' : '')} style={{ '--c': s.color, '--c2': s.band || s.color }} aria-hidden="true" />;
+  return <span className={'pp-band' + (run ? ' run' : '')} style={{ '--c': s.color, '--c2': s.band || s.color }} aria-hidden="true" />;
 }
-// The key of a plate: a plate in section on its drawing fill; a stiffener stands on it.
-function PlateKey({ type, large }) {
-  return <span className={'pp-plate' + (type === 'stiffener' ? ' stf' : '') + (large ? ' lg' : '')} aria-hidden="true" />;
+// The key of a plate: a plate in section; a stiffener stands on it.
+function PlateKey({ type }) {
+  return <span className={'pp-plate' + (type === 'stiffener' ? ' stf' : '')} aria-hidden="true" />;
 }
-function SelKey({ view }) {
-  return view.kind === 'plate' ? <PlateKey type={view.item.type} large /> : <BandKey code={view.sys.code} large />;
+// The mark of the selection as it is on board, with the sign of its worst alert.
+function SelPlate({ view, report, size }) {
+  const al = report ? report.alerts : [];
+  return <Plate text={view.kind === 'system' ? view.sys.code : view.title} size={size} tone={al.some((x) => x.level === 'danger') ? 'stop' : al.length ? 'warn' : ''} />;
 }
 
 // ---------- search ----------
-function SearchBox({ boxRef, index, value, onChange, onPick, lang, tx }) {
+function SearchBox({ index, value, onChange, onPick, lang, tx }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const hits = useMemo(() => suggest(index, value, 8), [index, value]);
@@ -354,7 +364,7 @@ function SearchBox({ boxRef, index, value, onChange, onPick, lang, tx }) {
     return (h.type === 'stiffener' ? tx('Renfort', 'Stiffener') : tx('Tôle', 'Plate')) + (h.compartment ? ', ' + h.compartment : '');
   };
   return (
-    <div className="pp-search" ref={boxRef}>
+    <div className="pp-search">
       <Search size={16} aria-hidden="true" />
       <input className="input" type="search" role="combobox" aria-label={tx('Rechercher une ligne, un système ou une tôle', 'Search a line, a system or a plate')}
         aria-expanded={show && hits.length > 0} aria-controls={listId} aria-autocomplete="list" aria-activedescendant={show && hits[active] ? listId + '-' + active : undefined}
@@ -377,18 +387,15 @@ function SearchBox({ boxRef, index, value, onChange, onPick, lang, tx }) {
 }
 
 // ---------- panels ----------
-// A section of the inspector: a ruled head cell (title, count, what qualifies it), then its rows.
-function Sec({ title, count, aside, children, className }) {
+// A section of the inspector: its head, then its rows.
+function Sec({ title, count, aside, children }) {
   return (
-    <section className={'pp-sec' + (className ? ' ' + className : '')}>
-      <div className="pp-sec-head"><h3>{title}{count != null && <span className="n">{count}</span>}</h3>{aside}</div>
+    <section>
+      <div className="pane-h"><h3>{title}</h3>{count != null && <span className="n">{count}</span>}{aside && <span className="aside">{aside}</span>}</div>
       {children}
     </section>);
 }
-// A form-like table of facts: the label in a ruled cell, the value beside it.
-function Facts({ rows }) {
-  return <dl className="pp-kv">{rows.filter(Boolean).map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>;
-}
+const Facts = ({ rows }) => rows.filter(Boolean).map(([k, v]) => <div key={k} className="kv"><span className="k">{k}</span><span className="v">{v}</span></div>);
 
 // Before a selection: the model's systems (the colour legend of its pipes) and its line list.
 function LinesPanel({ model, lang, tx, onSelect }) {
@@ -401,44 +408,39 @@ function LinesPanel({ model, lang, tx, onSelect }) {
   // The largest nominal diameter of a line, as a line list gives it.
   const dn = (l) => { const d = l.items.filter((it) => it.type === 'pipe' && it.diameter != null).map((it) => it.diameter); return d.length ? Math.max(...d) : null; };
   return (
-    <div className="pp-insp pp-lines">
-      <p className="pp-intro">{tx('Tapez le nom d’une ligne, d’un système ou d’une tôle, ou touchez une pièce du modèle.', 'Type the name of a line, a system or a plate, or tap a piece of the model.')}</p>
+    <div className="pp-insp">
       {systems.length > 0 && (
         <Sec title={tx('Systèmes', 'Systems')} count={systems.length}>
-          <ul className="pp-rows">
-            {systems.map((s) => {
-              const info = systemInfo(s.code);
-              return (
-                <li key={s.code}>
-                  <button type="button" className="pp-row" onClick={() => onSelect({ kind: 'system', id: s.code })}>
-                    <span className="pp-key"><BandKey code={s.code} /></span>
-                    <span className="tx"><span className="t">{pick(lang, info.fr, info.en)}</span><small>{s.code}, {count(s.lines.length, 'ligne', 'lignes', 'line', 'lines')}</small></span>
-                    {info.sensitive && <Chip tone="warn">{tx('Sensible', 'Sensitive')}</Chip>}
-                  </button>
-                </li>);
-            })}
-          </ul>
+          {systems.map((s) => {
+            const info = systemInfo(s.code);
+            return (
+              <button key={s.code} type="button" className="ln" onClick={() => onSelect({ kind: 'system', id: s.code })}>
+                <BandKey code={s.code} /><span className="tx">{pick(lang, info.fr, info.en)}</span>
+                {info.sensitive && <span className="status"><Mark kind="warn" />{tx('Sensible', 'Sensitive')}</span>}
+                <span className="at pp-code">{s.code}</span>
+              </button>);
+          })}
         </Sec>)}
       {lines.length > 0 && (
         <Sec title={tx('Lignes', 'Lines')} count={lines.length}>
-          <div className="pp-th pp-line" aria-hidden="true"><span className="pp-key" /><span>{tx('Ligne', 'Line')}</span><span className="pp-c">DN</span><span className="pp-c">{tx('Pièces', 'Pieces')}</span></div>
-          <ul className="pp-rows">
-            {shown.map((l) => {
-              const d = dn(l);
-              return (
-                <li key={l.id}>
-                  <button type="button" className="pp-row pp-line" onClick={() => onSelect({ kind: 'line', id: l.id })}>
-                    <span className="pp-key"><BandKey code={l.system} /></span>
-                    <span className="tx"><span className="t id">{l.id}</span><small>{sysName(lang, l.system)}</small></span>
-                    <span className="pp-c">{d != null ? fmtNum(d, lang) : '—'}</span>
-                    <span className="pp-c">{l.items.length}</span>
-                  </button>
-                </li>);
-            })}
-          </ul>
-          {lines.length > shown.length && <p className="pp-empty">{tx('Les 30 premières lignes. Les autres se trouvent par la recherche.', 'The first 30 lines. Find the others with the search.')}</p>}
+          <table className="tbl pp-tbl">
+            <thead><tr><th>{tx('Ligne', 'Line')}</th><th>{tx('Système', 'System')}</th><th className="r">DN</th><th className="r">{tx('Pièces', 'Pieces')}</th></tr></thead>
+            <tbody>
+              {shown.map((l) => {
+                const d = dn(l);
+                return (
+                  <tr key={l.id} className="go" onClick={() => onSelect({ kind: 'line', id: l.id })}>
+                    <td><button type="button" className="row-btn" onClick={(e) => { e.stopPropagation(); onSelect({ kind: 'line', id: l.id }); }}><Plate text={l.id} size="sm" /></button></td>
+                    <td>{sysName(lang, l.system)}</td>
+                    <td className="r num">{d != null ? fmtNum(d, lang) : '—'}</td>
+                    <td className="r num">{l.items.length}</td>
+                  </tr>);
+              })}
+            </tbody>
+          </table>
+          {lines.length > shown.length && <p className="empty">{tx('Les 30 premières lignes. Les autres se trouvent par la recherche.', 'The first 30 lines. Find the others with the search.')}</p>}
         </Sec>)}
-      <p className="pp-foot">{count(lines.length, 'ligne', 'lignes', 'line', 'lines')}, {count(model.plates.length - stiff, 'tôle', 'tôles', 'plate', 'plates')}, {count(stiff, 'renfort', 'renforts', 'stiffener', 'stiffeners')}</p>
+      <p className="pane-note">{count(lines.length, 'ligne', 'lignes', 'line', 'lines')}, {count(model.plates.length - stiff, 'tôle', 'tôles', 'plate', 'plates')}, {count(stiff, 'renfort', 'renforts', 'stiffener', 'stiffeners')}. {tx('Tapez le nom d’une ligne, d’un système ou d’une tôle, ou touchez une pièce du modèle.', 'Type the name of a line, a system or a plate, or tap a piece of the model.')}</p>
     </div>
   );
 }
@@ -447,15 +449,16 @@ function SelectionPanel(p) {
   const { view, report, lang, tx, inSheet, onClose } = p;
   // Another line or plate: show its panel from the top, alerts first.
   const ref = useRef(null);
-  useEffect(() => { const box = ref.current && ref.current.closest('.insp-col, .sheet-body'); if (box) box.scrollTop = 0; }, [view.key]);
+  useEffect(() => { const box = ref.current && ref.current.closest('.pane-b, .sheet-body'); if (box) box.scrollTop = 0; }, [view.key]);
   return (
-    <div className="pp-insp" ref={ref}>
+    <div className={'pp-insp' + (inSheet ? ' in-sheet' : '')} ref={ref}>
       {!inSheet && (
-        <div className="pp-insp-head">
-          <SelKey view={view} />
-          <div className="tx"><h2>{view.kind === 'system' ? sysName(lang, view.sys.code) : view.title}</h2><p>{selSub(view, lang, tx)}</p></div>
-          <button type="button" className="icon-btn sm" onClick={onClose} aria-label={tx('Fermer', 'Close')}><X size={16} strokeWidth={2.4} aria-hidden="true" /></button>
+        <div className="zp-head">
+          <SelPlate view={view} report={report} size="lg" />
+          <button type="button" className="icon-btn" onClick={onClose} aria-label={tx('Fermer', 'Close')}><X size={18} aria-hidden="true" /></button>
+          <h2>{selSub(view, lang, tx)}</h2>
         </div>)}
+      {view.sys && <BandKey code={view.sys.code} run />}
       {report && <SafetySections {...p} />}
       {view.kind === 'line' && <LineSections {...p} />}
       {view.kind === 'plate' && <PlateSections {...p} />}
@@ -489,7 +492,7 @@ function AlertRow({ al, view, lang, tx, openZone }) {
   const stop = al.level === 'danger';
   return (
     <div className={'pp-alert ' + (stop ? 'stop' : 'warn')}>
-      <span className="pp-key"><Mark kind={stop ? 'stop' : 'warn'} /></span>
+      <Mark kind={stop ? 'stop' : 'warn'} />
       <div className="tx">
         <strong>{title}</strong>
         <p>{text}</p>
@@ -517,28 +520,28 @@ function SafetySections({ view, report, lang, tx, canEdit, actions, openZone, cu
   const kindWord = view.kind === 'plate' ? tx('de part et d’autre de la tôle', 'on both sides of the plate') : tx('dans l’ordre du parcours', 'in route order');
   const n = report.alerts.length;
   return (<>
-    <Sec title={tx('Sécurité', 'Safety')} aside={n ? <Chip tone={danger ? 'danger' : 'warn'}>{n} {tx(n > 1 ? 'alertes' : 'alerte', n > 1 ? 'alerts' : 'alert')}</Chip> : <span className="status"><Mark kind="ok" />{tx('Aucune alerte', 'No alert')}</span>}>
+    <Sec title={tx('Sécurité', 'Safety')} aside={n ? <span className="status"><Mark kind={danger ? 'stop' : 'warn'} />{n} {tx(n > 1 ? 'alertes' : 'alerte', n > 1 ? 'alerts' : 'alert')}</span> : <span className="status ok"><Mark kind="ok" />{tx('Aucune alerte', 'No alert')}</span>}>
       {report.alerts.map((al, i) => <AlertRow key={i} al={al} view={view} lang={lang} tx={tx} openZone={openZone} />)}
-      {!n && <p className="pp-empty">{tx('Aucun travail à chaud ni espace confiné sans test sur cette sélection.', 'No hot work, and no confined space without a test, on this selection.')}</p>}
+      {!n && <p className="empty">{tx('Aucun travail à chaud ni espace confiné sans test sur cette sélection.', 'No hot work, and no confined space without a test, on this selection.')}</p>}
     </Sec>
 
-    <Sec title={tx('Compartiments', 'Compartments')} aside={<span className="pp-aside">{kindWord}</span>}>
-      {!report.compartments.length && <p className="pp-empty">{tx('Le modèle n’indique pas de compartiment pour ces pièces.', 'The model gives no compartment for these pieces.')}</p>}
+    <Sec title={tx('Compartiments', 'Compartments')} aside={kindWord}>
+      {!report.compartments.length && <p className="empty">{tx('Le modèle n’indique pas de compartiment pour ces pièces.', 'The model gives no compartment for these pieces.')}</p>}
       {report.compartments.map((c) => {
         const tests = c.zones.filter((z) => z.zi && z.zi.atmo && z.zi.atmo.last).sort((x, y) => y.zi.atmo.last - x.zi.atmo.last);
         const last = tests[0];
         const gas = last ? tx('Dernier test de gaz : ', 'Last gas test: ') + fmtClock(last.zi.atmo.last, lang) + (last.zi.atmo.state === 'ok' ? tx(', valide', ', valid') : tx(', en retard', ', overdue'))
           : c.confined ? tx('Aucun test de gaz enregistré', 'No gas test recorded') : null;
         return (
-          <div key={c.key} className="pp-comp">
-            <div className="pp-row">
+          <div key={c.key}>
+            <div className="ln">
               <span className="pp-key">{c.confined && <HazardTile type="confined" />}</span>
-              <span className="tx"><span className="t">{c.name}</span><small>{[c.confined ? tx('Espace confiné', 'Confined space') + ' (' + c.reasons.map((r) => tx(REASONS[r][0], REASONS[r][1])).join(', ') + ')' : null, gas].filter(Boolean).join('. ') || tx('Pas d’espace confiné', 'Not a confined space')}</small></span>
+              <span className="tx"><b>{c.name}</b><small>{[c.confined ? tx('Espace confiné', 'Confined space') + ' (' + c.reasons.map((r) => tx(REASONS[r][0], REASONS[r][1])).join(', ') + ')' : null, gas].filter(Boolean).join('. ') || tx('Pas d’espace confiné', 'Not a confined space')}</small></span>
               {c.confined && last && (last.zi.atmo.state === 'ok' ? <span className="status"><Mark kind="ok" />{tx('Test OK', 'Test OK')}</span> : <Chip tone="danger">{tx('Test en retard', 'Test overdue')}</Chip>)}
             </div>
             {c.zones.map((z) => (
-              <button key={z.zone.id} type="button" className="pp-row pp-zone" onClick={() => openZone(z.zone.id)}>
-                <span className="pp-key"><HazardTile type={z.zone.type} /></span>
+              <button key={z.zone.id} type="button" className="ln pp-zone" onClick={() => openZone(z.zone.id)}>
+                <HazardTile type={z.zone.type} />
                 <span className="tx">{zoneTitle(z.zone, lang)}<small>{pick(lang, STATUS[z.zone.status].fr, STATUS[z.zone.status].en)}{z.zone.company ? ', ' + z.zone.company : ''}</small></span>
               </button>))}
           </div>);
@@ -546,9 +549,9 @@ function SafetySections({ view, report, lang, tx, canEdit, actions, openZone, cu
     </Sec>
 
     <Sec title={tx('Permis de feu', 'Hot work permits')}>
-      {!report.permits.length && <p className="pp-empty">{tx('Aucun travail à chaud prévu ou en cours à ces endroits.', 'No hot work planned or in progress in these places.')}</p>}
+      {!report.permits.length && <p className="empty">{tx('Aucun travail à chaud prévu ou en cours à ces endroits.', 'No hot work planned or in progress in these places.')}</p>}
       {report.permits.map((x) => (
-        <button key={x.zone.id} type="button" className="pp-row" onClick={() => openZone(x.zone.id)}>
+        <button key={x.zone.id} type="button" className="ln" onClick={() => openZone(x.zone.id)}>
           <span className="pp-key"><HazardTile type="hot" /></span>
           <span className="tx">{zoneTitle(x.zone, lang)}<small>{[x.comp ? x.comp.name : x.onSubject ? tx('Sur la sélection', 'On the selection') : null, x.deck.name, pick(lang, STATUS[x.zone.status].fr, STATUS[x.zone.status].en)].filter(Boolean).join(', ')}</small></span>
           {permitState(x.state, tx)}
@@ -557,18 +560,18 @@ function SafetySections({ view, report, lang, tx, canEdit, actions, openZone, cu
 
     {view.kind !== 'plate' && (
       <Sec title={tx('Vannes à consigner', 'Valves to lock out')} count={report.valves.filter((x) => x.lock).length + '/' + report.valves.length}>
-        {!report.valves.length && <p className="pp-empty">{tx('Aucune vanne sur cette sélection.', 'No valve on this selection.')}</p>}
+        {!report.valves.length && <p className="empty">{tx('Aucune vanne sur cette sélection.', 'No valve on this selection.')}</p>}
         {report.valves.map(({ item, lock }) => (
-          <div key={item.id} className={'pp-row pp-valve' + (curId === item.id ? ' cur' : '')}>
+          <div key={item.id} className={'ln pp-valve' + (curId === item.id ? ' on' : '')}>
             <button type="button" className="pp-hit" onClick={() => focusItem(item)} aria-label={item.name + ', ' + tx('voir sur le modèle', 'show on the model')}>
               <span className="pp-key"><Mark kind={lock ? 'ok' : 'warn'} /></span>
-              <span className="tx"><span className="t id">{item.name}</span><small>{lock ? tx('Consignée', 'Locked out') + (lock.by ? tx(' par ', ' by ') + lock.by : '') + ', ' + fmtClock(lock.at, lang) : tx('Non consignée', 'Not locked out')}{item.compartment ? ', ' + item.compartment : ''}</small></span>
+              <span className="tx"><b>{item.name}</b><small>{lock ? tx('Consignée', 'Locked out') + (lock.by ? tx(' par ', ' by ') + lock.by : '') + ', ' + fmtClock(lock.at, lang) : tx('Non consignée', 'Not locked out')}{item.compartment ? ', ' + item.compartment : ''}</small></span>
             </button>
             {canEdit && (lock
               ? <button type="button" className="btn sm" onClick={() => actions.unlockValve(lock.id)}>{tx('Déconsigner', 'Release')}</button>
               : <button type="button" className="btn sm" onClick={() => actions.lockValve({ valve: item.name, line: item.line })}>{tx('Consigner', 'Lock out')}</button>)}
           </div>))}
-        {!canEdit && report.valves.length > 0 && <p className="pp-empty">{tx('La consignation est réservée à la coordination.', 'Lockouts are for the site coordination only.')}</p>}
+        {!canEdit && report.valves.length > 0 && <p className="empty">{tx('La consignation est réservée à la coordination.', 'Lockouts are for the site coordination only.')}</p>}
       </Sec>)}
   </>);
 }
@@ -581,28 +584,28 @@ function frames(f, tx) {
 function LineSections({ view, lang, tx, curId, focusItem, focusIds, startTour, tour, tol }) {
   const r = view.route;
   return (<>
-    <Sec title={tx('Ligne', 'Line')} aside={view.sys.sensitive && <Chip tone="warn">{tx('Sensible', 'Sensitive')}</Chip>}>
+    <Sec title={tx('Ligne', 'Line')} aside={view.sys.sensitive && <span className="status"><Mark kind="warn" />{tx('Sensible', 'Sensitive')}</span>}>
       <Facts rows={[
-        [tx('Système', 'System'), <span className="pp-sys"><BandKey code={view.sys.code} />{pick(lang, view.sys.fr, view.sys.en)}</span>],
-        [tx('Longueur', 'Length'), <span className="num">≈ {fmtNum(view.length, lang, 1)} <small className="u">m</small></span>],
+        [tx('Système', 'System'), pick(lang, view.sys.fr, view.sys.en)],
+        [tx('Longueur', 'Length'), <span className="num">≈ {fmtNum(view.length, lang, 1)} m</span>],
         [tx('Diamètre', 'Diameter'), view.dn.length ? view.dn.map((d) => 'DN ' + fmtNum(d, lang)).join(', ') : '—'],
         [tx('Pièces', 'Pieces'), <span className="num">{view.items.length}, {view.valves.length} {tx(view.valves.length > 1 ? 'vannes' : 'vanne', view.valves.length > 1 ? 'valves' : 'valve')}</span>],
         [tx('Ordre', 'Order'), r.method === 'seq' ? tx('attribut seq', 'seq attribute') : tx('reconstitué, ± ', 'rebuilt, ± ') + fmtNum(tol * 100, lang) + ' cm'],
       ]} />
-      {r.parts > 1 && <p className="pp-alert-text">{tx('La ligne est en ', 'The line is in ') + r.parts + tx(' morceaux qui ne se touchent pas : augmentez la tolérance dans les réglages ou vérifiez le modèle.', ' pieces that do not touch: raise the tolerance in the settings or check the model.')}</p>}
+      {r.parts > 1 && <p className="empty err-text">{tx('La ligne est en ', 'The line is in ') + r.parts + tx(' morceaux qui ne se touchent pas : augmentez la tolérance dans les réglages ou vérifiez le modèle.', ' pieces that do not touch: raise the tolerance in the settings or check the model.')}</p>}
       {!tour && <div className="pp-act"><button type="button" className="btn block primary" onClick={startTour}>{tx('Parcours A→Z', 'A→Z walk-through')}</button></div>}
     </Sec>
 
-    <Sec title={tx('Parcours', 'Route')} aside={<span className="pp-aside">{tx('ponts, compartiments, couples', 'decks, compartments, frames')}</span>}>
-      <ol className="pp-rows">
+    <Sec title={tx('Parcours', 'Route')} aside={tx('ponts, compartiments, couples', 'decks, compartments, frames')}>
+      <ol>
         {view.stops.map((s, i) => (
           <li key={i}>
-            <button type="button" className={'pp-row pp-stop' + (s.ids.includes(curId) ? ' cur' : '')} onClick={() => focusIds(s.ids)}>
+            <button type="button" className={'ln' + (s.ids.includes(curId) ? ' on' : '')} onClick={() => focusIds(s.ids)}>
               <span className="pp-n" aria-hidden="true">{i + 1}</span>
               <span className="tx">{s.compartment || tx('Compartiment inconnu', 'Unknown compartment')}
-                <small>{[s.crossing === 'deck' ? tx('Passage de pont', 'Deck crossing') : s.crossing === 'bulkhead' ? tx('Passage de cloison', 'Bulkhead crossing') : null, s.deck, frames(s.frames, tx)].filter(Boolean).join(', ')}</small>
+                <small>{[s.crossing === 'deck' ? tx('Passage de pont', 'Deck crossing') : s.crossing === 'bulkhead' ? tx('Passage de cloison', 'Bulkhead crossing') : null, s.deck === s.compartment ? null : s.deck, frames(s.frames, tx)].filter(Boolean).join(', ')}</small>
               </span>
-              <span className="pp-c">{s.ids.length} <small className="u">{tx(s.ids.length > 1 ? 'pièces' : 'pièce', s.ids.length > 1 ? 'pieces' : 'piece')}</small></span>
+              <span className="at">{s.ids.length} {tx(s.ids.length > 1 ? 'pièces' : 'pièce', s.ids.length > 1 ? 'pieces' : 'piece')}</span>
             </button>
           </li>))}
       </ol>
@@ -611,19 +614,19 @@ function LineSections({ view, lang, tx, curId, focusItem, focusIds, startTour, t
     {view.pens.length > 0 && (
       <Sec title={tx('Traversées de tôle', 'Plate crossings')} count={view.pens.length}>
         {view.pens.map((it) => (
-          <button key={it.id} type="button" className={'pp-row' + (curId === it.id ? ' cur' : '')} onClick={() => focusItem(it)}>
-            <span className="pp-key"><PlateKey /></span>
-            <span className="tx"><span className="t id">{it.through || tx('Tôle non précisée', 'Plate not given')}</span><small>{it.name}{it.deck ? ', ' + it.deck : ''}</small></span>
+          <button key={it.id} type="button" className={'ln' + (curId === it.id ? ' on' : '')} onClick={() => focusItem(it)}>
+            <PlateKey />
+            <span className="tx"><b>{it.through || tx('Tôle non précisée', 'Plate not given')}</b><small>{it.name}{it.deck ? ', ' + it.deck : ''}</small></span>
           </button>))}
       </Sec>)}
 
-    <details className="pp-sec pp-all">
-      <summary className="pp-sec-head"><h3>{tx('Toutes les pièces, dans l’ordre', 'All pieces, in order')}<span className="n">{view.items.length}</span></h3></summary>
-      <ol className="pp-rows">
+    <details className="pp-all">
+      <summary className="pane-h"><h3>{tx('Toutes les pièces, dans l’ordre', 'All pieces, in order')}</h3><span className="n">{view.items.length}</span></summary>
+      <ol>
         {view.items.map((it) => (
           <li key={it.id}>
-            <button type="button" className={'pp-row' + (curId === it.id ? ' cur' : '')} onClick={() => focusItem(it)}>
-              <span className="tx"><span className="t id">{it.name}</span><small>{[TYPE_LABEL[it.type] ? tx(TYPE_LABEL[it.type][0], TYPE_LABEL[it.type][1]) : it.type, place(it, tx)].filter(Boolean).join(', ')}</small></span>
+            <button type="button" className={'ln' + (curId === it.id ? ' on' : '')} onClick={() => focusItem(it)}>
+              <span className="tx"><b>{it.name}</b><small>{[TYPE_LABEL[it.type] ? tx(TYPE_LABEL[it.type][0], TYPE_LABEL[it.type][1]) : it.type, place(it, tx)].filter(Boolean).join(', ')}</small></span>
             </button>
           </li>))}
       </ol>
@@ -637,7 +640,7 @@ function PlateSections({ view, lang, tx, onSelect }) {
   return (<>
     <Sec title={it.type === 'stiffener' ? tx('Renfort', 'Stiffener') : tx('Tôle', 'Plate')}>
       <Facts rows={[
-        [tx('Épaisseur', 'Thickness'), it.thickness != null ? <span className="num">{fmtNum(it.thickness, lang, 1)} <small className="u">mm</small></span> : '—'],
+        [tx('Épaisseur', 'Thickness'), it.thickness != null ? <span className="num">{fmtNum(it.thickness, lang, 1)} mm</span> : '—'],
         [tx('Pont', 'Deck'), it.deck || '—'],
         [tx('Compartiment', 'Compartment'), it.compartment || '—'],
         it.adjacent ? [tx('Autre côté', 'Other side'), it.adjacent] : null,
@@ -645,14 +648,14 @@ function PlateSections({ view, lang, tx, onSelect }) {
       ]} />
     </Sec>
     <Sec title={tx('Lignes à moins d’un mètre', 'Lines within one metre')} count={view.nearLines.length || null}>
-      {!view.nearLines.length && <p className="pp-empty">{tx('Aucune ligne à proximité.', 'No line nearby.')}</p>}
+      {!view.nearLines.length && <p className="empty">{tx('Aucune ligne à proximité.', 'No line nearby.')}</p>}
       {view.nearLines.map(({ line, gap }) => {
         const s = systemInfo(line.system), crosses = view.through.some((x) => x.line === line.id);
         return (
-          <button key={line.id} type="button" className="pp-row" onClick={() => onSelect({ kind: 'line', id: line.id })}>
-            <span className="pp-key"><BandKey code={line.system} /></span>
-            <span className="tx"><span className="t id">{line.id}</span><small>{pick(lang, s.fr, s.en)}, {crosses ? tx('traverse la tôle', 'goes through the plate') : gap < 0.01 ? tx('au contact', 'touching') : '≈ ' + fmtNum(gap * 100, lang) + ' cm'}</small></span>
-            {s.sensitive && <Chip tone="warn">{tx('Sensible', 'Sensitive')}</Chip>}
+          <button key={line.id} type="button" className="ln" onClick={() => onSelect({ kind: 'line', id: line.id })}>
+            <BandKey code={line.system} />
+            <span className="tx"><b>{line.id}</b><small>{pick(lang, s.fr, s.en)}, {crosses ? tx('traverse la tôle', 'goes through the plate') : gap < 0.01 ? tx('au contact', 'touching') : '≈ ' + fmtNum(gap * 100, lang) + ' cm'}</small></span>
+            {s.sensitive && <span className="status"><Mark kind="warn" />{tx('Sensible', 'Sensitive')}</span>}
           </button>);
       })}
     </Sec>
@@ -661,13 +664,12 @@ function PlateSections({ view, lang, tx, onSelect }) {
 
 function SystemSections({ view, tx, onSelect }) {
   return (
-    <Sec title={tx('Lignes du système', 'Lines of the system')} count={view.lines.length} aside={view.sys.sensitive && <Chip tone="warn">{tx('Sensible', 'Sensitive')}</Chip>}>
+    <Sec title={tx('Lignes du système', 'Lines of the system')} count={view.lines.length} aside={view.sys.sensitive && <span className="status"><Mark kind="warn" />{tx('Sensible', 'Sensitive')}</span>}>
       {view.lines.map((l) => (
-        <button key={l.id} type="button" className="pp-row" onClick={() => onSelect({ kind: 'line', id: l.id })}>
-          <span className="pp-key"><BandKey code={view.sys.code} /></span>
-          <span className="tx"><span className="t id">{l.id}</span><small>{l.items.length} {tx('pièces', 'pieces')}, {l.items.filter((x) => x.type === 'valve').length} {tx('vannes', 'valves')}</small></span>
+        <button key={l.id} type="button" className="ln" onClick={() => onSelect({ kind: 'line', id: l.id })}>
+          <span className="tx"><b>{l.id}</b><small>{l.items.length} {tx('pièces', 'pieces')}, {l.items.filter((x) => x.type === 'valve').length} {tx('vannes', 'valves')}</small></span>
         </button>))}
-      <p className="pp-empty">{tx('Choisissez une ligne pour son parcours et le parcours A→Z.', 'Pick a line to see its route and the A→Z walk-through.')}</p>
+      <p className="empty">{tx('Choisissez une ligne pour son parcours et le parcours A→Z.', 'Pick a line to see its route and the A→Z walk-through.')}</p>
     </Sec>
   );
 }

@@ -25,10 +25,15 @@ function compartmentAt(x, y, z) {
 }
 const deckAt = (z) => (z < Z_TT ? 'Double bottom' : z < Z_TD ? 'Tank top' : z < Z_MD ? 'Tween deck' : 'Main deck');
 
-// Shared shapes and materials: every object reuses them.
+// Shared shapes and materials: every object reuses them. The plates are painted steel; the walls of the section
+// (WALLS) turn to glass one by one as the view comes round to their outer side, so that the section always reads
+// as a solid block open towards the eye.
+const WALLS = { shellP: [0, 0, -1], shellS: [0, 0, 1], aft: [-1, 0, 0], fwd: [1, 0, 0], main: [0, 1, 0], tanktop: [0, -1, 0], bottom: [0, -1, 0] };
+const GLASS = 0.05;
 function kit() {
   const std = (color, extra) => new THREE.MeshStandardMaterial({ color, roughness: 0.62, metalness: 0.25, ...extra });
   const glass = (color, opacity) => new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0.1, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide });
+  const steel = (color) => std(color, { roughness: 1, metalness: 0, envMapIntensity: 0.15, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   return {
     geo: {
       cyl: new THREE.CylinderGeometry(1, 1, 1, 16, 1),
@@ -39,11 +44,12 @@ function kit() {
     },
     mat: {
       sys: new Map(),
-      valve: std('#3a3a3c'), wheel: std('#ff453a'), flange: std('#8e8e93'),
-      equip: std('#5e6a78'), tank: std('#6b5a48'),
-      bottom: glass('#9aa3ad', 0.32), tanktop: glass('#9aa3ad', 0.42), tween: glass('#9aa3ad', 0.24), main: glass('#9aa3ad', 0.1),
-      shellP: glass('#7d8b99', 0.07), shellS: glass('#7d8b99', 0.24), bhd: glass('#a9b4bf', 0.3), ends: glass('#a9b4bf', 0.08),
-      girder: glass('#a9b4bf', 0.3), stiff: std('#8e99a4', { transparent: true, opacity: 0.55, depthWrite: false }), chest: glass('#64d2ff', 0.18),
+      valve: std('#2f343a'), wheel: std('#c8102e'), flange: std('#6d767f'),
+      equip: steel('#8793a0'), tank: steel('#9a7f63'),
+      bottom: steel('#7d3d38'), tanktop: steel('#98a2ac'), tween: glass('#98a2ac', 0.1), main: steel('#98a2ac'),
+      shellP: steel('#8f99a4'), shellS: steel('#8f99a4'), bhd: glass('#aab4be', 0.22), aft: steel('#a3adb7'), fwd: steel('#a3adb7'),
+      girder: steel('#aab4be'), stiff: std('#6d767f', { transparent: true, opacity: 0.55, depthWrite: false }), chest: glass('#14aadf', 0.3),
+      seam: new THREE.LineBasicMaterial({ color: '#2b323a', transparent: true, opacity: 0.55 }), edge: new THREE.LineBasicMaterial({ color: '#8b95a0' }),
     },
   };
 }
@@ -103,8 +109,8 @@ function structure(k) {
     plate('PL-80' + String(j + 1).padStart(2, '0'), k.mat.bhd, [X_BHD - T.bhd / 2, X_BHD + T.bhd / 2, y0, y1, Z_TT, Z_TD], { deck: 'Tank top', compartment: 'Engine room', adjacent: 'Pump room', frame: '80', thickness: 10 });
     [[0, Z_TT], [Z_TT, Z_TD], [Z_TD, Z_MD]].forEach(([z0, z1], s) => {
       const nn = String(j * 3 + s + 1).padStart(2, '0'), mid = (z0 + z1) / 2;
-      plate('PL-70' + nn, k.mat.ends, [X_AFT - T.bhd, X_AFT, y0, y1, z0, z1], { deck: deckAt(mid), compartment: compartmentAt(X_AFT + 0.1, (y0 + y1) / 2, mid), frame: '60', thickness: 10 });
-      plate('PL-90' + nn, k.mat.ends, [X_FWD, X_FWD + T.bhd, y0, y1, z0, z1], { deck: deckAt(mid), compartment: compartmentAt(X_FWD - 0.1, (y0 + y1) / 2, mid), frame: '100', thickness: 10 });
+      plate('PL-70' + nn, k.mat.aft, [X_AFT - T.bhd, X_AFT, y0, y1, z0, z1], { deck: deckAt(mid), compartment: compartmentAt(X_AFT + 0.1, (y0 + y1) / 2, mid), frame: '60', thickness: 10 });
+      plate('PL-90' + nn, k.mat.fwd, [X_FWD, X_FWD + T.bhd, y0, y1, z0, z1], { deck: deckAt(mid), compartment: compartmentAt(X_FWD - 0.1, (y0 + y1) / 2, mid), frame: '100', thickness: 10 });
     });
   });
   // Stiffeners: vertical flat bars on bulkhead 80, longitudinals under the tank top and the tween deck.
@@ -125,6 +131,33 @@ function structure(k) {
     });
   });
   return g;
+}
+
+// The seams between plates, in fine lines, gathered by the material of the plates; and the edges of the block,
+// drawn whatever the side it is seen from.
+function seams(k, structure) {
+  const by = new Map(), edges = new THREE.EdgesGeometry(k.geo.box).getAttribute('position'), v = new THREE.Vector3();
+  structure.updateMatrixWorld(true);
+  structure.children.forEach((m) => {
+    if (m.userData.type !== 'plate' || m.material === k.mat.tween) return;
+    if (!by.has(m.material)) by.set(m.material, []);
+    for (let i = 0; i < edges.count; i++) by.get(m.material).push(...v.fromBufferAttribute(edges, i).applyMatrix4(m.matrixWorld).toArray());
+  });
+  const g = new THREE.Group(); g.name = 'Seams';
+  const lines = (pts, mat) => { const l = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)), mat); g.add(l); return l; };
+  const of = new Map([...by].map(([mat, pts]) => [mat, lines(pts, k.mat.seam)]));
+  const X = [X_AFT, X_FWD], Y = [-HALF_B, HALF_B], Z = [0, Z_TT, Z_TD, Z_MD], block = [];
+  const seg = (a, b) => block.push(...P(...a).toArray(), ...P(...b).toArray());
+  Z.forEach((z) => { X.forEach((x) => seg([x, Y[0], z], [x, Y[1], z])); Y.forEach((y) => seg([X[0], y, z], [X[1], y, z])); });
+  X.forEach((x) => Y.forEach((y) => seg([x, y, 0], [x, y, Z_MD])));
+  lines(block, k.mat.edge);
+  // `dir`: from the section towards the eye.
+  const seen = (dir) => Object.entries(WALLS).forEach(([name, n]) => {
+    const m = k.mat[name], outer = dir.x * n[0] + dir.y * n[1] + dir.z * n[2] > 0;
+    m.transparent = outer; m.opacity = outer ? GLASS : 1; m.depthWrite = !outer;
+    of.get(m).visible = !outer;
+  });
+  return { group: g, seen };
 }
 
 // ---------- equipment ----------
@@ -283,10 +316,13 @@ export const DEMO_LINES = LINES.map((l) => l.line);
 export function buildDemoModel() {
   const k = kit();
   const root = new THREE.Group(); root.name = 'Demo section';
-  root.add(structure(k), equipment(k), piping(k));
+  const hull = structure(k), seam = seams(k, hull);
+  root.add(hull, seam.group, equipment(k), piping(k));
   root.updateMatrixWorld(true);
   root.userData.demo = true;
+  root.userData.seen = seam.seen;
   const dispose = () => {
+    seam.group.children.forEach((l) => l.geometry.dispose());
     Object.values(k.geo).forEach((g) => { if (g instanceof Map) g.forEach((x) => x.dispose()); else g.dispose(); });
     Object.values(k.mat).forEach((m) => { if (m instanceof Map) m.forEach((x) => x.dispose()); else m.dispose(); });
   };

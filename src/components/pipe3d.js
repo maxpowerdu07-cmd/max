@@ -70,20 +70,23 @@ export class PipeViewer extends View3D {
   drawn() { this.drawMarks(); }
 
   // The scene in the palette's colours: the ground of the drawings, the rest of the ship as thin grey glass, the
-  // selection in the cyan of the water line, the piece in hand in ink with a contour in the line colour. Called
-  // again when the palette changes; the model's own colours stay as the file gives them.
+  // selection in its pipe marking (a plate in pale steel), the piece in hand in ink, both with a contour in the
+  // line colour. Called again when the palette changes; the model's own colours stay as the file gives them.
   setPalette() {
     const col = (name, fallback) => new THREE.Color().setStyle(cssVar(name, fallback));
     this.renderer.setClearColor(col('--paper', '#ffffff'));
     this.mat.ghost.color.copy(col('--pen-2', '#7c858f'));
     // Grey glass shows less against the dark ground: more of it is needed there.
     this.mat.ghost.opacity = currentPalette() === 'night' ? 0.14 : 0.1;
-    const sel = col('--wl', '#0a9cc4'), ink = col('--ink', '#14181d');
-    this.mat.hi.color.copy(sel); this.mat.hi.emissive.copy(sel);
+    const ink = col('--ink', '#14181d');
+    this.steel = currentPalette() === 'night' ? '#c3ccd6' : '#8d99a6';
+    this.paintHi();
     this.mat.cur.color.copy(ink); this.mat.cur.emissive.copy(ink);
     this.mat.outline.uniforms.color.value.copy(col('--pen', '#11151a'));
     this.request();
   }
+
+  paintHi() { const c = this.hue || this.steel; this.mat.hi.color.set(c); this.mat.hi.emissive.set(c); }
 
   // ---------- model ----------
   /** Shows a model (null to clear). `byMesh` maps each mesh to its item, for picking. */
@@ -98,6 +101,9 @@ export class PipeViewer extends View3D {
     if (!root) { this.request(); return; }
     this.scene.add(root);
     root.updateMatrixWorld(true);
+    // A model that opens towards the eye (the demo section) is told where the eye is before each picture.
+    const seen = root.userData.seen;
+    this.scene.onBeforeRender = seen ? () => seen(tmp.subVectors(this.camera.position, this.controls.target)) : () => {};
     const box = new THREE.Box3().setFromObject(root);
     this.modelBox = box;
     this.diag = box.isEmpty() ? 30 : Math.max(0.5, box.getSize(tmp).length());
@@ -111,8 +117,9 @@ export class PipeViewer extends View3D {
   setIndex(byMesh) { this.byMesh = byMesh || new Map(); }
 
   // ---------- selection ----------
-  /** Lights up these items; everything else turns to grey glass. null or [] restores the model. */
-  highlight(items) {
+  /** Lights up these items in `hue`; everything else turns to grey glass. null or [] restores the model. */
+  highlight(items, hue) {
+    this.hue = hue || null; this.paintHi();
     const hi = new Set();
     (items || []).forEach((it) => it.meshes.forEach((m) => hi.add(m)));
     this.clearOutlines();
@@ -121,6 +128,7 @@ export class PipeViewer extends View3D {
     if (this.root) {
       const any = hi.size > 0;
       this.root.traverse((o) => {
+        if (o.isLineSegments && o.parent && o.parent.name === 'Seams') o.parent.visible = !any;
         if (!o.isMesh) return;
         if (!this.orig.has(o)) this.orig.set(o, o.material);
         o.material = !any ? this.orig.get(o) : hi.has(o) ? this.mat.hi : this.mat.ghost;
@@ -198,7 +206,10 @@ export class PipeViewer extends View3D {
     const v = dir ? dir.clone() : this.camera.position.clone().sub(this.controls.target);
     if (v.lengthSq() < 1e-9) v.copy(HOME);
     v.normalize();
-    this.flyTo(s.center.clone().addScaledVector(v, d), s.center, animate ? 680 : 0);
+    // The buttons lie over the top of the view: what is framed sits a little lower.
+    const c = s.center.clone(), lift = Math.min(0.12, 30 / Math.max(this.h, 1)) * 2 * d * Math.tan(vfov / 2);
+    c.y += lift * Math.sqrt(Math.max(0, 1 - v.y * v.y));
+    this.flyTo(c.clone().addScaledVector(v, d), c, animate ? 680 : 0);
   }
   fitAll(animate = true) { if (this.modelBox) this.frameBox(this.modelBox, { animate, dir: HOME }); }
 
@@ -215,14 +226,18 @@ export class PipeViewer extends View3D {
     });
     this.request();
   }
+  // Each label over its point, or else under it or beside it when another one is already there.
   drawMarks() {
-    if (!this.marks.length) return;
-    const w = this.el.clientWidth, h = this.el.clientHeight;
+    const taken = [];
     this.marks.forEach((m) => {
-      tmp.copy(m.pos).project(this.camera);
-      const on = tmp.z < 1 && Math.abs(tmp.x) < 1.1 && Math.abs(tmp.y) < 1.1;
-      m.el.style.visibility = on ? '' : 'hidden';
-      if (on) m.el.style.transform = 'translate(' + ((tmp.x + 1) / 2 * w).toFixed(1) + 'px,' + ((1 - tmp.y) / 2 * h).toFixed(1) + 'px) translate(-50%, -135%)';
+      const at = this.project(m.pos);
+      if (!m.w) { m.w = m.el.offsetWidth; m.h = m.el.offsetHeight; }
+      const { w, h } = m, spots = at ? [[-w / 2, -h - 7], [-w / 2, 7], [9, -h / 2], [-w - 9, -h / 2], [-w / 2, -2 * h - 12], [-w / 2, h + 12]] : [];
+      const box = spots.map(([x, y]) => [at[0] + x, at[1] + y]).find(([x, y]) => x > 0 && y > 0 && x + w < this.w && y + h < this.h && !taken.some((t) => x < t[0] + t[2] + 2 && t[0] < x + w + 2 && y < t[1] + t[3] + 2 && t[1] < y + h + 2));
+      m.el.style.visibility = box ? 'visible' : 'hidden';
+      if (!box) return;
+      taken.push([...box, w, h]);
+      m.el.style.transform = `translate(${box[0].toFixed(1)}px,${box[1].toFixed(1)}px)`;
     });
   }
 
